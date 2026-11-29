@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Plasma 6 / KF 6.24 Compat & Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: ubuntu:26.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Qt 6 / KF 6 / Plasma 6 verification dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            bash ca-certificates coreutils g++ gettext iproute2 kpackagetool6 \
+            libxml2-utils mawk pkg-config plasma-desktoptheme procps psmisc \
+            python3 qml6-module-org-kde-iconthemes qml6-module-org-kde-kirigami \
+            qml6-module-org-kde-kquickcontrols qml6-module-org-kde-plasma-plasma5support \
+            qml6-module-qtcore qml6-module-qtquick qml6-module-qtquick-controls \
+            qml6-module-qtquick-layouts qml6-module-qtquick-templates \
+            qml6-module-qttest qt6-base-dev qt6-base-dev-tools qt6-declarative-dev \
+            qt6-declarative-dev-tools qt6-svg-plugins unzip zip
+
+      - name: Static KF 6.0 / Qt 6 compatibility and hygiene guards
+        run: |
+          set -euo pipefail
+          if grep -rnE 'Kirigami\.Badge|BadgeOverlay' hadbilen.aptupdate.plasmoid/; then
+            echo "ERROR: Forbidden KF 6.25+ or private badge API found" >&2
+            exit 1
+          fi
+          if grep -rn 'Qt\.DefaultLocaleShortDate' hadbilen.aptupdate.plasmoid/ tests/; then
+            echo "ERROR: Removed Qt 5 enum Qt.DefaultLocaleShortDate found" >&2
+            exit 1
+          fi
+          if grep -rn '/home/' hadbilen.aptupdate.plasmoid/ scripts/ tests/ translate/template.pot translate/*.po; then
+            echo "ERROR: Hardcoded /home/ path found in package, scripts, tests, or translation catalogs" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json, re, sys, xml.etree.ElementTree as ET
+
+          with open("hadbilen.aptupdate.plasmoid/metadata.json", "r", encoding="utf-8") as fh:
+              meta = json.load(fh)
+          kplugin = meta.get("KPlugin") or {}
+          assert kplugin.get("Id") == "hadbilen.aptupdate.plasmoid", f"Unexpected KPlugin.Id: {kplugin.get('Id')}"
+          assert "Depends" not in kplugin, "metadata.json must not declare ignored KPlugin.Depends"
+
+          ns = {"k": "http://www.kde.org/standards/kcfg/1.0"}
+          tree = ET.parse("hadbilen.aptupdate.plasmoid/contents/config/main.xml")
+          xml_entries = {}
+          for entry in tree.findall(".//k:entry", ns):
+              name = entry.attrib["name"]
+              typ = entry.attrib["type"]
+              default_el = entry.find("k:default", ns)
+              default_val = default_el.text if (default_el is not None and default_el.text is not None) else ""
+              if typ == "Bool":
+                  expected = default_val.strip().lower()
+              elif typ in ("Int", "Enum"):
+                  expected = default_val.strip()
+              else:
+                  expected = f'"{default_val}"'
+              xml_entries[name] = expected
+
+          qml_text = open("tests/mocks/org/kde/plasma/plasmoid/ConfigDefaults.qml", "r", encoding="utf-8").read()
+          qml_entries = {m.group(2): m.group(3).strip() for m in re.finditer(r"property\s+(\w+)\s+(\w+)\s*:\s*(.+)", qml_text)}
+          if xml_entries != qml_entries:
+              sys.stderr.write(f"ERROR: ConfigDefaults.qml drift vs main.xml: xml={set(xml_entries)-set(qml_entries)} qml={set(qml_entries)-set(xml_entries)}\n")
+              for k in sorted(set(xml_entries) & set(qml_entries)):
+                  if xml_entries[k] != qml_entries[k]:
+                      sys.stderr.write(f"  {k}: main.xml={xml_entries[k]} != ConfigDefaults.qml={qml_entries[k]}\n")
+              sys.exit(1)
+          print(f"OK: metadata.json & ConfigDefaults.qml parity ({len(xml_entries)}/{len(xml_entries)})")
+          PY
+
+      - name: Validate KConfig XML schema
+        run: xmllint --noout hadbilen.aptupdate.plasmoid/contents/config/main.xml
+
+      - name: Lint all QML files
+        run: |
+          mapfile -t QML_FILES < <(find hadbilen.aptupdate.plasmoid -name '*.qml' | sort)
+          /usr/lib/qt6/bin/qmllint --unqualified disable "${QML_FILES[@]}"
+
+      - name: Build mock QML plugin and run QML seam tests
+        run: |
+          ./tests/mocks_exec/build.sh --force
+          QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks_exec -input tests/tst_main_state_seams.qml
+          QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks -input tests/tst_ac1_ac4_seams.qml
+
+      - name: Run shell seam tests
+        run: bash tests/test_shell_seams.sh
+
+      - name: Validate gettext translation catalogs
+        run: |
+          set -euo pipefail
+          DOMAIN="plasma_applet_hadbilen.aptupdate.plasmoid"
+          for po in translate/*.po; do
+            lang="$(basename -- "$po" .po)"
+            tmp_mo="$(mktemp)"
+            stats="$(msgfmt --check --statistics -o "$tmp_mo" "$po" 2>&1)"
+            echo "$po: $stats"
+            if grep -Eq 'fuzzy|untranslated' <<<"$stats"; then
+              rm -f "$tmp_mo"
+              echo "ERROR: $po contains fuzzy or untranslated entries" >&2
+              exit 1
+            fi
+            shipped_mo="hadbilen.aptupdate.plasmoid/contents/locale/$lang/LC_MESSAGES/$DOMAIN.mo"
+            if ! cmp -s "$tmp_mo" "$shipped_mo"; then
+              rm -f "$tmp_mo"
+              echo "ERROR: Shipped $shipped_mo is out of sync with $po (run ./translate/build.sh)" >&2
+              exit 1
+            fi
+            rm -f "$tmp_mo"
+          done
+
+      - name: Package and verify .plasmoid archive
+        run: ./scripts/package.sh
