@@ -1,45 +1,47 @@
 import QtQuick
 
 QtObject {
-    property int updateInterval: 60
+    property int updateInterval: 30
     property int updateIntervalUnit: 0
     property bool debugMode: false
     property bool retryMode: false
     property bool enableSnapUpdates: true
     property bool enableFlatpakUpdates: true
-    property int startupCheckMode: 0
-    property int startupDelaySeconds: 10
+    property bool enableFwupdUpdates: true
+    property int startupCheckMode: 2
+    property int startupDelaySeconds: 30
     property string updateCommandOne: "sudo apt install --only-upgrade"
-    property string termCmd: "konsole -e"
-    property string termNoCloseCmd: "konsole --noclose -e"
+    property string termCmd: "konsole -e bash -c"
+    property string termNoCloseCmd: "konsole -e bash -c "
     property bool notCloseCommand: false
-    property string termNoCloseSuffix: ""
+    property string termNoCloseSuffix: "; exec $SHELL"
     property bool silentUpdate: false
     property bool notifyOnSilentUpdate: true
     property bool includePhasedUpdates: false
     property bool useNala: false
-    property bool notifyOnUpdates: true
+    property bool notifyOnUpdates: false
     property int notificationThreshold: 1
-    property bool notifyOnStartup: true
+    property bool notifyOnStartup: false
     property bool notifyOnRebootRequired: true
     property bool notifyOnReleaseUpgrade: true
-    property bool hasSnap: false
-    property bool hasFlatpak: false
+    property bool hasSnap: true
+    property bool hasFlatpak: true
+    property bool hasFwupd: false
     property bool hasNala: false
     property string icon: "software-update-available.svg"
     property string secondaryIcon: "view-refresh.svg"
     property bool iconUseCustomColor: false
-    property string iconColor: "#ffffff"
+    property string iconColor: "white"
     property bool separateResult: false
-    property string separator: " | "
+    property string separator: "~"
     property bool hideOnZero: false
     property bool mainDot: false
     property bool mainDotUseCustomColor: false
-    property string mainDotColor: "#ff0000"
+    property string mainDotColor: "white"
     property int mainDotPosition: 2
     property bool secondDot: false
     property bool secondDotUseCustomColor: false
-    property string secondDotColor: "#00ff00"
+    property string secondDotColor: "white"
     property int secondDotPosition: 3
     property bool invertMouseAction: false
     property bool mainIsRefresh: false
@@ -54,8 +56,7 @@ QtObject {
     property string separatorColor: "white"
     property string separatorText: ">"
     property bool fvUseCustomColor: false
-    property string fvColor: "#ffffff"
+    property string fvColor: "white"
     property bool tvUseCustomColor: false
-    property string tvColor: "#ffffff"
-    property string debugLog: ""
+    property string tvColor: "white"
 }

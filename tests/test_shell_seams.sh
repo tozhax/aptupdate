@@ -888,6 +888,377 @@ else
     pass "Milestone 56 AC-2 getListFlatpakCmd queries active/commit without download-size and preserves per-branch commits"
 fi
 
+# Test 25 (Milestone 57 AC-2): buildSilentWrapper captures sanitized stderr into logfile and echoes stderr on failure
+mkdir -p "$TMP_ROOT/bin25"
+cp -a "$TMP_ROOT/bin13/." "$TMP_ROOT/bin25/" 2>/dev/null || true
+cat >"$TMP_ROOT/bin25/apt-get" <<'EOF'
+#!/usr/bin/env bash
+echo "E: Unable to locate package broken-demo-pkg" >&2
+exit 100
+EOF
+chmod +x "$TMP_ROOT/bin25/apt-get"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
+set +e
+STDERR25="$(PATH="$TMP_ROOT/bin25:/usr/bin:/bin" bash -c "$SILENT_APT_CMD" 2>&1 >/dev/null)"
+RC25=$?
+set -e
+LOG25="$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
+[[ -f "$LOG25" ]] || LOG25="$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
+if [[ "$RC25" -ne 1 ]] || ! grep -q '\[FAILED\] apt' "$LOG25" 2>/dev/null || ! grep -q '\[STDERR\]' "$LOG25" 2>/dev/null || ! grep -q 'Unable to locate package broken-demo-pkg' "$LOG25" 2>/dev/null || [[ "$STDERR25" != *"Unable to locate package broken-demo-pkg"* ]]; then
+    fail "Milestone 57 AC-2 silent stderr capture failed (rc=$RC25 stderr='$STDERR25' log='$(cat "$LOG25" 2>/dev/null || true)')"
+else
+    pass "Milestone 57 AC-2 buildSilentWrapper captures failure stderr into logfile and preserves stderr stream"
+fi
+
+# Test 26 (Milestone 57 AC-3): aptIndexProbeCmd prefers Ubuntu update-success-stamp and falls back to Debian lists/partial mtime
+APT_PROBE_TPL="$(get_cmd apt_index_probe)"
+mkdir -p "$TMP_ROOT/apt_ubuntu/lists/partial" "$TMP_ROOT/apt_debian/lists/partial"
+NOW_EPOCH="$(date +%s)"
+ONE_DAY_AGO=$((NOW_EPOCH - 86400))
+TEN_DAYS_AGO=$((NOW_EPOCH - 864000))
+touch -d "@$TEN_DAYS_AGO" "$TMP_ROOT/apt_ubuntu/lists/repo_InRelease" "$TMP_ROOT/apt_ubuntu/lists/partial" "$TMP_ROOT/apt_ubuntu/lists"
+touch -d "@$ONE_DAY_AGO" "$TMP_ROOT/apt_ubuntu/update-success-stamp"
+UBUNTU_PROBE_CMD="${APT_PROBE_TPL//__STAMP_PATH__/$TMP_ROOT/apt_ubuntu/update-success-stamp}"
+UBUNTU_PROBE_CMD="${UBUNTU_PROBE_CMD//__LISTS_DIR__/$TMP_ROOT/apt_ubuntu/lists}"
+UBUNTU_TS="$(bash -c "$UBUNTU_PROBE_CMD" | tr -d '[:space:]')"
+
+touch -d "@$TEN_DAYS_AGO" "$TMP_ROOT/apt_debian/lists/repo_InRelease" "$TMP_ROOT/apt_debian/lists"
+touch -d "@$ONE_DAY_AGO" "$TMP_ROOT/apt_debian/lists/partial"
+DEBIAN_PROBE_CMD="${APT_PROBE_TPL//__STAMP_PATH__/$TMP_ROOT/apt_debian/update-success-stamp}"
+DEBIAN_PROBE_CMD="${DEBIAN_PROBE_CMD//__LISTS_DIR__/$TMP_ROOT/apt_debian/lists}"
+DEBIAN_TS="$(bash -c "$DEBIAN_PROBE_CMD" | tr -d '[:space:]')"
+
+if [[ "$UBUNTU_TS" != "$ONE_DAY_AGO" ]] || [[ "$DEBIAN_TS" != "$ONE_DAY_AGO" ]]; then
+    fail "Milestone 57 AC-3 aptIndexProbeCmd Ubuntu/Debian timestamp mismatch (expected=$ONE_DAY_AGO ubuntu='$UBUNTU_TS' debian='$DEBIAN_TS')"
+else
+    pass "Milestone 57 AC-3 aptIndexProbeCmd prefers Ubuntu update-success-stamp and falls back to Debian lists/partial mtime"
+fi
+
+# Test 27 (Milestone 57 AC-4): Chunked cache.json write (>150 KiB with quotes & Unicode) avoids E2BIG and writes atomically
+CHUNK_CACHE_DIR="$TMP_ROOT/chunk_cache"
+mkdir -p "$CHUNK_CACHE_DIR"
+chmod 0700 "$CHUNK_CACHE_DIR"
+set +e
+python3 - "$EXPORT_OUT" "$CHUNK_CACHE_DIR" <<'PY' >"$TMP_ROOT/chunk_test.out" 2>&1
+import json, os, stat, subprocess, sys
+
+export_path, cache_dir = sys.argv[1], sys.argv[2]
+expected = None
+cmds = None
+with open(export_path, "r", encoding="utf-8", errors="replace") as fh:
+    for line in fh:
+        if "EXPORT_CMD|chunked_cache_expected|" in line:
+            expected = json.loads(line.split("EXPORT_CMD|chunked_cache_expected|", 1)[1].strip())
+        elif "EXPORT_CMD|chunked_cache_cmds|" in line:
+            cmds = json.loads(line.split("EXPORT_CMD|chunked_cache_cmds|", 1)[1].strip())
+
+assert expected and len(expected.encode("utf-8")) > 150000, f"Expected >150 KiB payload, got {len((expected or '').encode('utf-8'))}"
+assert cmds and len(cmds) >= 4, f"Expected >= 4 chunks, got {len(cmds or [])}"
+
+for idx, c in enumerate(cmds):
+    real_c = c.replace("__CACHE_DIR__", cache_dir)
+    byte_len = len(real_c.encode("utf-8"))
+    assert byte_len < 65536, f"Chunk {idx} exceeded 64 KiB budget ({byte_len} bytes)"
+    res = subprocess.run(["bash", "-c", real_c], capture_output=True, text=True)
+    assert res.returncode == 0, f"Chunk {idx} failed rc={res.returncode}: {res.stderr}"
+
+out_file = os.path.join(cache_dir, "cache.json")
+assert os.path.isfile(out_file), "cache.json missing"
+mode = stat.S_IMODE(os.stat(out_file).st_mode)
+assert mode == 0o600, f"Expected 0600, got {oct(mode)}"
+actual = open(out_file, "r", encoding="utf-8").read()
+assert actual == expected, f"Chunked payload mismatch ({len(actual)} vs {len(expected)})"
+leftovers = [f for f in os.listdir(cache_dir) if f.startswith("cache.stage.")]
+assert not leftovers, f"Leftover stage files: {leftovers}"
+print("CHUNK_OK")
+PY
+set -e
+if [[ "$(cat "$TMP_ROOT/chunk_test.out" 2>/dev/null || true)" != "CHUNK_OK" ]]; then
+    fail "Milestone 57 AC-4 chunked cache.json write failed: $(cat "$TMP_ROOT/chunk_test.out" 2>/dev/null || true)"
+else
+    pass "Milestone 57 AC-4 chunked cache.json write (>150 KiB with quotes & Unicode) succeeded atomically without E2BIG"
+fi
+
+# Test 28 (Milestone 57 AC-4): Missing terminal under systemd-run exits 127 & atomic notCloseCommand rcFile appears before suffix ends
+MISSING_TERM_CMD="$(get_cmd missing_term_scoped)"
+MISSING_TERM_CMD="${MISSING_TERM_CMD//__LOG_DIR__/$XDG_RUNTIME_DIR/aptupdate}"
+set +e
+bash -c "$MISSING_TERM_CMD" >/dev/null 2>&1
+MISSING_TERM_RC=$?
+set -e
+
+ATOMIC_NC_CMD="$(get_cmd atomic_notclose_cmd)"
+ATOMIC_NC_DIR="$TMP_ROOT/atomic_rc_dir"
+mkdir -p "$ATOMIC_NC_DIR"
+chmod 0700 "$ATOMIC_NC_DIR"
+ATOMIC_NC_CMD="${ATOMIC_NC_CMD//__LOG_DIR__/$ATOMIC_NC_DIR}"
+bash -c "$ATOMIC_NC_CMD" >/dev/null 2>&1 &
+ATOMIC_BG_PID=$!
+sleep 0.08
+EXISTED_EARLY=0
+[[ -e "$ATOMIC_NC_DIR/atomic_rc_test" ]] && EXISTED_EARLY=1
+WAITED_RC=0
+while [[ ! -f "$ATOMIC_NC_DIR/atomic_rc_test" ]] && [[ "$WAITED_RC" -lt 25 ]]; do
+    sleep 0.05
+    WAITED_RC=$((WAITED_RC + 1))
+done
+STILL_ALIVE=0
+kill -0 "$ATOMIC_BG_PID" 2>/dev/null && STILL_ALIVE=1
+ATOMIC_RC_VAL="$(cat "$ATOMIC_NC_DIR/atomic_rc_test" 2>/dev/null | tr -d '[:space:]' || true)"
+wait "$ATOMIC_BG_PID" >/dev/null 2>&1 || true
+
+if [[ "$MISSING_TERM_RC" -ne 127 ]] || [[ "$EXISTED_EARLY" -ne 0 ]] || [[ "$ATOMIC_RC_VAL" != "0" ]] || [[ "$STILL_ALIVE" -ne 1 ]]; then
+    fail "Milestone 57 AC-4 missing terminal / atomic notClose rcFile failed (missingRc=$MISSING_TERM_RC early=$EXISTED_EARLY rcVal='$ATOMIC_RC_VAL' alive=$STILL_ALIVE)"
+else
+    pass "Milestone 57 AC-4 missing terminal exits 127 under systemd-run and atomic rcFile appears before notClose suffix ends"
+fi
+
+# Test 29 (Milestone 57 AC-4): ConfigDefaults.qml 100% parity with main.xml & repo hygiene invariants
+set +e
+python3 - "$ROOT_DIR" <<'PY' >"$TMP_ROOT/parity_test.out" 2>&1
+import json, os, re, sys, xml.etree.ElementTree as ET
+
+root = sys.argv[1]
+ns = {"k": "http://www.kde.org/standards/kcfg/1.0"}
+tree = ET.parse(os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/config/main.xml"))
+xml_entries = {}
+for entry in tree.findall(".//k:entry", ns):
+    name = entry.attrib["name"]
+    typ = entry.attrib["type"]
+    default_el = entry.find("k:default", ns)
+    default_val = default_el.text if (default_el is not None and default_el.text is not None) else ""
+    if typ == "Bool":
+        expected = default_val.strip().lower()
+    elif typ in ("Int", "Enum"):
+        expected = default_val.strip()
+    else:
+        expected = f'"{default_val}"'
+    xml_entries[name] = expected
+
+qml_text = open(os.path.join(root, "tests/mocks/org/kde/plasma/plasmoid/ConfigDefaults.qml"), "r", encoding="utf-8").read()
+qml_entries = {m.group(2): m.group(3).strip() for m in re.finditer(r"property\s+(\w+)\s+(\w+)\s*:\s*(.+)", qml_text)}
+assert xml_entries == qml_entries, f"ConfigDefaults parity drift: xml_only={set(xml_entries)-set(qml_entries)} qml_only={set(qml_entries)-set(xml_entries)}"
+
+meta = json.load(open(os.path.join(root, "hadbilen.aptupdate.plasmoid/metadata.json"), "r", encoding="utf-8"))
+kp = meta.get("KPlugin") or {}
+assert kp.get("Id") == "hadbilen.aptupdate.plasmoid", f"KPlugin.Id changed: {kp.get('Id')}"
+assert "Depends" not in kp, "metadata.json must not declare Depends"
+print(f"PARITY_OK:{len(xml_entries)}")
+PY
+set -e
+if [[ "$(cat "$TMP_ROOT/parity_test.out" 2>/dev/null || true)" != PARITY_OK:* ]]; then
+    fail "Milestone 57 AC-4 ConfigDefaults/metadata parity failed: $(cat "$TMP_ROOT/parity_test.out" 2>/dev/null || true)"
+else
+    pass "Milestone 57 AC-4 ConfigDefaults.qml matches main.xml 100% ($(cat "$TMP_ROOT/parity_test.out")) and metadata.json invariants hold"
+fi
+
+# Test 30 (Milestone 57 AC-5): buildListFwupdCmd handles 1.9.x exit 2, 2.x exit 0 empty, pending JSON, real failures, and never runs refresh
+LIST_FWUPD_CMD="$(get_cmd list_fwupd)"
+mkdir -p "$TMP_ROOT/bin30"
+for b in bash sh timeout mktemp cat rm tail printf; do
+    ln -sf "$(command -v "$b")" "$TMP_ROOT/bin30/$b"
+done
+cat >"$TMP_ROOT/bin30/fwupdmgr" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"$TMP_ROOT/fwupd_calls.log"
+case "\${FWUPD_TEST_MODE:-2x_empty}" in
+    19x_exit2)
+        echo "Devices with no available firmware updates: System Firmware" >&2
+        exit 2
+        ;;
+    2x_empty)
+        printf '{"Devices": []}\n'
+        exit 0
+        ;;
+    pending)
+        printf '{"Devices":[{"DeviceId":"dev-bios-1","Name":"System Firmware","Version":"0.1.32","Releases":[{"Version":"0.1.35","Homepage":"https://fwupd.org/lvfs/devices/dev-bios-1"}]}]}\n'
+        exit 0
+        ;;
+    fail_daemon)
+        echo "Failed to connect to daemon: timeout" >&2
+        exit 1
+        ;;
+esac
+EOF
+chmod +x "$TMP_ROOT/bin30/fwupdmgr"
+rm -f "$TMP_ROOT/fwupd_calls.log"
+set +e
+FW19_OUT="$(FWUPD_TEST_MODE=19x_exit2 PATH="$TMP_ROOT/bin30" bash -c "$LIST_FWUPD_CMD" 2>"$TMP_ROOT/fw19.err")"
+FW19_RC=$?
+FW20_OUT="$(FWUPD_TEST_MODE=2x_empty PATH="$TMP_ROOT/bin30" bash -c "$LIST_FWUPD_CMD" 2>"$TMP_ROOT/fw20.err")"
+FW20_RC=$?
+FWPEND_OUT="$(FWUPD_TEST_MODE=pending PATH="$TMP_ROOT/bin30" bash -c "$LIST_FWUPD_CMD" 2>"$TMP_ROOT/fwpend.err")"
+FWPEND_RC=$?
+FWFAIL_OUT="$(FWUPD_TEST_MODE=fail_daemon PATH="$TMP_ROOT/bin30" bash -c "$LIST_FWUPD_CMD" 2>"$TMP_ROOT/fwfail.err")"
+FWFAIL_RC=$?
+set -e
+if [[ "$LIST_FWUPD_CMD" != *"LC_ALL=C timeout --kill-after=5s 20s fwupdmgr get-updates --json"* ]] \
+    || [[ "$LIST_FWUPD_CMD" == *"refresh"* ]] \
+    || [[ "$LIST_FWUPD_CMD" == *"pkexec"* ]] \
+    || grep -q "refresh" "$TMP_ROOT/fwupd_calls.log" \
+    || [[ "$FW19_RC" -ne 0 ]] || [[ "$FW19_OUT" != '{"Devices":[]}' ]] || [[ -s "$TMP_ROOT/fw19.err" ]] \
+    || [[ "$FW20_RC" -ne 0 ]] || [[ "$FW20_OUT" != '{"Devices": []}' ]] \
+    || [[ "$FWPEND_RC" -ne 0 ]] || [[ "$FWPEND_OUT" != *"System Firmware"* ]] \
+    || [[ "$FWFAIL_RC" -ne 1 ]] || ! grep -q "Failed to connect to daemon" "$TMP_ROOT/fwfail.err"; then
+    fail "Milestone 57 AC-5 buildListFwupdCmd matrix failed (rc19=$FW19_RC out19='$FW19_OUT' rc20=$FW20_RC pendRc=$FWPEND_RC failRc=$FWFAIL_RC failErr='$(cat "$TMP_ROOT/fwfail.err")')"
+else
+    pass "Milestone 57 AC-5 buildListFwupdCmd handles 1.9.x exit 2, 2.x exit 0, pending JSON, failure exit 1, and never calls refresh"
+fi
+
+# Test 31 (Milestone 57 AC-5): buildFwupdGuidanceCmd launches Discover, falls back to terminal, honors preferTerminal, and exits 127 when both missing
+FW_DISC_CMD="$(get_cmd fwupd_guidance_discover)"
+FW_TERM_CMD="$(get_cmd fwupd_guidance_terminal)"
+FW_MISS_CMD="$(get_cmd fwupd_guidance_missing)"
+mkdir -p "$TMP_ROOT/bin31_both" "$TMP_ROOT/bin31_term" "$TMP_ROOT/bin31_none" "$TMP_ROOT/cwd31"
+for d in "$TMP_ROOT/bin31_both" "$TMP_ROOT/bin31_term" "$TMP_ROOT/bin31_none"; do
+    for b in bash sh nohup echo; do
+        ln -sf "$(command -v "$b")" "$d/$b"
+    done
+done
+cat >"$TMP_ROOT/bin31_both/plasma-discover" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$TMP_ROOT/disc_called"
+EOF
+cat >"$TMP_ROOT/bin31_both/konsole" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$TMP_ROOT/term_called_both"
+EOF
+cat >"$TMP_ROOT/bin31_term/konsole" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$TMP_ROOT/term_called_fallback"
+EOF
+chmod +x "$TMP_ROOT/bin31_both/plasma-discover" "$TMP_ROOT/bin31_both/konsole" "$TMP_ROOT/bin31_term/konsole"
+rm -f "$TMP_ROOT/disc_called" "$TMP_ROOT/term_called_both" "$TMP_ROOT/term_called_fallback" "$TMP_ROOT/cwd31/nohup.out"
+
+set +e
+(cd "$TMP_ROOT/cwd31" && PATH="$TMP_ROOT/bin31_both" bash -c "$FW_DISC_CMD")
+DISC_RC=$?
+for _ in $(seq 1 20); do [[ -f "$TMP_ROOT/disc_called" ]] && break; sleep 0.05; done
+
+(cd "$TMP_ROOT/cwd31" && PATH="$TMP_ROOT/bin31_term" bash -c "$FW_DISC_CMD")
+FALLBACK_RC=$?
+for _ in $(seq 1 20); do [[ -f "$TMP_ROOT/term_called_fallback" ]] && break; sleep 0.05; done
+
+(cd "$TMP_ROOT/cwd31" && PATH="$TMP_ROOT/bin31_both" bash -c "$FW_TERM_CMD")
+PREF_TERM_RC=$?
+for _ in $(seq 1 20); do [[ -f "$TMP_ROOT/term_called_both" ]] && break; sleep 0.05; done
+
+(cd "$TMP_ROOT/cwd31" && PATH="$TMP_ROOT/bin31_none" bash -c "$FW_MISS_CMD")
+MISS_RC=$?
+set -e
+
+DISC_ARGS="$(cat "$TMP_ROOT/disc_called" 2>/dev/null || true)"
+FB_ARGS="$(cat "$TMP_ROOT/term_called_fallback" 2>/dev/null || true)"
+PT_ARGS="$(cat "$TMP_ROOT/term_called_both" 2>/dev/null || true)"
+if [[ "$DISC_RC" -ne 0 ]] || [[ "$DISC_ARGS" != "--mode update" ]] \
+    || [[ "$FALLBACK_RC" -ne 0 ]] || [[ "$FB_ARGS" != *"fwupdmgr refresh"* ]] || [[ "$FB_ARGS" != *"fwupdmgr get-updates"* ]] \
+    || [[ "$PREF_TERM_RC" -ne 0 ]] || [[ "$PT_ARGS" != *"fwupdmgr get-updates"* ]] \
+    || [[ "$MISS_RC" -ne 127 ]] \
+    || [[ -e "$TMP_ROOT/cwd31/nohup.out" ]] \
+    || [[ "$FW_DISC_CMD" == *"pkexec"* ]]; then
+    fail "Milestone 57 AC-5 buildFwupdGuidanceCmd failed (discRc=$DISC_RC disc='$DISC_ARGS' fbRc=$FALLBACK_RC fb='$FB_ARGS' ptRc=$PREF_TERM_RC missRc=$MISS_RC)"
+else
+    pass "Milestone 57 AC-5 buildFwupdGuidanceCmd launches Discover, falls back to terminal, honors preferTerminal, and exits 127 when unavailable"
+fi
+
+# Test 32 (Tier-3 Audit Remediations): Discover crash fallback, leading-dash termCmd, max-mtime APT probe, dir cache refusal, fwupd SIGTERM cleanup, 6-page KConfig parity
+mkdir -p "$TMP_ROOT/bin32_crash" "$TMP_ROOT/cwd32"
+for b in bash sh nohup echo sleep mktemp rm cat; do
+    ln -sf "$(command -v "$b")" "$TMP_ROOT/bin32_crash/$b"
+done
+cat >"$TMP_ROOT/bin32_crash/plasma-discover" <<'EOF'
+#!/usr/bin/env bash
+echo "plasma-discover: fatal missing Qt plugin" >&2
+exit 1
+EOF
+cat >"$TMP_ROOT/bin32_crash/konsole" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$TMP_ROOT/crash_fallback_term"
+EOF
+chmod +x "$TMP_ROOT/bin32_crash/plasma-discover" "$TMP_ROOT/bin32_crash/konsole"
+rm -f "$TMP_ROOT/crash_fallback_term"
+set +e
+(cd "$TMP_ROOT/cwd32" && PATH="$TMP_ROOT/bin32_crash" bash -c "$FW_DISC_CMD") >/dev/null 2>&1
+CRASH_FB_RC=$?
+for _ in $(seq 1 20); do [[ -f "$TMP_ROOT/crash_fallback_term" ]] && break; sleep 0.05; done
+
+FW_DASH_CMD="$(get_cmd fwupd_guidance_dash_term)"
+bash -c "$FW_DASH_CMD" >/dev/null 2>&1
+DASH_TERM_RC=$?
+set -e
+CRASH_FB_ARGS="$(cat "$TMP_ROOT/crash_fallback_term" 2>/dev/null || true)"
+
+# Max-mtime APT probe when lists/*_InRelease is newer than update-success-stamp
+mkdir -p "$TMP_ROOT/apt_newer/lists/partial"
+touch -d "@$ONE_DAY_AGO" "$TMP_ROOT/apt_newer/lists/archive_InRelease"
+touch -d "@$TEN_DAYS_AGO" "$TMP_ROOT/apt_newer/update-success-stamp" "$TMP_ROOT/apt_newer/lists" "$TMP_ROOT/apt_newer/lists/partial"
+NEWER_PROBE_CMD="${APT_PROBE_TPL//__STAMP_PATH__/$TMP_ROOT/apt_newer/update-success-stamp}"
+NEWER_PROBE_CMD="${NEWER_PROBE_CMD//__LISTS_DIR__/$TMP_ROOT/apt_newer/lists}"
+NEWER_TS="$(bash -c "$NEWER_PROBE_CMD" | tr -d '[:space:]')"
+
+# Single-chunk cache write refuses directory cache.json
+DIR_CACHE_BASE="$TMP_ROOT/dir_cache_refuse"
+mkdir -p "$DIR_CACHE_BASE/cache.json"
+chmod 0700 "$DIR_CACHE_BASE"
+SINGLE_CACHE_CMD="$(get_cmd single_cache_write)"
+SINGLE_CACHE_CMD="${SINGLE_CACHE_CMD//__CACHE_DIR__/$DIR_CACHE_BASE}"
+set +e
+bash -c "$SINGLE_CACHE_CMD" >/dev/null 2>&1
+DIR_CACHE_RC=$?
+set -e
+DIR_CACHE_LEFTOVERS="$(find "$DIR_CACHE_BASE" -maxdepth 1 -name 'cache.XXXXXX' -o -name 'cache.*' | grep -v '/cache\.json$' || true)"
+
+# buildListFwupdCmd SIGTERM leaks zero temp files in TMPDIR
+SIG_TMP="$TMP_ROOT/sig_fwupd_tmp"
+mkdir -p "$SIG_TMP" "$TMP_ROOT/bin32_sig"
+for b in bash sh timeout mktemp cat rm tail printf sleep; do
+    ln -sf "$(command -v "$b")" "$TMP_ROOT/bin32_sig/$b"
+done
+cat >"$TMP_ROOT/bin32_sig/fwupdmgr" <<'EOF'
+#!/usr/bin/env bash
+sleep 1
+EOF
+chmod +x "$TMP_ROOT/bin32_sig/fwupdmgr"
+TMPDIR="$SIG_TMP" PATH="$TMP_ROOT/bin32_sig" bash -c "$LIST_FWUPD_CMD" >/dev/null 2>&1 &
+SIG_PID=$!
+sleep 0.15
+kill -TERM "$SIG_PID" 2>/dev/null || true
+wait "$SIG_PID" >/dev/null 2>&1 || true
+SIG_LEFTOVERS="$(ls -A "$SIG_TMP" 2>/dev/null || true)"
+
+# All 6 ConfigCategory pages declared in config.qml declare every cfg_<key> and cfg_<key>Default for main.xml
+set +e
+python3 - "$ROOT_DIR" <<'PY' >"$TMP_ROOT/cfg6_parity.out" 2>&1
+import os, re, sys, xml.etree.ElementTree as ET
+root = sys.argv[1]
+ns = {"k": "http://www.kde.org/standards/kcfg/1.0"}
+tree = ET.parse(os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/config/main.xml"))
+keys = {e.attrib["name"] for e in tree.findall(".//k:entry", ns)}
+cfg_qml = open(os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/config/config.qml"), "r", encoding="utf-8").read()
+sources = re.findall(r'source:\s*"([^"]+)"', cfg_qml)
+assert len(sources) == 6, f"Expected 6 ConfigCategory pages, got {len(sources)}: {sources}"
+for rel in sources:
+    p = os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/ui", rel)
+    txt = open(p, "r", encoding="utf-8").read()
+    for k in sorted(keys):
+        assert re.search(rf'\bproperty\s+\w+\s+cfg_{re.escape(k)}\b', txt), f"{os.path.basename(p)} missing cfg_{k}"
+        assert re.search(rf'\bproperty\s+\w+\s+cfg_{re.escape(k)}Default\b', txt), f"{os.path.basename(p)} missing cfg_{k}Default"
+print(f"CFG6_OK:{len(sources)}x{len(keys)}")
+PY
+set -e
+CFG6_RES="$(cat "$TMP_ROOT/cfg6_parity.out" 2>/dev/null || true)"
+
+if [[ "$CRASH_FB_RC" -ne 0 ]] || [[ "$CRASH_FB_ARGS" != *"fwupdmgr get-updates"* ]] \
+    || [[ "$DASH_TERM_RC" -ne 127 ]] \
+    || [[ "$NEWER_TS" != "$ONE_DAY_AGO" ]] \
+    || [[ "$DIR_CACHE_RC" -eq 0 ]] || [[ -n "$DIR_CACHE_LEFTOVERS" ]] \
+    || [[ -n "$SIG_LEFTOVERS" ]] \
+    || [[ "$CFG6_RES" != CFG6_OK:6x* ]]; then
+    fail "Tier-3 audit shell remediations failed (crashRc=$CRASH_FB_RC crashArgs='$CRASH_FB_ARGS' dashRc=$DASH_TERM_RC newerTs='$NEWER_TS' dirCacheRc=$DIR_CACHE_RC leftovers='$DIR_CACHE_LEFTOVERS' sigLeft='$SIG_LEFTOVERS' cfg6='$CFG6_RES')"
+else
+    pass "Tier-3 audit remediations: Discover crash fallback, dash-term refusal, max-mtime APT probe, dir cache refusal, SIGTERM cleanup, and 6-page KConfig parity ($CFG6_RES)"
+fi
+
 if [[ "$FAILURES" -ne 0 ]]; then
     echo "TOTAL SHELL SEAM FAILURES: $FAILURES"
     exit 1

@@ -95,6 +95,9 @@ Item {
         property bool dismissedRebootMsg: false
         property bool dismissedReleaseUpgradeMsg: false
         property bool dismissedBusyLockMsg: false
+        property bool dismissedOfflineMsg: false
+        property bool dismissedStaleIndexMsg: false
+        property bool dismissedErrorMsg: false
         property bool isConnected: true
         property string lastErrorMessage: ""
         property var repoErrors: ({ apt: false, snap: false, flatpak: false })
@@ -155,6 +158,9 @@ Item {
             dismissedRebootMsg = false
             dismissedReleaseUpgradeMsg = false
             dismissedBusyLockMsg = false
+            dismissedOfflineMsg = false
+            dismissedStaleIndexMsg = false
+            dismissedErrorMsg = false
             isConnected = true
             lastErrorMessage = ""
             repoErrors = { apt: false, snap: false, flatpak: false }
@@ -213,7 +219,6 @@ Item {
         cfg.groupUpdates = true
         cfg.adaptiveGrouping = true
         cfg.adaptiveGroupingThreshold = 5
-        cfg.debugLog = ""
         main.reset()
         cmd.reset()
         dbg.logs = []
@@ -261,7 +266,7 @@ Item {
         }
 
         function createUpdater() {
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/service/Updater.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var u = comp.createObject(harness)
             verify(u !== null)
@@ -272,7 +277,7 @@ Item {
         function test_ac1_full_reboot_removes_systemctl_fallback() {
             var u = createUpdater()
             main.rebootRequired = true
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var f = comp.createObject(harness, { width: 420, height: 500 })
             verify(f !== null)
@@ -445,7 +450,7 @@ Item {
         }
 
         function test_ac4_plasmoid_icon_reverse_dns_theme_icon() {
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
 
             var objTheme = comp.createObject(harness, { width: 32, height: 32, source: "org.kde.plasma.softwareupdate" })
@@ -465,7 +470,7 @@ Item {
 
         function test_ac4_compact_maindot_and_badge_error_visuals() {
             var cfg = PlasmoidMod.Plasmoid.configuration
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
 
             // Case 1: mainDot = true with zero counts + error state MUST visibly differ from idle & show red indicator
@@ -521,7 +526,7 @@ Item {
             main.tApt = "2"
             main.listApt = "bash 5.2 -> 5.2.15 Debian/bookworm\nvim 9.0 -> 9.1 Debian/bookworm"
 
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var f = comp.createObject(harness, { width: 420, height: 500 })
             verify(f !== null)
@@ -563,15 +568,15 @@ Item {
 
         function test_ac4_debug_service_never_writes_kconfig() {
             var cfg = PlasmoidMod.Plasmoid.configuration
-            cfg.debugLog = ""
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Debug.qml")
+            compare(cfg.debugLog, undefined, "Deprecated debugLog property must not exist on ConfigDefaults")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/service/Debug.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var d = comp.createObject(harness)
             verify(d !== null)
 
             d.log("xdg-cache-sentinel", false)
             wait(450)
-            compare(cfg.debugLog, "", "Debug.qml must not write debug logs into plasmoid.configuration.debugLog")
+            compare(cfg.debugLog, undefined, "Debug.qml must not write debug logs into plasmoid.configuration.debugLog")
 
             d.destroy()
         }
@@ -618,7 +623,7 @@ Item {
                 var u = createUpdater()
                 harness.updater = u
 
-                var liComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml")
+                var liComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml"))
                 compare(liComp.status, Component.Ready, liComp.errorString())
                 var li = liComp.createObject(harness, {
                     width: 400,
@@ -662,7 +667,7 @@ Item {
 
         function test_ac4_full_qml_empty_error_offline_lock_retrying_and_debian_banners() {
             var u = createUpdater()
-            var fComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml")
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(fComp.status, Component.Ready, fComp.errorString())
             var f = fComp.createObject(harness, { width: 420, height: 500 })
             verify(f !== null)
@@ -743,6 +748,68 @@ Item {
             }
         }
 
+        function test_ac4_full_qml_every_banner_has_trailing_dismiss_button() {
+            var u = createUpdater()
+            main.tApt = "1"
+            main.listApt = "bash 5.2 -> 5.2.15 Ubuntu/noble"
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+            compare(fComp.status, Component.Ready, fComp.errorString())
+            var f = fComp.createObject(harness, { width: 420, height: 500 })
+            verify(f !== null)
+
+            function banner(fragment) {
+                var hits = walkItems(f, function(it) {
+                    return it.visible && it.text !== undefined && String(it.text).indexOf(fragment) !== -1
+                })
+                return hits.length > 0 ? hits[0] : null
+            }
+            function dismissButtonOf(item) {
+                // Climb to the banner root, then look for its close button.
+                for (var p = item; p && p !== f; p = p.parent) {
+                    var btns = walkItems(p, function(it) {
+                        return it.visible && it.text === "Dismiss" && typeof it.clicked === "function"
+                    })
+                    if (btns.length === 1) return { button: btns[0], root: p }
+                }
+                return null
+            }
+
+            try {
+                f.reloadPackages()
+                wait(50)
+
+                var cases = [
+                    { flag: "dismissedReleaseUpgradeMsg", text: "Upgrade Available: Ubuntu", arm: function() { main.releaseUpgradeAvailable = true; main.releaseUpgradeVersion = "26.04" } },
+                    { flag: "dismissedRebootMsg", text: "A system restart is required", arm: function() { main.rebootRequired = true } },
+                    { flag: "dismissedBusyLockMsg", text: "Package manager is currently in use", arm: function() { main.isPkgManagerBusy = true; main.lockBlockedUpdate = true } },
+                    { flag: "dismissedStaleIndexMsg", text: "Local APT package index is 5 days old", arm: function() { main.aptIndexStale = true; main.aptIndexAgeDays = 5 } },
+                    { flag: "dismissedErrorMsg", text: "Snap refresh timed out", arm: function() { main.hasError = true; main.lastErrorMessage = "Snap refresh timed out" } },
+                    { flag: "dismissedOfflineMsg", text: "Offline: displaying cached updates", arm: function() { main.lastCheckOffline = true } }
+                ]
+                for (var i = 0; i < cases.length; i++) {
+                    var c = cases[i]
+                    c.arm()
+                    wait(20)
+                    var shown = banner(c.text)
+                    verify(shown !== null, "Banner not shown: " + c.text)
+                    var found = dismissButtonOf(shown)
+                    verify(found !== null, "No dismiss button on banner: " + c.text)
+                    var btn = found.button
+                    var btnRight = btn.mapToItem(found.root, btn.width, 0).x
+                    verify(btnRight > found.root.width - btn.width, "Dismiss button must sit at the trailing edge: " + c.text)
+                    verify(!main[c.flag])
+                    btn.clicked()
+                    wait(20)
+                    verify(main[c.flag], c.flag + " must be set by the dismiss button")
+                    compare(banner(c.text), null, "Banner must hide once dismissed: " + c.text)
+                }
+            } finally {
+                f.destroy()
+                u.destroy()
+                main.reset()
+            }
+        }
+
         function test_ac4_tooltip_partial_error_counts_and_plaintext_release() {
             main.hasError = true
             main.lastErrorMessage = "Snap refresh timed out"
@@ -751,7 +818,7 @@ Item {
             main.releaseUpgradeVersion = "<b>26.04</b>"
             main.tApt = "3"
 
-            var ttComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml")
+            var ttComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml"))
             compare(ttComp.status, Component.Ready, ttComp.errorString())
             var tt = ttComp.createObject(harness, { width: 320, height: 220 })
             verify(tt !== null)
@@ -786,7 +853,7 @@ Item {
             var origText = Kirigami.Theme.textColor
             var origBg = Kirigami.Theme.backgroundColor
 
-            var iconComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml")
+            var iconComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml"))
             compare(iconComp.status, Component.Ready, iconComp.errorString())
             var homeIcon = iconComp.createObject(harness, { width: 32, height: 32, source: "~/custom-icon.svg" })
             verify(homeIcon !== null)
@@ -796,7 +863,7 @@ Item {
             verify(!kirIcon.isMask, "~/ custom icon path should not force isMask=true")
             homeIcon.destroy()
 
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
 
             // Dual light vs dark palette Compact verification
@@ -922,7 +989,7 @@ Item {
         }
 
         function test_ac4_config_command_preview_parity() {
-            var ccComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml")
+            var ccComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
             compare(ccComp.status, Component.Ready, ccComp.errorString())
             var cc = ccComp.createObject(harness, {
                 width: 500,
@@ -958,7 +1025,7 @@ Item {
             main.lastCheckTime = "2026-11-13 10:00"
             main.lastCheckOffline = false
             var uLegacy = createUpdater()
-            var fComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml")
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(fComp.status, Component.Ready, fComp.errorString())
             var fLegacy = fComp.createObject(harness, { width: 420, height: 500 })
             verify(fLegacy !== null)
@@ -974,9 +1041,10 @@ Item {
             var u = createUpdater()
             var sampleDate = new Date(2026, 10, 14, 9, 30, 0)
             var sampleIso = sampleDate.toISOString()
-            var sampleToday = "Today " + Qt.formatTime(sampleDate, Qt.DefaultLocaleShortDate)
+            var sampleToday = "Today " + sampleDate.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+            var uiDirUrl = Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui")
             var wrap = Qt.createQmlObject(
-                'import QtQuick; import "file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui" as UI;\n' +
+                'import QtQuick; import "' + uiDirUrl + '" as UI;\n' +
                 'Item {\n' +
                 '    width: 420; height: 500\n' +
                 '    property alias fullView: fullInst\n' +
@@ -1008,6 +1076,9 @@ Item {
                 '        property bool dismissedRebootMsg: false\n' +
                 '        property bool dismissedReleaseUpgradeMsg: false\n' +
                 '        property bool dismissedBusyLockMsg: false\n' +
+                '        property bool dismissedOfflineMsg: false\n' +
+                '        property bool dismissedStaleIndexMsg: false\n' +
+                '        property bool dismissedErrorMsg: false\n' +
                 '        property bool isConnected: true\n' +
                 '        property string lastErrorMessage: ""\n' +
                 '        property bool lastCheckOffline: false\n' +
@@ -1055,7 +1126,7 @@ Item {
             try {
                 waitForRendering(wrap)
                 wait(20)
-                var expectedFullDateTime = Qt.formatDateTime(sampleDate, Qt.DefaultLocaleShortDate)
+                var expectedFullDateTime = sampleDate.toLocaleString(Qt.locale(), Locale.ShortFormat)
                 compare(f.lastCheckFullText, expectedFullDateTime)
 
                 var checkLbls = walkItems(f, function(it) {
@@ -1192,7 +1263,7 @@ Item {
 
                 var u = createUpdater()
                 harness.updater = u
-                var fComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml")
+                var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
                 compare(fComp.status, Component.Ready, fComp.errorString())
                 var f = fComp.createObject(harness, { width: 420, height: 500 })
                 verify(f !== null)
@@ -1226,7 +1297,7 @@ Item {
                 }
 
                 // Direct ListItem seam test: neutralTextColor + tooltip on regressed metadata vs normal positiveTextColor
-                var liComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml")
+                var liComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml"))
                 compare(liComp.status, Component.Ready, liComp.errorString())
 
                 var liNorm = liComp.createObject(harness, {
@@ -1336,6 +1407,902 @@ Item {
                 main.tFlatpak = "0"
                 main.expanded = false
                 main.isPrewarmed = false
+            }
+        }
+
+        function test_w1_1_compact_pill_badge_refresh_centering_and_separated_counts() {
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            var origDot = cfg.mainDot
+            var origSep = cfg.separateResult
+            var origSepStr = cfg.separator
+            var origSnap = cfg.hasSnap
+            var origFlatpak = cfg.hasFlatpak
+            var origEnSnap = cfg.enableSnapUpdates
+            var origEnFlatpak = cfg.enableFlatpakUpdates
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml"))
+            compare(comp.status, Component.Ready, comp.errorString())
+
+            try {
+                // Case 1: Refresh pill badge renders centered view-refresh-symbolic icon without Kirigami.Badge
+                cfg.mainDot = false
+                cfg.separateResult = false
+                main.hasError = false
+                main.isChecking = true
+                main.tApt = "0"
+                var refItem = comp.createObject(harness, { width: 48, height: 48 })
+                verify(refItem !== null)
+                try {
+                    waitForRendering(refItem)
+                    var pills = walkItems(refItem, function(it) { return it.customColor !== undefined && it.text !== undefined })
+                    compare(pills.length, 1, "Expected self-contained pill badge exposing customColor/text")
+                    var pill = pills[0]
+                    verify(pill.visible, "Refresh pill badge must be visible while checking")
+                    compare(pill.text, "")
+                    verify(String(pill).indexOf("Badge") === -1, "Must not use Kirigami.Badge or BadgeOverlay: " + String(pill))
+                    var icons = walkItems(pill, function(it) { return it.visible && it.source !== undefined && String(it.source) === "view-refresh-symbolic" })
+                    compare(icons.length, 1, "Refresh badge must display view-refresh-symbolic icon")
+                    // Pixel-level centering check inside the rendered pill bounding box
+                    var refImg = grabImage(refItem)
+                    var pos = pill.mapToItem(refItem, 0, 0)
+                    var px0 = Math.max(0, Math.floor(pos.x))
+                    var py0 = Math.max(0, Math.floor(pos.y))
+                    var px1 = Math.min(refImg.width - 1, Math.ceil(pos.x + pill.width) - 1)
+                    var py1 = Math.min(refImg.height - 1, Math.ceil(pos.y + pill.height) - 1)
+                    var bgPixel = refImg.pixel(Math.min(px0 + 2, px1), Math.floor((py0 + py1) / 2))
+                    var minX = px1 + 1
+                    var maxX = px0 - 1
+                    for (var y = py0 + 2; y <= py1 - 2; y++) {
+                        for (var x = px0 + 2; x <= px1 - 2; x++) {
+                            var p = refImg.pixel(x, y)
+                            var diff = Math.abs(p.r - bgPixel.r) + Math.abs(p.g - bgPixel.g) + Math.abs(p.b - bgPixel.b)
+                            if (diff > 0.15) {
+                                if (x < minX) minX = x
+                                if (x > maxX) maxX = x
+                            }
+                        }
+                    }
+                    verify(minX <= maxX, "Refresh icon pixels must render inside pill badge")
+                    var leftGap = minX - px0
+                    var rightGap = px1 - maxX
+                    verify(Math.abs(leftGap - rightGap) <= 2, "Refresh glyph off-center inside pill badge (leftGap=" + leftGap + ", rightGap=" + rightGap + ")")
+                } finally {
+                    refItem.destroy()
+                }
+
+                // Case 2: Separated multi-source pill expands cleanly
+                main.isChecking = false
+                cfg.separateResult = true
+                cfg.separator = "~"
+                cfg.hasSnap = true
+                cfg.hasFlatpak = true
+                cfg.enableSnapUpdates = true
+                cfg.enableFlatpakUpdates = true
+                main.hasSnap = true
+                main.hasFlatpak = true
+                main.enableSnapUpdates = true
+                main.enableFlatpakUpdates = true
+                main.tApt = "3"
+                main.tSnap = "1"
+                main.tFlatpak = "2"
+                var sepItem = comp.createObject(harness, { width: 64, height: 48 })
+                verify(sepItem !== null)
+                try {
+                    waitForRendering(sepItem)
+                    var sepPills = walkItems(sepItem, function(it) { return it.customColor !== undefined && it.text === "3~1~2" })
+                    compare(sepPills.length, 1, "Separated pill must show 3~1~2")
+                    verify(sepPills[0].width > sepPills[0].height, "Multi-character separated pill must expand horizontally")
+                } finally {
+                    sepItem.destroy()
+                }
+            } finally {
+                main.isChecking = false
+                main.tApt = "0"
+                main.tSnap = "0"
+                main.tFlatpak = "0"
+                cfg.mainDot = origDot
+                cfg.separateResult = origSep
+                cfg.separator = origSepStr
+                cfg.hasSnap = origSnap
+                cfg.hasFlatpak = origFlatpak
+                cfg.enableSnapUpdates = origEnSnap
+                cfg.enableFlatpakUpdates = origEnFlatpak
+                main.hasSnap = origSnap
+                main.hasFlatpak = origFlatpak
+                main.enableSnapUpdates = origEnSnap
+                main.enableFlatpakUpdates = origEnFlatpak
+            }
+        }
+
+        function test_w1_2_single_package_no_remove_apt_only_never_nala() {
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            var origCmd = cfg.updateCommandOne
+            var origNala = cfg.useNala
+            var origHasNala = cfg.hasNala
+            var origSilent = cfg.silentUpdate
+            try {
+                // 1. Default terminal apt single-package enforces --no-remove
+                cfg.silentUpdate = false
+                cfg.useNala = false
+                cfg.hasNala = false
+                cfg.updateCommandOne = "sudo apt install --only-upgrade"
+                var u = createUpdater()
+                try {
+                    cmd.reset()
+                    u.launchOneUpdate("curl", "apt", "curl")
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("--no-remove") !== -1, "Default apt single-package must include --no-remove: " + cmd.executed[0])
+                    verify(cmd.executed[0].indexOf("--only-upgrade") !== -1, "Must keep --only-upgrade: " + cmd.executed[0])
+                    verify(cmd.executed[0].indexOf(" -- curl") !== -1)
+
+                    // 2. Custom apt-get single-package enforces --no-remove
+                    cfg.updateCommandOne = "sudo apt-get install --only-upgrade"
+                    u.updateCommandOne = cfg.updateCommandOne
+                    cmd.reset()
+                    u.launchOneUpdate("curl", "apt", "curl")
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("apt-get") !== -1 && cmd.executed[0].indexOf("--no-remove") !== -1, "apt-get single-package must include --no-remove: " + cmd.executed[0])
+
+                    // 3. Silent single-package apt-get enforces --no-remove
+                    cfg.silentUpdate = true
+                    u.silentUpdate = true
+                    cmd.reset()
+                    u.launchOneUpdate("curl", "apt", "curl")
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("install --only-upgrade --no-remove -yq -- curl") !== -1, "Silent apt-get single-package must include --no-remove: " + cmd.executed[0])
+
+                    // 4. Nala (toggle and custom command) MUST NEVER receive --no-remove
+                    cfg.silentUpdate = false
+                    u.silentUpdate = false
+                    cfg.useNala = true
+                    cfg.hasNala = true
+                    u.useNala = true
+                    cfg.updateCommandOne = "sudo apt install --only-upgrade"
+                    u.updateCommandOne = cfg.updateCommandOne
+                    cmd.reset()
+                    u.launchOneUpdate("curl", "apt", "curl")
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("nala install --no-autoremove") !== -1, "Expected nala --no-autoremove: " + cmd.executed[0])
+                    compare(cmd.executed[0].indexOf("--no-remove"), -1, "Nala must NEVER receive --no-remove: " + cmd.executed[0])
+
+                    cfg.updateCommandOne = "sudo nala install"
+                    u.updateCommandOne = cfg.updateCommandOne
+                    cmd.reset()
+                    u.launchOneUpdate("curl", "apt", "curl")
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("--no-autoremove") !== -1)
+                    compare(cmd.executed[0].indexOf("--no-remove"), -1, "Custom nala command must NEVER receive --no-remove: " + cmd.executed[0])
+
+                    // 5. apt-fast must NOT receive --no-remove
+                    cfg.useNala = false
+                    u.useNala = false
+                    cfg.updateCommandOne = "sudo apt-fast install --only-upgrade -y"
+                    u.updateCommandOne = cfg.updateCommandOne
+                    cmd.reset()
+                    u.launchOneUpdate("curl", "apt", "curl")
+                    compare(cmd.executed.length, 1)
+                    compare(cmd.executed[0].indexOf("--no-remove"), -1, "apt-fast must not receive --no-remove: " + cmd.executed[0])
+                } finally {
+                    u.destroy()
+                }
+            } finally {
+                cfg.updateCommandOne = origCmd
+                cfg.useNala = origNala
+                cfg.hasNala = origHasNala
+                cfg.silentUpdate = origSilent
+            }
+        }
+
+        function test_w1_2_full_terminal_cancel_inline_confirmation_and_long_running_banner() {
+            var u = createUpdater()
+            var uiDirUrl = Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui")
+            var wrap = Qt.createQmlObject(
+                'import QtQuick; import "' + uiDirUrl + '" as UI;\n' +
+                'Item {\n' +
+                '    width: 420; height: 500\n' +
+                '    property alias fullView: fullInst\n' +
+                '    property int abortCount: 0\n' +
+                '    property var main: QtObject {\n' +
+                '        property string tApt: "1"\n' +
+                '        property string tSnap: "0"\n' +
+                '        property string tFlatpak: "0"\n' +
+                '        property string listApt: "curl 1.0 -> 2.0 Ubuntu/noble"\n' +
+                '        property string listSnap: ""\n' +
+                '        property string listFlatpak: ""\n' +
+                '        property bool isChecking: false\n' +
+                '        property bool isRetrying: false\n' +
+                '        property bool isInstalling: true\n' +
+                '        property bool isOnUpdate: true\n' +
+                '        property bool hasActiveSilentUpdate: false\n' +
+                '        property bool hasActiveTerminalUpdate: true\n' +
+                '        property bool silentUpdateLongRunning: false\n' +
+                '        property bool dismissedLongRunningMsg: false\n' +
+                '        property bool isOnDebug: false\n' +
+                '        property bool isUpdatingAll: true\n' +
+                '        property bool hasError: false\n' +
+                '        property bool updateError: false\n' +
+                '        property bool connectivityError: false\n' +
+                '        property bool hasCheckedOnce: true\n' +
+                '        property bool isStartupDelaying: false\n' +
+                '        property bool isPkgManagerBusy: false\n' +
+                '        property bool lockBlockedUpdate: false\n' +
+                '        property bool expanded: true\n' +
+                '        property bool isPrewarmed: true\n' +
+                '        property bool rebootRequired: false\n' +
+                '        property bool releaseUpgradeAvailable: false\n' +
+                '        property string releaseUpgradeVersion: ""\n' +
+                '        property bool dismissedRebootMsg: false\n' +
+                '        property bool dismissedReleaseUpgradeMsg: false\n' +
+                '        property bool dismissedBusyLockMsg: false\n' +
+                '        property bool dismissedOfflineMsg: false\n' +
+                '        property bool dismissedStaleIndexMsg: false\n' +
+                '        property bool dismissedErrorMsg: false\n' +
+                '        property bool isConnected: true\n' +
+                '        property string lastErrorMessage: ""\n' +
+                '        property bool lastCheckOffline: false\n' +
+                '        property bool aptIndexStale: false\n' +
+                '        property int aptIndexAgeDays: 0\n' +
+                '        property string lastCheckTime: ""\n' +
+                '        property string lastCheckIso: ""\n' +
+                '        property string osId: "ubuntu"\n' +
+                '        property string osIdLike: "debian"\n' +
+                '        property bool enableSnapUpdates: false\n' +
+                '        property bool enableFlatpakUpdates: false\n' +
+                '        property bool hasSnap: false\n' +
+                '        property bool hasFlatpak: false\n' +
+                '        property var repoErrors: ({ apt: false, snap: false, flatpak: false })\n' +
+                '        property var checkErrors: ({ apt: false, snap: false, flatpak: false })\n' +
+                '        property var updateErrors: ({ apt: false, snap: false, flatpak: false })\n' +
+                '        property var activeUpdateJobs: ({})\n' +
+                '        property var updatingRepos: ({ apt: true })\n' +
+                '        function isRepoBusy(repo) { return Boolean(updatingRepos[repo]) }\n' +
+                '        function canUpdate(repo) { return false }\n' +
+                '        function canUpdatePackage(repo, pkg, appId) { return false }\n' +
+                '        function isPackageBusy(repo, pkg, appId) { return false }\n' +
+                '        function clearPendingRetries() {}\n' +
+                '        function clearRepoErrors() {}\n' +
+                '        function hasUpdate() { return true }\n' +
+                '        function canUpdateAll() { return false }\n' +
+                '        function refreshAll(manual) {}\n' +
+                '        function abortUpdate() { abortCount += 1 }\n' +
+                '        function registerUpdateJob() {}\n' +
+                '        function isHelperCommand(c) { return false }\n' +
+                '    }\n' +
+                '    UI.Full { id: fullInst; anchors.fill: parent }\n' +
+                '}', harness)
+            verify(wrap !== null)
+            var f = wrap.fullView
+            var m = wrap.main
+            try {
+                wait(30)
+                var cancelBtns = walkItems(f, function(it) { return it.visible && it.text === "Cancel update" && typeof it.clicked === "function" })
+                verify(cancelBtns.length >= 1, "Cancel update button must be visible while updating")
+
+                // Single click during terminal update opens confirmation without calling abortUpdate
+                cancelBtns[0].clicked()
+                wait(20)
+                compare(wrap.abortCount, 0, "Single click on cancel during terminal update must NOT immediately abort")
+                verify(f.pendingTerminalCancelConfirm, "Terminal cancel must arm inline confirmation")
+                var confirmMsgs = walkItems(f, function(it) { return it.visible && it.actions && it.text !== undefined && String(it.text).indexOf("Close the active update terminal") !== -1 })
+                verify(confirmMsgs.length >= 1, "Inline confirmation banner must be visible")
+
+                function pickAction(msgItem, label) {
+                    for (var ai = 0; ai < msgItem.actions.length; ai++) {
+                        if (String(msgItem.actions[ai].text) === label) return msgItem.actions[ai]
+                    }
+                    return null
+                }
+
+                // Clicking "Keep Running" dismisses confirmation without aborting
+                var keepAct = pickAction(confirmMsgs[0], "Keep Running")
+                verify(keepAct !== null, "Keep Running action must exist")
+                keepAct.trigger()
+                wait(20)
+                compare(wrap.abortCount, 0)
+                verify(!f.pendingTerminalCancelConfirm)
+
+                // Re-arm and confirm "Terminate Terminal"
+                cancelBtns[0].clicked()
+                wait(20)
+                var termAct = pickAction(confirmMsgs[0], "Terminate Terminal")
+                verify(termAct !== null, "Terminate Terminal action must exist")
+                termAct.trigger()
+                wait(20)
+                compare(wrap.abortCount, 1, "Explicit Terminate Terminal action must invoke abortUpdate")
+                verify(!f.pendingTerminalCancelConfirm)
+
+                // Silent update >10 min long-running banner is visible and dismissible
+                m.hasActiveTerminalUpdate = false
+                m.hasActiveSilentUpdate = true
+                m.silentUpdateLongRunning = true
+                wait(20)
+                var longMsgs = walkItems(f, function(it) { return it.visible && it.text !== undefined && String(it.text).indexOf("over 10 minutes") !== -1 })
+                verify(longMsgs.length >= 1, "Long-running silent update warning banner must display")
+                cancelBtns[0].clicked()
+                wait(20)
+                compare(wrap.abortCount, 2, "Silent update cancel invokes abortUpdate directly without terminal prompt")
+            } finally {
+                wrap.destroy()
+                u.destroy()
+            }
+        }
+
+        function test_w1_3_config_notification_documents_security_bypass() {
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml"))
+            compare(comp.status, Component.Ready, comp.errorString())
+            var page = comp.createObject(harness, { width: 480, height: 480 })
+            verify(page !== null)
+            try {
+                wait(20)
+                var infoMsgs = walkItems(page, function(it) {
+                    return it.visible && it.text !== undefined && String(it.text).indexOf("security updates") !== -1
+                })
+                verify(infoMsgs.length >= 1, "configNotification.qml must document security update threshold/startup bypass")
+                var txt = String(infoMsgs[0].text)
+                verify(txt.indexOf("critical") !== -1 && txt.indexOf("threshold") !== -1, "Documentation must mention threshold bypass and critical urgency: " + txt)
+            } finally {
+                page.destroy()
+            }
+        }
+
+        function test_w2_1_parse_fwupd_json_and_guidance_cmd_seams() {
+            // 1. buildListFwupdCmd invariants
+            var listCmd = CmdBuilder.buildListFwupdCmd()
+            verify(listCmd.indexOf("LC_ALL=C timeout --kill-after=5s 20s fwupdmgr get-updates --json") !== -1, "Missing passive fwupdmgr get-updates --json command: " + listCmd)
+            compare(listCmd.indexOf("fwupdmgr refresh"), -1, "Passive check command must NEVER call fwupdmgr refresh")
+            compare(listCmd.indexOf("pkexec"), -1, "Passive check command must NEVER call pkexec")
+
+            // 2. parseFwupdJson: empty Devices, missing Releases, valid pending devices, URL sanitization, deduplication, malformed JSON
+            var emptyRes = CmdBuilder.parseFwupdJson('{"Devices": []}')
+            verify(emptyRes.ok)
+            compare(emptyRes.items.length, 0)
+            compare(emptyRes.tsv, "")
+
+            var pendingRes = CmdBuilder.parseFwupdJson(JSON.stringify({
+                Devices: [
+                    { DeviceId: "skip-no-rel", Name: "Keyboard", Version: "1.0" },
+                    { DeviceId: "skip-empty-rel", Name: "Mouse", Version: "1.0", Releases: [] },
+                    {
+                        DeviceId: "dev-1",
+                        Name: "ThinkPad\tBIOS\nFirmware",
+                        Version: "0.1.32",
+                        Releases: [
+                            { Version: "0.1.35", Homepage: "file:///etc/passwd", DetailsUrl: "https://fwupd.org/lvfs/devices/dev-1" }
+                        ]
+                    },
+                    {
+                        DeviceId: "dev-1",
+                        Name: "Duplicate Should Skip",
+                        Version: "0.1.32",
+                        Releases: [{ Version: "0.1.36" }]
+                    },
+                    {
+                        DeviceId: "dev-2",
+                        Name: "UEFI dbx",
+                        Version: "217",
+                        Releases: [{ Version: "371", Homepage: "javascript:alert(1)" }]
+                    }
+                ]
+            }))
+            verify(pendingRes.ok)
+            compare(pendingRes.items.length, 2)
+            compare(pendingRes.items[0].name, "ThinkPad BIOS Firmware")
+            compare(pendingRes.items[0].fv, "0.1.32")
+            compare(pendingRes.items[0].tv, "0.1.35")
+            compare(pendingRes.items[0].url, "https://fwupd.org/lvfs/devices/dev-1")
+            compare(pendingRes.items[1].name, "UEFI dbx")
+            compare(pendingRes.items[1].url, "")
+            compare(pendingRes.tsv.split("\n").length, 2)
+
+            verify(!CmdBuilder.parseFwupdJson("").ok)
+            verify(!CmdBuilder.parseFwupdJson("{broken").ok)
+            verify(!CmdBuilder.parseFwupdJson("[]").ok)
+            verify(!CmdBuilder.parseFwupdJson('{"error":"daemon"}').ok)
+            compare(CmdBuilder.getPackageInfoUrl("fwupd", "System Firmware", "dev-1", "ubuntu", "debian"), "")
+            compare(CmdBuilder.sanitizeHttpUrl("https://fwupd.org/lvfs"), "https://fwupd.org/lvfs")
+            compare(CmdBuilder.sanitizeHttpUrl("javascript:alert(1)"), "")
+            compare(CmdBuilder.sanitizeHttpUrl("file:///etc/shadow"), "")
+
+            // 3. buildFwupdGuidanceCmd invariants
+            var discCmd = CmdBuilder.buildFwupdGuidanceCmd({ preferTerminal: false, termCmd: "konsole -e bash -c" })
+            verify(discCmd.indexOf("command -v plasma-discover") !== -1)
+            verify(discCmd.indexOf("plasma-discover --mode update") !== -1)
+            verify(discCmd.indexOf("konsole -e bash -c") !== -1)
+            compare(discCmd.indexOf("pkexec"), -1)
+
+            var termOnlyCmd = CmdBuilder.buildFwupdGuidanceCmd({ preferTerminal: true, termCmd: "konsole -e bash -c" })
+            compare(termOnlyCmd.indexOf("plasma-discover"), -1, "preferTerminal=true must bypass Discover")
+            verify(termOnlyCmd.indexOf("fwupdmgr get-updates") !== -1)
+            compare(termOnlyCmd.indexOf("pkexec"), -1)
+
+            var noTermDiscCmd = CmdBuilder.buildFwupdGuidanceCmd({ preferTerminal: false, termCmd: "" })
+            verify(noTermDiscCmd.indexOf("plasma-discover --mode update") !== -1)
+            verify(noTermDiscCmd.indexOf("exit 127") !== -1)
+
+            // 4. evaluateNotification counts fwupd when enabled & present
+            var fwNotif = CmdBuilder.evaluateNotification({
+                numApt: 0, numSnap: 0, numFlatpak: 0, numFwupd: 2,
+                enableSnap: false, hasSnap: false, enableFlatpak: false, hasFlatpak: false,
+                enableFwupd: true, hasFwupd: true,
+                notifyOnUpdates: true, notifyOnStartup: true, busy: false, expanded: false, threshold: 2,
+                previousTotal: -1, lastNotifiedTotal: 0, lastNotifiedHasSecurity: false, listApt: ""
+            })
+            compare(fwNotif.action, "notify_normal")
+            compare(fwNotif.currentTotal, 2)
+        }
+
+        function test_w2_2_fwupd_ui_compact_tooltip_full_and_config_command() {
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            var origHasFwupd = cfg.hasFwupd
+            var origEnFwupd = cfg.enableFwupdUpdates
+            var origHasSnap = cfg.hasSnap
+            var origEnSnap = cfg.enableSnapUpdates
+            var origHasFlatpak = cfg.hasFlatpak
+            var origEnFlatpak = cfg.enableFlatpakUpdates
+            var origSep = cfg.separateResult
+            var origSepStr = cfg.separator
+            var origDot = cfg.mainDot
+            var origSecondDot = cfg.secondDot
+            var origGroup = cfg.groupUpdates
+            var origSilent = cfg.silentUpdate
+
+            var uiDirUrl = Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui")
+            var u = createUpdater()
+            harness.updater = u
+            try {
+                cfg.hasSnap = true
+                cfg.enableSnapUpdates = true
+                cfg.hasFlatpak = false
+                cfg.enableFlatpakUpdates = false
+                cfg.hasFwupd = true
+                cfg.enableFwupdUpdates = true
+                cfg.separateResult = false
+                cfg.separator = "~"
+                cfg.mainDot = false
+                cfg.secondDot = false
+                cfg.groupUpdates = true
+
+                var wrap = Qt.createQmlObject(
+                    'import QtQuick; import "' + uiDirUrl + '" as UI;\n' +
+                    'Item {\n' +
+                    '    width: 460; height: 540\n' +
+                    '    property alias compactView: cInst\n' +
+                    '    property alias tooltipView: tInst\n' +
+                    '    property alias fullView: fInst\n' +
+                    '    property var main: QtObject {\n' +
+                    '        property string tApt: "0"\n' +
+                    '        property string tSnap: "0"\n' +
+                    '        property string tFlatpak: "0"\n' +
+                    '        property string tFwupd: "2"\n' +
+                    '        property string listApt: ""\n' +
+                    '        property string listSnap: ""\n' +
+                    '        property string listFlatpak: ""\n' +
+                    '        property string listFwupd: "dev-bios-1\\tSystem Firmware\\tfwupd\\t0.1.32\\t0.1.35\\thttps://fwupd.org/lvfs/dev-1\\ndev-nvme-2\\tNVMe SSD\\tfwupd\\t1B2Q\\t2B2Q\\t"\n' +
+                    '        property bool isChecking: false\n' +
+                    '        property bool isRetrying: false\n' +
+                    '        property bool isInstalling: false\n' +
+                    '        property bool isOnUpdate: false\n' +
+                    '        property bool hasActiveSilentUpdate: false\n' +
+                    '        property bool hasActiveTerminalUpdate: false\n' +
+                    '        property bool silentUpdateLongRunning: false\n' +
+                    '        property bool dismissedLongRunningMsg: false\n' +
+                    '        property bool isOnDebug: false\n' +
+                    '        property bool isUpdatingAll: false\n' +
+                    '        property bool hasError: false\n' +
+                    '        property bool updateError: false\n' +
+                    '        property bool connectivityError: false\n' +
+                    '        property bool hasCheckedOnce: true\n' +
+                    '        property bool isStartupDelaying: false\n' +
+                    '        property bool isPkgManagerBusy: false\n' +
+                    '        property bool lockBlockedUpdate: false\n' +
+                    '        property bool expanded: true\n' +
+                    '        property bool isPrewarmed: true\n' +
+                    '        property bool rebootRequired: false\n' +
+                    '        property bool releaseUpgradeAvailable: false\n' +
+                    '        property string releaseUpgradeVersion: ""\n' +
+                    '        property bool dismissedRebootMsg: false\n' +
+                    '        property bool dismissedReleaseUpgradeMsg: false\n' +
+                    '        property bool dismissedBusyLockMsg: false\n' +
+                    '        property bool dismissedOfflineMsg: false\n' +
+                    '        property bool dismissedStaleIndexMsg: false\n' +
+                    '        property bool dismissedErrorMsg: false\n' +
+                    '        property bool isConnected: true\n' +
+                    '        property string lastErrorMessage: ""\n' +
+                    '        property bool lastCheckOffline: false\n' +
+                    '        property bool aptIndexStale: false\n' +
+                    '        property int aptIndexAgeDays: 0\n' +
+                    '        property string lastCheckTime: "Today 12:00"\n' +
+                    '        property string lastCheckIso: ""\n' +
+                    '        property string osId: "ubuntu"\n' +
+                    '        property string osIdLike: "debian"\n' +
+                    '        property bool enableSnapUpdates: true\n' +
+                    '        property bool enableFlatpakUpdates: false\n' +
+                    '        property bool enableFwupdUpdates: true\n' +
+                    '        property bool hasSnap: true\n' +
+                    '        property bool hasFlatpak: false\n' +
+                    '        property bool hasFwupd: true\n' +
+                    '        property var repoErrors: ({ apt: false, snap: false, flatpak: false, fwupd: false })\n' +
+                    '        property var checkErrors: ({ apt: false, snap: false, flatpak: false, fwupd: false })\n' +
+                    '        property var updateErrors: ({ apt: false, snap: false, flatpak: false })\n' +
+                    '        property var activeUpdateJobs: ({})\n' +
+                    '        property var updatingRepos: ({ apt: false, snap: false, flatpak: false })\n' +
+                    '        function isRepoBusy(repo) { return Boolean(updatingRepos[repo]) }\n' +
+                    '        function canUpdate(repo) { return repo !== "fwupd" && !isChecking && !isUpdatingAll && !isRepoBusy(repo) }\n' +
+                    '        function canUpdatePackage(repo, pkg, appId) { return canUpdate(repo) }\n' +
+                    '        function isPackageBusy(repo, pkg, appId) { return false }\n' +
+                    '        function hasInstallableUpdate() { return (parseInt(tApt, 10) || 0) + (enableSnapUpdates && hasSnap ? (parseInt(tSnap, 10) || 0) : 0) + (enableFlatpakUpdates && hasFlatpak ? (parseInt(tFlatpak, 10) || 0) : 0) > 0 }\n' +
+                    '        function hasUpdate() { return hasInstallableUpdate() || (enableFwupdUpdates && hasFwupd && (parseInt(tFwupd, 10) || 0) > 0) }\n' +
+                    '        function canUpdateAll() { return hasInstallableUpdate() && !isChecking && !isInstalling }\n' +
+                    '        function clearPendingRetries() {}\n' +
+                    '        function clearRepoErrors() {}\n' +
+                    '        function refreshAll(manual) {}\n' +
+                    '        function abortUpdate() {}\n' +
+                    '        function registerUpdateJob() {}\n' +
+                    '        function isHelperCommand(c) { return false }\n' +
+                    '    }\n' +
+                    '    UI.Compact { id: cInst; width: 64; height: 48 }\n' +
+                    '    UI.Tooltip { id: tInst; width: 320; height: 180 }\n' +
+                    '    UI.Full { id: fInst; anchors.fill: parent }\n' +
+                    '}', harness)
+                verify(wrap !== null)
+                try {
+                    waitForRendering(wrap)
+                    wait(30)
+                    // 1. Compact merged, separated, and secondDot counts
+                    compare(wrap.compactView.generateResult(), "2")
+                    verify(wrap.compactView.isUpdateNeeded())
+                    verify(wrap.compactView.isSecondaryUpdateNeeded())
+
+                    cfg.separateResult = true
+                    wrap.main.tApt = "1"
+                    wrap.main.tSnap = "0"
+                    wait(10)
+                    compare(wrap.compactView.generateResult(), "1~0~2")
+                    wrap.main.tApt = "0"
+                    cfg.separateResult = false
+
+                    // 2. Tooltip displays Updates are available + Firmware: 2
+                    verify(!wrap.tooltipView.noUpdateAvailable())
+                    var ttFw = walkItems(wrap.tooltipView, function(it) { return it.visible && it.text === "Firmware:" })
+                    verify(ttFw.length >= 1, "Tooltip must show Firmware: label when fwupd has updates")
+
+                    // 3. Full.qml with Firmware-only updates: hides Install All, hides up-to-date, shows Firmware (2) card + Discover & Terminal actions
+                    var upToDateHits = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "You're up-to-date !" })
+                    compare(upToDateHits.length, 0, "Firmware updates must hide up-to-date placeholder")
+                    var installAllBtns = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Install all updates" })
+                    compare(installAllBtns.length, 0, "Firmware-only state must hide Install all updates button")
+                    var fwCardLabels = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Firmware (2)" })
+                    verify(fwCardLabels.length >= 1, "Grouped Firmware (2) card must be visible")
+
+                    var discoverBtns = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Open in Discover" && typeof it.clicked === "function" })
+                    verify(discoverBtns.length >= 1, "Open in Discover button must be visible on Firmware card")
+                    cmd.reset()
+                    discoverBtns[0].clicked()
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("plasma-discover --mode update") !== -1, "Discover button must invoke plasma-discover --mode update")
+                    compare(cmd.executed[0].indexOf("pkexec"), -1)
+
+                    var termBtns = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Open in Terminal" && typeof it.clicked === "function" })
+                    verify(termBtns.length >= 1, "Open in Terminal button must be visible on Firmware card")
+                    cmd.reset()
+                    termBtns[0].clicked()
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("fwupdmgr get-updates") !== -1)
+                    compare(cmd.executed[0].indexOf("plasma-discover"), -1, "Terminal guidance button must bypass Discover")
+
+                    // 4. Flat view renders fwupd ListItems with Discover button (no system-run-symbolic install)
+                    cfg.groupUpdates = false
+                    wait(20)
+                    var fwItems = walkItems(wrap.fullView, function(it) { return it.repo === "fwupd" && it.name === "System Firmware" })
+                    verify(fwItems.length >= 1, "Flat view must render Firmware ListItem")
+                    var sysRunBtns = walkItems(fwItems[0], function(it) { return it.visible && it.icon && String(it.icon.name) === "system-run-symbolic" })
+                    compare(sysRunBtns.length, 0, "Firmware ListItem must never render direct system-run-symbolic install button")
+
+                    // 5. Coexistence with APT: Install all updates button becomes visible & enabled
+                    cfg.groupUpdates = true
+                    wrap.main.tApt = "1"
+                    wrap.main.listApt = "bash 5.2 -> 5.2.15 Ubuntu/noble"
+                    wait(20)
+                    var installAllWithApt = walkItems(wrap.fullView, function(it) { return it.visible && it.enabled && it.text === "Install all updates" })
+                    verify(installAllWithApt.length >= 1, "Install all updates must be enabled when APT updates coexist with firmware")
+                } finally {
+                    wrap.destroy()
+                }
+
+                // 6. configCommand.qml toggle & read-only preview (never puts fwupdmgr in final update command)
+                var ccComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
+                compare(ccComp.status, Component.Ready, ccComp.errorString())
+                cfg.hasFwupd = true
+                cfg.enableFwupdUpdates = true
+                var cc = ccComp.createObject(harness, {
+                    width: 600,
+                    height: 600,
+                    cfg_hasFwupd: true,
+                    cfg_enableFwupdUpdates: true,
+                    cfg_silentUpdate: false
+                })
+                verify(cc !== null)
+                try {
+                    wait(20)
+                    var fwToggle = walkItems(cc, function(it) { return it.text && String(it.text).indexOf("Enable Firmware (fwupd) updates (read-only)") !== -1 })
+                    verify(fwToggle.length >= 1, "configCommand.qml must expose read-only Firmware toggle when hasFwupd=true")
+                    var fwPreview = walkItems(cc, function(it) { return it.visible && it.readOnly === true && it.text && String(it.text).indexOf("fwupdmgr get-updates --json") !== -1 })
+                    verify(fwPreview.length >= 1, "configCommand.qml must display read-only fwupdmgr preview")
+                    compare(cc.getEffectivePreviewCommand().indexOf("fwupdmgr"), -1, "Terminal update preview must NEVER include fwupdmgr")
+                    cc.cfg_silentUpdate = true
+                    compare(cc.getEffectivePreviewCommand().indexOf("fwupdmgr"), -1, "Silent pkexec update preview must NEVER include fwupdmgr")
+                } finally {
+                    cc.destroy()
+                }
+            } finally {
+                cfg.hasFwupd = origHasFwupd
+                cfg.enableFwupdUpdates = origEnFwupd
+                cfg.hasSnap = origHasSnap
+                cfg.enableSnapUpdates = origEnSnap
+                cfg.hasFlatpak = origHasFlatpak
+                cfg.enableFlatpakUpdates = origEnFlatpak
+                cfg.separateResult = origSep
+                cfg.separator = origSepStr
+                cfg.mainDot = origDot
+                cfg.secondDot = origSecondDot
+                cfg.groupUpdates = origGroup
+                cfg.silentUpdate = origSilent
+                u.destroy()
+            }
+        }
+
+        function test_w2_3_tier3_audit_ui_security_and_reactive_guards() {
+            // 1. CommandBuilder security, URL, prototype, HTML escaping, logDir, APT scoping, and terminal hardening
+            compare(CmdBuilder.sanitizeHttpUrl("https://fwupd.org/lvfs/devices/dev-1"), "https://fwupd.org/lvfs/devices/dev-1")
+            compare(CmdBuilder.sanitizeHttpUrl("http://fwupd.org/lvfs"), "", "HTTP (non-HTTPS) URLs must be rejected")
+            compare(CmdBuilder.sanitizeHttpUrl("https://fwupd.org@evil.example/"), "", "URLs with userinfo must be rejected")
+            compare(CmdBuilder.sanitizeHttpUrl("https:///etc/passwd"), "", "Hostless URLs must be rejected")
+            compare(CmdBuilder.sanitizeHttpUrl("https://127.0.0.1/admin"), "", "IPv4 loopback URLs must be rejected")
+            compare(CmdBuilder.sanitizeHttpUrl("https://[::1]/admin"), "", "IPv6 loopback URLs must be rejected")
+            compare(CmdBuilder.sanitizeHttpUrl("https://localhost/admin"), "", "localhost URLs must be rejected")
+            compare(CmdBuilder.sanitizeHttpUrl("https://fwupd.org/a\nb"), "", "URLs with control chars must be rejected")
+
+            var protoRes = CmdBuilder.parseFwupdJson(JSON.stringify({
+                Devices: [
+                    { DeviceId: "toString", Name: "Proto Device 1", Version: "1.0", Releases: [{ Version: "1.1" }] },
+                    { DeviceId: "__proto__", Name: "Proto Device 2", Version: "2.0", Releases: [{ Version: "2.1" }] }
+                ]
+            }))
+            verify(protoRes.ok)
+            compare(protoRes.items.length, 2, "Object.create(null) seenIds must handle prototype property names safely")
+
+            var notifyHtml = CmdBuilder.buildNotifyCmd("<b>Title</b>", '<a href="https://evil.example">Click</a>', "dialog-information", "normal")
+            verify(notifyHtml.indexOf("&lt;b&gt;Title&lt;/b&gt;") !== -1)
+            verify(notifyHtml.indexOf("&lt;a href=&quot;https://evil.example&quot;&gt;") !== -1)
+            verify(notifyHtml.indexOf("kdialog --passivepopup -- ") !== -1)
+
+            compare(CmdBuilder.resolveSafeLogDir("//tmp/evil"), "")
+            compare(CmdBuilder.resolveSafeLogDir("/var/tmp/evil"), "")
+            compare(CmdBuilder.resolveSafeLogDir("/dev/shm/evil"), "")
+            compare(CmdBuilder.resolveSafeLogDir("/var/cache/../../tmp/evil"), "")
+            compare(CmdBuilder.resolveSafeLogDir("relative/path"), "")
+            compare(CmdBuilder.resolveSafeLogDir("/run/user/1000/aptupdate/"), "/run/user/1000/aptupdate")
+
+            var chainedApt = CmdBuilder.injectAptOptions("sudo apt update && sudo apt install --only-upgrade", false, true, true)
+            compare(chainedApt.indexOf("apt update --no-remove"), -1, "--no-remove must NOT attach to apt update subcommand")
+            verify(chainedApt.indexOf("apt install -o DPkg::Lock::Timeout=10 --no-remove --only-upgrade") !== -1, "--no-remove must attach to apt install subcommand: " + chainedApt)
+
+            var flaggedNala = CmdBuilder.injectAptOptions("sudo nala -y install", false, true, true)
+            verify(flaggedNala.indexOf("--no-autoremove") !== -1, "Flagged nala -y install must receive --no-autoremove")
+            compare(flaggedNala.indexOf("--no-remove"), -1, "nala must never receive --no-remove")
+
+            compare(CmdBuilder.sanitizePackageToken("bash-"), "bash", "Trailing '-' removal suffix must be stripped")
+            compare(CmdBuilder.sanitizePackageToken("curl+"), "curl", "Trailing '+' install suffix must be stripped")
+
+            var tildeTerm = CmdBuilder.buildTerminalCommand({
+                innerCmd: "true", notCloseCommand: false, termCmd: "~/bin/myterm -e bash -c",
+                useScope: true, unitName: "aptupdate-tilde"
+            })
+            compare(tildeTerm.indexOf("command -v -- '~/bin/myterm'"), -1, "Tilde termCmd must skip quoted command -v precheck")
+
+            var envTerm = CmdBuilder.buildTerminalCommand({
+                innerCmd: "true", notCloseCommand: false, termCmd: "QT_SCALE_FACTOR=1 konsole -e bash -c",
+                useScope: true, unitName: "aptupdate-env"
+            })
+            verify(envTerm.indexOf("command -v -- 'konsole'") !== -1, "Env-prefixed termCmd must precheck executable token")
+            verify(envTerm.indexOf("env -- QT_SCALE_FACTOR=1 konsole") !== -1, "Scoped env-prefixed termCmd must wrap with env --")
+
+            var condSuffix = CmdBuilder.buildTerminalCommand({
+                innerCmd: "false", notCloseCommand: true, termNoCloseCmd: "konsole -e bash -c",
+                termNoCloseSuffix: "&& echo OK", rcFile: "/run/user/1000/aptupdate/rc1", logDir: "/run/user/1000/aptupdate"
+            })
+            verify(condSuffix.indexOf("; (exit $__rc) && echo OK") !== -1, "Conditional suffix must restore $__rc before &&/||")
+
+            // 2. UI seam: Full.qml reactive fwupd updates, auto-clear terminal cancel confirm, ListItem fwupd action & URL re-sanitization, asymmetric flags (TA H1, H5, H7, M11, M12)
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            var origHasFwupd = cfg.hasFwupd
+            var origEnFwupd = cfg.enableFwupdUpdates
+            var origHasSnap = cfg.hasSnap
+            var origEnSnap = cfg.enableSnapUpdates
+            var origHasFlatpak = cfg.hasFlatpak
+            var origEnFlatpak = cfg.enableFlatpakUpdates
+            var origGroup = cfg.groupUpdates
+
+            var uComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/service/Updater.qml"))
+            compare(uComp.status, Component.Ready, uComp.errorString())
+            var u = uComp.createObject(harness)
+            verify(u !== null)
+            try {
+                cfg.hasSnap = false
+                cfg.enableSnapUpdates = false
+                cfg.hasFlatpak = false
+                cfg.enableFlatpakUpdates = false
+                cfg.hasFwupd = true
+                cfg.enableFwupdUpdates = true
+                cfg.groupUpdates = true
+
+                var wrap = Qt.createQmlObject(
+                    'import QtQuick\n' +
+                    'import "../hadbilen.aptupdate.plasmoid/contents/ui" as UI\n' +
+                    'Item {\n' +
+                    '    width: 440; height: 560\n' +
+                    '    property alias main: mObj\n' +
+                    '    property alias compactView: cInst\n' +
+                    '    property alias tooltipView: tInst\n' +
+                    '    property alias fullView: fInst\n' +
+                    '    property var plasmoid: harness.plasmoid\n' +
+                    '    property var cmd: harness.cmd\n' +
+                    '    property var debug: harness.debug\n' +
+                    '    property var updater: null\n' +
+                    '    function i18n(t) { return harness.i18n.apply(harness, arguments) }\n' +
+                    '    function i18np(s, p, c) { return harness.i18np.apply(harness, arguments) }\n' +
+                    '    function i18nc(ctx, t) { return harness.i18nc.apply(harness, arguments) }\n' +
+                    '    QtObject {\n' +
+                    '        id: mObj\n' +
+                    '        property string tApt: "0"\n' +
+                    '        property string tSnap: "0"\n' +
+                    '        property string tFlatpak: "0"\n' +
+                    '        property string tFwupd: "0"\n' +
+                    '        property string listApt: ""\n' +
+                    '        property string listSnap: ""\n' +
+                    '        property string listFlatpak: ""\n' +
+                    '        property string listFwupd: ""\n' +
+                    '        property bool isChecking: false\n' +
+                    '        property bool isInstalling: true\n' +
+                    '        property bool isOnUpdate: true\n' +
+                    '        property bool isUpdatingAll: false\n' +
+                    '        property bool hasActiveSilentUpdate: false\n' +
+                    '        property bool hasActiveTerminalUpdate: true\n' +
+                    '        property bool silentUpdateLongRunning: false\n' +
+                    '        property bool dismissedLongRunningMsg: false\n' +
+                    '        property bool isRetrying: false\n' +
+                    '        property bool isStartupDelaying: false\n' +
+                    '        property bool isPkgManagerBusy: false\n' +
+                    '        property bool lockBlockedUpdate: false\n' +
+                    '        property bool hasError: false\n' +
+                    '        property bool updateError: false\n' +
+                    '        property bool hasCheckedOnce: true\n' +
+                    '        property bool expanded: true\n' +
+                    '        property bool isPrewarmed: true\n' +
+                    '        property bool rebootRequired: false\n' +
+                    '        property bool releaseUpgradeAvailable: false\n' +
+                    '        property string releaseUpgradeVersion: ""\n' +
+                    '        property bool dismissedRebootMsg: false\n' +
+                    '        property bool dismissedReleaseUpgradeMsg: false\n' +
+                    '        property bool dismissedBusyLockMsg: false\n' +
+                    '        property bool dismissedOfflineMsg: false\n' +
+                    '        property bool dismissedStaleIndexMsg: false\n' +
+                    '        property bool dismissedErrorMsg: false\n' +
+                    '        property bool isConnected: true\n' +
+                    '        property string lastErrorMessage: ""\n' +
+                    '        property bool lastCheckOffline: false\n' +
+                    '        property bool aptIndexStale: false\n' +
+                    '        property int aptIndexAgeDays: 0\n' +
+                    '        property string lastCheckTime: "Today 12:00"\n' +
+                    '        property string lastCheckIso: ""\n' +
+                    '        property string osId: "ubuntu"\n' +
+                    '        property string osIdLike: "debian"\n' +
+                    '        property bool enableSnapUpdates: false\n' +
+                    '        property bool enableFlatpakUpdates: false\n' +
+                    '        property bool enableFwupdUpdates: true\n' +
+                    '        property bool hasSnap: false\n' +
+                    '        property bool hasFlatpak: false\n' +
+                    '        property bool hasFwupd: true\n' +
+                    '        property var repoErrors: ({ apt: false, snap: false, flatpak: false, fwupd: false })\n' +
+                    '        property var checkErrors: ({ apt: false, snap: false, flatpak: false, fwupd: false })\n' +
+                    '        property var updateErrors: ({ apt: false, snap: false, flatpak: false })\n' +
+                    '        property var activeUpdateJobs: ({})\n' +
+                    '        property var updatingRepos: ({ apt: false, snap: false, flatpak: false })\n' +
+                    '        function isRepoBusy(repo) { return false }\n' +
+                    '        function canUpdate(repo) { return false }\n' +
+                    '        function canUpdatePackage(repo, pkg, appId) { return false }\n' +
+                    '        function isPackageBusy(repo, pkg, appId) { return false }\n' +
+                    '        function hasInstallableUpdate() { return (parseInt(tApt, 10) || 0) > 0 }\n' +
+                    '        function hasUpdate() { return hasInstallableUpdate() || (enableFwupdUpdates && hasFwupd && (parseInt(tFwupd, 10) || 0) > 0) }\n' +
+                    '        function canUpdateAll() { return hasInstallableUpdate() && !isChecking && !isInstalling }\n' +
+                    '        function clearPendingRetries() {}\n' +
+                    '        function clearRepoErrors() {}\n' +
+                    '        function refreshAll(manual) {}\n' +
+                    '        function abortUpdate() {}\n' +
+                    '        function registerUpdateJob() {}\n' +
+                    '        function isHelperCommand(c) { return false }\n' +
+                    '    }\n' +
+                    '    UI.Compact { id: cInst; width: 64; height: 48 }\n' +
+                    '    UI.Tooltip { id: tInst; width: 320; height: 180 }\n' +
+                    '    UI.Full { id: fInst; anchors.fill: parent }\n' +
+                    '}', harness)
+                verify(wrap !== null)
+                wrap.updater = u
+                try {
+                    waitForRendering(wrap)
+                    wait(30)
+
+                    // A. Auto-clear pendingTerminalCancelConfirm when hasActiveTerminalUpdate flips false (TA H1)
+                    wrap.fullView.pendingTerminalCancelConfirm = true
+                    verify(wrap.fullView.pendingTerminalCancelConfirm)
+                    wrap.main.hasActiveTerminalUpdate = false
+                    wrap.main.isInstalling = false
+                    wrap.main.isOnUpdate = false
+                    wait(20)
+                    verify(!wrap.fullView.pendingTerminalCancelConfirm, "Clearing hasActiveTerminalUpdate must auto-clear pendingTerminalCancelConfirm")
+
+                    // B. Reactive listFwupd mutation on prewarmed Full.qml (TA H7)
+                    compare(walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Firmware (2)" }).length, 0)
+                    wrap.main.tFwupd = "2"
+                    wrap.main.listFwupd =
+                        "dev-1\tBIOS Update\tfwupd\t1.0\t1.1\thttps://fwupd.org/lvfs/devices/dev-1\n" +
+                        "dev-2\tTampered Device\tfwupd\t2.0\t2.1\tjavascript:alert(1)"
+                    wait(30)
+                    verify(walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Firmware (2)" }).length >= 1, "Prewarmed Full.qml must reactively render Firmware (2) card")
+
+                    // C. Flat view: header "Firmware: 2", ListItem actionToolButton enabled + triggers Discover, tampered URL hides repoToolButton (TA H5, M11)
+                    cfg.groupUpdates = false
+                    wait(30)
+                    verify(walkItems(wrap.fullView, function(it) { return it.visible && it.text && String(it.text).indexOf("Firmware: 2") !== -1 }).length >= 1, "Flat view header must show Firmware: 2")
+                    var fwRows = walkItems(wrap.fullView, function(it) { return it.repo === "fwupd" && it.name === "BIOS Update" })
+                    verify(fwRows.length >= 1)
+                    var fwActionBtns = walkItems(fwRows[0], function(it) { return it.visible && it.icon && String(it.icon.name) === "system-software-update" })
+                    verify(fwActionBtns.length >= 1, "Firmware ListItem must show system-software-update Discover button")
+                    verify(fwActionBtns[0].enabled, "Firmware ListItem Discover button must remain enabled even though canUpdatePackage('fwupd')=false")
+                    cmd.reset()
+                    fwActionBtns[0].clicked()
+                    compare(cmd.executed.length, 1)
+                    verify(cmd.executed[0].indexOf("plasma-discover --mode update") !== -1, "Clicking Firmware ListItem button must launch Discover guidance")
+
+                    var badRows = walkItems(wrap.fullView, function(it) { return it.repo === "fwupd" && it.name === "Tampered Device" })
+                    verify(badRows.length >= 1)
+                    compare(badRows[0].websiteUrl, "", "Tampered javascript: URL in listFwupd must be stripped to empty websiteUrl")
+                    var badRepoBtns = walkItems(badRows[0], function(it) { return it.visible && it.icon && String(it.icon.name) === "internet-services-symbolic" })
+                    compare(badRepoBtns.length, 0, "Tampered URL must hide repoToolButton")
+
+                    // D. Asymmetric enableFwupdUpdates / hasFwupd flags (TA M12)
+                    wrap.main.enableFwupdUpdates = false
+                    wait(20)
+                    compare(wrap.compactView.generateResult(), "0", "Compact must ignore tFwupd when enableFwupdUpdates=false")
+                    verify(wrap.tooltipView.noUpdateAvailable(), "Tooltip must ignore tFwupd when enableFwupdUpdates=false")
+                    verify(walkItems(wrap.fullView, function(it) { return it.visible && it.text === "You're up-to-date !" }).length >= 1, "Full.qml must return to up-to-date when enableFwupdUpdates=false")
+
+                    wrap.main.enableFwupdUpdates = true
+                    wrap.main.hasFwupd = false
+                    wait(20)
+                    compare(wrap.compactView.generateResult(), "0", "Compact must ignore tFwupd when hasFwupd=false")
+                    verify(wrap.tooltipView.noUpdateAvailable(), "Tooltip must ignore tFwupd when hasFwupd=false")
+                    var asymNotif = CmdBuilder.evaluateNotification({
+                        numApt: 0, numSnap: 0, numFlatpak: 0, numFwupd: 2,
+                        enableSnap: false, hasSnap: false, enableFlatpak: false, hasFlatpak: false,
+                        enableFwupd: true, hasFwupd: false,
+                        notifyOnUpdates: true, notifyOnStartup: true, busy: false, expanded: false, threshold: 1,
+                        previousTotal: -1, lastNotifiedTotal: 0, lastNotifiedHasSecurity: false, listApt: ""
+                    })
+                    compare(asymNotif.action, "reset", "evaluateNotification must reset when numFwupd is ignored (hasFwupd=false)")
+                    verify(!asymNotif.shouldNotify)
+                    compare(asymNotif.previousTotal, 0)
+                } finally {
+                    wrap.destroy()
+                }
+            } finally {
+                cfg.hasFwupd = origHasFwupd
+                cfg.enableFwupdUpdates = origEnFwupd
+                cfg.hasSnap = origHasSnap
+                cfg.enableSnapUpdates = origEnSnap
+                cfg.hasFlatpak = origHasFlatpak
+                cfg.enableFlatpakUpdates = origEnFlatpak
+                cfg.groupUpdates = origGroup
+                u.destroy()
             }
         }
     }

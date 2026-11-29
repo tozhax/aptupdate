@@ -152,13 +152,13 @@ Item {
             cfg.termNoCloseCmd = "sh -c"
             cfg.termNoCloseSuffix = "; echo DONE"
 
-            var uComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml")
+            var uComp = Qt.createComponent(Qt.resolvedUrl("../../hadbilen.aptupdate.plasmoid/contents/service/Updater.qml"))
             compare(uComp.status, Component.Ready, uComp.errorString())
             var u = uComp.createObject(root)
             verify(u !== null)
             root.updater = u
 
-            var fComp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml")
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(fComp.status, Component.Ready, fComp.errorString())
             var f = fComp.createObject(root, { width: 400, height: 500 })
             verify(f !== null)
@@ -230,14 +230,80 @@ Item {
                 termNoCloseCmd: "sh -c",
                 termNoCloseSuffix: "",
                 errPrompt: "err",
-                logDir: "__SYMLINK_LOGDIR__",
-                rcFile: "__SYMLINK_LOGDIR__/term_rc_sym",
+                logDir: "/__SYMLINK_LOGDIR__",
+                rcFile: "/__SYMLINK_LOGDIR__/term_rc_sym",
                 useScope: false
             })
             console.log("EXPORT_CMD|term_symlink_logdir|" + JSON.stringify(termSymlinkDir))
 
             console.log("EXPORT_CMD|safe_read_payload|" + JSON.stringify(CmdBuilder.buildSafeReadAndRemoveCmd("__PAYLOAD_DIR__/x\"$(touch pwned_read)\"y.txt")))
             console.log("EXPORT_CMD|safe_remove_payload|" + JSON.stringify(CmdBuilder.buildSafeRemoveCmd("__PAYLOAD_DIR__/x\"$(touch pwned_rm)\"y.txt")))
+
+            console.log("EXPORT_CMD|apt_index_probe|" + JSON.stringify(CmdBuilder.buildAptIndexProbeCmd("__STAMP_PATH__", "__LISTS_DIR__")))
+
+            var bigPayloadArr = []
+            for (var bi = 0; bi < 4500; bi++) {
+                bigPayloadArr.push("pkg-" + bi + "'quote' 1.0 -> 2.0 üñîçødé")
+            }
+            var bigPayloadStr = JSON.stringify({ listApt: bigPayloadArr.join("\n"), lastNotifiedReleaseUpgradeVersion: "26.04" })
+            var chunkPlan = CmdBuilder.buildCacheWriteCommands("__CACHE_DIR__", "__CACHE_DIR__/cache.json", bigPayloadStr, "seam1")
+            console.log("EXPORT_CMD|chunked_cache_expected|" + JSON.stringify(bigPayloadStr))
+            console.log("EXPORT_CMD|chunked_cache_cmds|" + JSON.stringify(chunkPlan.commands))
+
+            var missingTermScoped = CmdBuilder.buildTerminalCommand({
+                innerCmd: "true",
+                notCloseCommand: false,
+                termCmd: "nonexistent-term-bin-xyz -e bash -c",
+                termNoCloseCmd: "",
+                termNoCloseSuffix: "",
+                errPrompt: "err",
+                logDir: "/__LOG_DIR__",
+                rcFile: "",
+                unitName: "aptupdate-missing-term-test",
+                useScope: true
+            })
+            console.log("EXPORT_CMD|missing_term_scoped|" + JSON.stringify(missingTermScoped))
+
+            var atomicNotCloseCmd = CmdBuilder.buildTerminalCommand({
+                innerCmd: "sleep 0.25; exit 0",
+                notCloseCommand: true,
+                termCmd: "sh -c",
+                termNoCloseCmd: "sh -c",
+                termNoCloseSuffix: "; sleep 0.6",
+                errPrompt: "err",
+                logDir: "/__LOG_DIR__",
+                rcFile: "/__LOG_DIR__/atomic_rc_test",
+                useScope: false
+            })
+            console.log("EXPORT_CMD|atomic_notclose_cmd|" + JSON.stringify(atomicNotCloseCmd))
+
+            console.log("EXPORT_CMD|list_fwupd|" + JSON.stringify(CmdBuilder.buildListFwupdCmd()))
+            console.log("EXPORT_CMD|fwupd_guidance_discover|" + JSON.stringify(CmdBuilder.buildFwupdGuidanceCmd({
+                preferTerminal: false,
+                termCmd: "konsole -e bash -c",
+                guidancePrompt: "Run sudo fwupdmgr update",
+                closePrompt: "Press Enter"
+            })))
+            console.log("EXPORT_CMD|fwupd_guidance_terminal|" + JSON.stringify(CmdBuilder.buildFwupdGuidanceCmd({
+                preferTerminal: true,
+                termCmd: "konsole -e bash -c",
+                guidancePrompt: "Run sudo fwupdmgr update",
+                closePrompt: "Press Enter"
+            })))
+            console.log("EXPORT_CMD|fwupd_guidance_missing|" + JSON.stringify(CmdBuilder.buildFwupdGuidanceCmd({
+                preferTerminal: false,
+                termCmd: "nonexistent-fwupd-term-xyz -e bash -c",
+                guidancePrompt: "Run sudo fwupdmgr update",
+                closePrompt: "Press Enter"
+            })))
+            console.log("EXPORT_CMD|fwupd_guidance_dash_term|" + JSON.stringify(CmdBuilder.buildFwupdGuidanceCmd({
+                preferTerminal: true,
+                termCmd: "-p bash -c",
+                guidancePrompt: "Run sudo fwupdmgr update",
+                closePrompt: "Press Enter"
+            })))
+            var singleCachePlan = CmdBuilder.buildCacheWriteCommands("__CACHE_DIR__", "__CACHE_DIR__/cache.json", '{"tApt":"0"}', "single1")
+            console.log("EXPORT_CMD|single_cache_write|" + JSON.stringify(singleCachePlan.commands[0] || ""))
 
             f.destroy()
             u.destroy()

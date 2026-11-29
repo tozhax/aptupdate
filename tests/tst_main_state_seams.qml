@@ -82,7 +82,7 @@ Item {
             if (handlerFn) {
                 P5S.DataSourceRegistry.handler = handlerFn
             }
-            var comp = Qt.createComponent("file:///home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml")
+            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/main.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var m = comp.createObject(harness)
             verify(m !== null)
@@ -95,7 +95,7 @@ Item {
             if (src.indexOf("command -v nala") !== -1) return { exitCode: 0, stdout: "0\n" }
             if (src.indexOf("/etc/os-release") !== -1) return { exitCode: 0, stdout: "ID=ubuntu\nID_LIKE=debian\n" }
             if (src.indexOf("systemd-run") !== -1 && src.indexOf("--scope --quiet -- true") !== -1) return { exitCode: 0, stdout: "1\n" }
-            if (src.indexOf("stat -c %Y /var/lib/apt/lists") !== -1) {
+            if (src.indexOf("update-success-stamp") !== -1 || src.indexOf("stat -c %Y /var/lib/apt/lists") !== -1) {
                 var twoDaysAgo = Math.floor(Date.now() / 1000) - (2 * 86400 + 60)
                 return { exitCode: 0, stdout: String(twoDaysAgo) + "\n" }
             }
@@ -478,13 +478,23 @@ Item {
 
                 var iwd = findInstallWatchdogTimer(env.main)
                 verify(iwd !== null, "installWatchdogTimer must exist")
+                P5S.DataSourceRegistry.history = []
                 iwd.triggered()
                 wait(40)
-                verify(!env.main.isInstalling, "installWatchdogTimer abortUpdate(true) must clear isInstalling")
-                verify(!env.main.hasActiveSilentUpdate, "abortUpdate(true) must clear hasActiveSilentUpdate")
-                verify(env.main.updateError, "Timeout abort must set updateError")
-                verify(env.main.lastErrorMessage.indexOf("10 minutes") !== -1, "Timeout message expected: " + env.main.lastErrorMessage)
-                verify(P5S.DataSourceRegistry.countHistoryMatching("kill -TERM") >= 1, "Timeout abort must issue PGID kill cleanup")
+                verify(env.main.isInstalling, "installWatchdogTimer must keep isInstalling active instead of falsely aborting root pkexec")
+                verify(env.main.hasActiveSilentUpdate, "installWatchdogTimer must keep hasActiveSilentUpdate active")
+                verify(env.main.silentUpdateLongRunning, "installWatchdogTimer must surface silentUpdateLongRunning warning")
+                verify(!env.main.updateError, "Non-destructive >10 min warning must not fabricate updateError")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("kill -TERM"), 0, "Watchdog warning must not kill process group")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("Update Still Running") >= 1, "Watchdog must emit non-destructive still-running notification")
+
+                // Explicit manual abort must still clear state and issue PGID kill cleanup
+                env.main.abortUpdate()
+                wait(40)
+                verify(!env.main.isInstalling, "Explicit manual abortUpdate must clear isInstalling")
+                verify(!env.main.hasActiveSilentUpdate, "Explicit manual abortUpdate must clear hasActiveSilentUpdate")
+                verify(!env.main.silentUpdateLongRunning, "Explicit manual abortUpdate must clear silentUpdateLongRunning")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("kill -TERM") >= 1, "Manual abort must issue PGID kill cleanup")
             } finally {
                 env.main.destroy()
                 env.cfg.destroy()
@@ -541,7 +551,7 @@ Item {
         function test_11_apt_index_stale_threshold() {
             var ageSeconds = 4 * 86400 + 60
             var env = createMain({ startupCheckMode: 0 }, function(src) {
-                if (src.indexOf("stat -c %Y /var/lib/apt/lists") !== -1) {
+                if (src.indexOf("update-success-stamp") !== -1 || src.indexOf("stat -c %Y /var/lib/apt/lists") !== -1) {
                     var ts = Math.floor(Date.now() / 1000) - ageSeconds
                     return { exitCode: 0, stdout: String(ts) + "\n" }
                 }
@@ -561,6 +571,38 @@ Item {
                 env.main.destroy()
                 env.cfg.destroy()
                 P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_11b_dismissed_banner_flags_rearm_when_condition_changes() {
+            var env = createMain({ startupCheckMode: 0 }, defaultOnlineHandler)
+            try {
+                wait(40)
+                var m = env.main
+
+                m.lastCheckOffline = true
+                m.dismissedOfflineMsg = true
+                m.lastCheckOffline = false
+                verify(!m.dismissedOfflineMsg, "Going back online must re-arm the offline banner")
+
+                m.aptIndexStale = true
+                m.dismissedStaleIndexMsg = true
+                m.aptIndexStale = false
+                verify(!m.dismissedStaleIndexMsg, "A fresh APT index must re-arm the stale banner")
+
+                m.setCheckError("snap", true, "first failure")
+                verify(m.hasError)
+                m.dismissedErrorMsg = true
+                m.setCheckError("snap", true, "second failure")
+                verify(!m.dismissedErrorMsg, "A different error message must re-arm the error banner")
+
+                m.dismissedErrorMsg = true
+                m.setCheckError("snap", false, "")
+                verify(!m.hasError)
+                verify(!m.dismissedErrorMsg, "Clearing the error must re-arm the error banner")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
             }
         }
 
@@ -590,21 +632,22 @@ Item {
             var env = createMain({ startupCheckMode: 0 }, defaultOnlineHandler)
             try {
                 wait(40)
+                var loc = Qt.locale()
                 var refAnchor = new Date(2026, 2, 30, 0, 5, 0)
                 var todayTarget = new Date(2026, 2, 30, 0, 1, 0)
-                var expectedToday = "Today " + Qt.formatTime(todayTarget, Qt.DefaultLocaleShortDate)
+                var expectedToday = "Today " + todayTarget.toLocaleTimeString(loc, Locale.ShortFormat)
                 compare(env.main.formatLastCheckDisplay(todayTarget.toISOString(), refAnchor), expectedToday)
 
                 var yestTarget = new Date(2026, 2, 29, 23, 55, 0)
-                var expectedYest = "Yesterday " + Qt.formatTime(yestTarget, Qt.DefaultLocaleShortDate)
+                var expectedYest = "Yesterday " + yestTarget.toLocaleTimeString(loc, Locale.ShortFormat)
                 compare(env.main.formatLastCheckDisplay(yestTarget.toISOString(), refAnchor), expectedYest)
 
                 var olderTarget = new Date(2026, 2, 28, 14, 15, 0)
-                var expectedOlder = Qt.formatDateTime(olderTarget, Qt.DefaultLocaleShortDate)
+                var expectedOlder = olderTarget.toLocaleString(loc, Locale.ShortFormat)
                 compare(env.main.formatLastCheckDisplay(olderTarget.toISOString(), refAnchor), expectedOlder)
 
                 var futureTarget = new Date(2026, 2, 31, 9, 0, 0)
-                compare(env.main.formatLastCheckDisplay(futureTarget.toISOString(), refAnchor), Qt.formatDateTime(futureTarget, Qt.DefaultLocaleShortDate))
+                compare(env.main.formatLastCheckDisplay(futureTarget.toISOString(), refAnchor), futureTarget.toLocaleString(loc, Locale.ShortFormat))
 
                 compare(env.main.formatLastCheckDisplay("not-an-iso", refAnchor), "not-an-iso")
                 compare(env.main.formatLastCheckDisplay("", refAnchor), "")
@@ -624,7 +667,7 @@ Item {
                     env.main.expanded = false
                     env.main.expanded = true
                 }
-                compare(env.main.lastCheckTime, "Yesterday " + Qt.formatTime(liveYesterday, Qt.DefaultLocaleShortDate))
+                compare(env.main.lastCheckTime, "Yesterday " + liveYesterday.toLocaleTimeString(loc, Locale.ShortFormat))
 
                 // Periodic timer tick also refreshes stale timestamp across midnight
                 var periodicTimer = findDataObj(env.main, function(o) {
@@ -633,7 +676,7 @@ Item {
                 verify(periodicTimer !== null, "Periodic update timer must exist on main")
                 env.main.lastCheckTime = "Today 23:55"
                 periodicTimer.triggered()
-                compare(env.main.lastCheckTime, "Yesterday " + Qt.formatTime(liveYesterday, Qt.DefaultLocaleShortDate))
+                compare(env.main.lastCheckTime, "Yesterday " + liveYesterday.toLocaleTimeString(loc, Locale.ShortFormat))
 
                 // applyLoadedCache formats loaded lastCheckIso relatively via formatLastCheckDisplay
                 env.main.hasScannedThisSession = false
@@ -644,7 +687,7 @@ Item {
                     lastCheckIso: liveYesterday.toISOString(),
                     lastCheckOffline: false
                 }))
-                compare(env.main.lastCheckTime, "Yesterday " + Qt.formatTime(liveYesterday, Qt.DefaultLocaleShortDate))
+                compare(env.main.lastCheckTime, "Yesterday " + liveYesterday.toLocaleTimeString(loc, Locale.ShortFormat))
 
                 // Full online check -> saveCache() writes relative "Today <time>" and persists lastCheckIso into cache payload
                 P5S.DataSourceRegistry.history = []
@@ -653,7 +696,7 @@ Item {
                 env.main.refreshAll()
                 tryVerify(function() { return !env.main.isChecking && env.main.lastCheckIso !== "" }, 2000)
                 var savedDate = new Date(env.main.lastCheckIso)
-                compare(env.main.lastCheckTime, "Today " + Qt.formatTime(savedDate, Qt.DefaultLocaleShortDate))
+                compare(env.main.lastCheckTime, "Today " + savedDate.toLocaleTimeString(loc, Locale.ShortFormat))
                 verify(P5S.DataSourceRegistry.history.some(function(entry) {
                     var src = entry && entry.source ? String(entry.source) : ""
                     return src.indexOf("cache.XXXXXX") !== -1 && src.indexOf('"lastCheckIso":"' + env.main.lastCheckIso + '"') !== -1
@@ -661,6 +704,927 @@ Item {
             } finally {
                 env.main.destroy()
                 env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_13_silent_update_stderr_surfaces_with_debug_mode_false() {
+            var logOut = "[FAILED] apt\n[STDERR]\n\x1b[31mE: Unmet dependencies. Try 'apt --fix-broken install'.\x1b[0m\n"
+            var jobStderr = ""
+            var env = createMain({
+                startupCheckMode: 0,
+                debugMode: false,
+                silentUpdate: true,
+                hasSnap: true,
+                enableSnapUpdates: true
+            }, function(src) {
+                if (src.indexOf("systemd-run") !== -1 && src.indexOf("aptupdate-job") !== -1) {
+                    return { exitCode: 1, stdout: "", stderr: jobStderr }
+                }
+                if (src.indexOf("cat \"$f\"") !== -1 && src.indexOf(".log") !== -1) {
+                    return { exitCode: 0, stdout: logOut }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                // Case A: [STDERR] section inside silent log surfaces cleanly with ANSI stripped even when debugMode=false
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchGroupUpdate("apt")
+                wait(60)
+                verify(env.main.updateErrors.apt)
+                verify(env.main.lastErrorMessage.indexOf("E: Unmet dependencies") !== -1, "Expected sanitized stderr in lastErrorMessage: " + env.main.lastErrorMessage)
+                compare(env.main.lastErrorMessage.indexOf("\x1b["), -1, "ANSI escape codes must be stripped")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("E: Unmet dependencies") >= 1, "Desktop notification must include sanitized stderr")
+
+                // Case B: Empty [STDERR] in log falls back to DataSource stderr
+                env.main.clearRepoErrors()
+                logOut = "[FAILED] snap\n"
+                jobStderr = "error: cannot communicate with server: dial unix /run/snapd.socket\n"
+                env.main.updaterService.launchGroupUpdate("snap")
+                wait(60)
+                verify(env.main.updateErrors.snap)
+                verify(env.main.lastErrorMessage.indexOf("cannot communicate with server") !== -1, "Fallback DataSource stderr must surface: " + env.main.lastErrorMessage)
+
+                // Case C: Spoofed [CANCELLED] token inside [STDERR] body must NOT cancel failure classification
+                env.main.clearRepoErrors()
+                logOut = "[FAILED] apt\n[STDERR]\n[CANCELLED] fake stderr line\n"
+                jobStderr = ""
+                env.main.updaterService.launchGroupUpdate("apt")
+                wait(60)
+                verify(env.main.updateErrors.apt, "[CANCELLED] inside [STDERR] must never spoof user cancellation")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_14_notification_order_independence_and_preserved_update_error_cache_progression() {
+            var holdFlatpak = false
+            var failFlatpak = true
+            var env = createMain({
+                startupCheckMode: 0,
+                notifyOnUpdates: true,
+                notifyOnStartup: false,
+                notificationThreshold: 10,
+                hasSnap: false,
+                enableSnapUpdates: false,
+                hasFlatpak: true,
+                enableFlatpakUpdates: true
+            }, function(src) {
+                if (src.indexOf("apt-get -s") !== -1 && src.indexOf("END {print c+0}") !== -1) {
+                    return { exitCode: 0, stdout: "1\n" }
+                }
+                if (src.indexOf("apt-get -s") !== -1) {
+                    return { exitCode: 0, stdout: "libssl3t64 3.0.13-1 -> 3.0.13-2 Ubuntu:24.04/noble-security amd64\n" }
+                }
+                if (src.indexOf("flatpak remote-ls") !== -1) {
+                    if (holdFlatpak) return { hold: true }
+                    if (failFlatpak) return { exitCode: 1, stdout: "", stderr: "flathub timeout" }
+                    return { exitCode: 0, stdout: "" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                // Order A: APT succeeds first (security update), Flatpak fails >550ms AFTER APT
+                env.main.previousTotal = 0
+                env.main.lastNotifiedHasSecurity = false
+                holdFlatpak = true
+                failFlatpak = true
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(600)
+                // Debounce already fired while Flatpak was still in-flight (skipped due to busy)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("Critical System Updates"), 0)
+                // Now Flatpak finishes with error -> activeCheckJobs hits 0 -> notification MUST still fire
+                compare(P5S.DataSourceRegistry.completeMatching("flatpak remote-ls", 1, "", "flathub timeout"), 1)
+                tryVerify(function() {
+                    return P5S.DataSourceRegistry.countHistoryMatching("Critical System Updates") >= 1
+                }, 1500)
+                verify(env.main.checkErrors.flatpak, "Flatpak check error must still be recorded")
+
+                // Order B: Flatpak fails before APT -> notification also fires
+                env.main.previousTotal = 0
+                env.main.lastNotifiedHasSecurity = false
+                holdFlatpak = false
+                failFlatpak = true
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                tryVerify(function() {
+                    return P5S.DataSourceRegistry.countHistoryMatching("Critical System Updates") >= 1
+                }, 1500)
+
+                // Preserved updateErrors must NOT block saveCache() or lastCheckIso/lastCheckTime progression
+                failFlatpak = false
+                env.main.clearRepoErrors()
+                env.main.setUpdateErrorState(true, "Earlier snap error", ["snap"])
+                var staleIso = new Date(Date.now() - 7 * 86400 * 1000).toISOString()
+                env.main.lastCheckIso = staleIso
+                env.main.lastCheckTime = "stale"
+                P5S.DataSourceRegistry.history = []
+                env.main.triggerAutoCheck()
+                tryVerify(function() {
+                    return !env.main.isChecking && env.main.lastCheckIso !== staleIso
+                }, 2000)
+                verify(env.main.updateErrors.snap, "Preserved updateErrors.snap must stay visible")
+                verify(env.main.lastCheckTime !== "stale", "lastCheckTime must advance despite preserved updateError")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX") >= 1, "saveCache must write cache.json when check jobs succeed despite preserved updateError")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_15_release_upgrade_notified_version_persists_in_cache() {
+            var releaseOut = "New release '26.04' available.\n"
+            var env1 = createMain({
+                startupCheckMode: 0,
+                notifyOnReleaseUpgrade: true
+            }, function(src) {
+                if (src.indexOf("release-upgrade-available") !== -1) {
+                    return { exitCode: 0, stdout: releaseOut }
+                }
+                return defaultOnlineHandler(src)
+            })
+            var persistedPayload = ""
+            try {
+                wait(40)
+                P5S.DataSourceRegistry.history = []
+                env1.main.refreshAll()
+                tryVerify(function() {
+                    return !env1.main.isChecking && env1.main.lastNotifiedReleaseUpgradeVersion === "26.04"
+                }, 2000)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("Distribution Upgrade Available"), 1)
+                verify(P5S.DataSourceRegistry.history.some(function(entry) {
+                    var s = entry && entry.source ? String(entry.source) : ""
+                    return s.indexOf('"lastNotifiedReleaseUpgradeVersion":"26.04"') !== -1
+                }), "saveCache must persist lastNotifiedReleaseUpgradeVersion into cache.json")
+
+                persistedPayload = JSON.stringify({
+                    tApt: "0",
+                    tSnap: "0",
+                    tFlatpak: "0",
+                    listApt: "",
+                    listSnap: "",
+                    listFlatpak: "",
+                    lastCheckIso: env1.main.lastCheckIso,
+                    lastCheckOffline: false,
+                    lastNotifiedReleaseUpgradeVersion: env1.main.lastNotifiedReleaseUpgradeVersion
+                })
+            } finally {
+                env1.main.destroy()
+                env1.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // Session 2: reload persisted cache -> same '26.04' release must NOT re-notify
+            var env2 = createMain({
+                startupCheckMode: 0,
+                notifyOnReleaseUpgrade: true
+            }, function(src) {
+                if (src.indexOf("cache.json") !== -1 && src.indexOf("mktemp") === -1) {
+                    return { exitCode: 0, stdout: persistedPayload }
+                }
+                if (src.indexOf("release-upgrade-available") !== -1) {
+                    return { exitCode: 0, stdout: releaseOut }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                compare(env2.main.lastNotifiedReleaseUpgradeVersion, "26.04")
+                P5S.DataSourceRegistry.history = []
+                env2.main.refreshAll()
+                tryVerify(function() { return !env2.main.isChecking }, 2000)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("Distribution Upgrade Available"), 0, "Persisted version must suppress duplicate login notification")
+
+                // Newer target release '26.10' must notify once and update persisted version
+                releaseOut = "New release '26.10' available.\n"
+                P5S.DataSourceRegistry.history = []
+                env2.main.refreshAll()
+                tryVerify(function() {
+                    return !env2.main.isChecking && env2.main.lastNotifiedReleaseUpgradeVersion === "26.10"
+                }, 2000)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("Distribution Upgrade Available"), 1, "Newer release version must notify once")
+            } finally {
+                env2.main.destroy()
+                env2.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_16_chunked_cache_write_systemd_missing_terminal_and_notclose_rc_polling() {
+            var rcPollOut = ""
+            var holdKonsole = false
+            var termExitCode = 0
+            var termStderr = ""
+            var env = createMain({
+                startupCheckMode: 0,
+                silentUpdate: false,
+                notCloseCommand: true,
+                termCmd: "missing-term -e bash -c",
+                termNoCloseCmd: "konsole --noclose -e bash -c",
+                termNoCloseSuffix: "; exec $SHELL"
+            }, function(src) {
+                if (src.indexOf("aptupdate_rc_") !== -1 && src.indexOf("cat \"$f\"") !== -1) {
+                    return { exitCode: 0, stdout: rcPollOut }
+                }
+                if (src.indexOf("missing-term") !== -1) {
+                    return { exitCode: termExitCode, stdout: "", stderr: termStderr }
+                }
+                if (src.indexOf("konsole") !== -1) {
+                    if (holdKonsole) return { hold: true }
+                    return { exitCode: termExitCode, stdout: "", stderr: termStderr }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                // 1. Chunked flushCacheWrite() for >150 KiB payload (1500+ packages) stays well below 128 KiB MAX_ARG_STRLEN
+                var bigLines = []
+                for (var i = 0; i < 2000; i++) {
+                    bigLines.push("pkg-" + i + "-example 1.0." + i + "-0ubuntu1 -> 1.1." + i + "-0ubuntu2 Ubuntu:26.04/resolute-updates amd64")
+                }
+                env.main.tApt = "2000"
+                env.main.listApt = bigLines.join("\n")
+                verify(env.main.listApt.length > 150000, "Fixture payload must exceed 150 KiB")
+                P5S.DataSourceRegistry.history = []
+                env.main.saveCache()
+                tryVerify(function() { return !env.main.cacheWriting }, 3000)
+                var writeCmds = P5S.DataSourceRegistry.history.filter(function(e) {
+                    return e && e.source && String(e.source).indexOf("cache.stage.") !== -1
+                })
+                verify(writeCmds.length >= 4, "150+ KiB payload must split into >= 4 staged chunks, got: " + writeCmds.length)
+                for (var w = 0; w < writeCmds.length; w++) {
+                    verify(String(writeCmds[w].source).length < 65536, "Every chunk command must remain < 64 KiB (well under 128 KiB E2BIG)")
+                }
+                verify(String(writeCmds[writeCmds.length - 1].source).indexOf("mv -f \"$stagefile\" \"$cachefile\"") !== -1, "Final chunk must atomically commit stagefile to cachefile")
+
+                // 2. systemd-run exit code 1 with missing-executable stderr reports missing terminal message
+                env.main.clearRepoErrors()
+                env.cfg.notCloseCommand = false
+                termExitCode = 1
+                termStderr = "Failed to execute: No such file or directory\n"
+                env.main.updaterService.launchOneUpdate("curl", "apt", "curl")
+                wait(60)
+                verify(env.main.updateErrors.apt)
+                verify(env.main.lastErrorMessage.indexOf("Failed to launch terminal (command not found:") !== -1, "systemd-run exit 1 missing terminal must map to command-not-found error: " + env.main.lastErrorMessage)
+
+                // 3. notCloseCommand atomic rcFile polling exits isInstalling and refreshes WITHOUT closing Konsole
+                env.main.clearRepoErrors()
+                env.cfg.notCloseCommand = true
+                holdKonsole = true
+                rcPollOut = ""
+                env.main.updaterService.launchOneUpdate("bash", "apt", "bash")
+                wait(40)
+                verify(env.main.isInstalling, "Konsole job must start with isInstalling=true")
+                verify(env.main.hasPendingRcPollJobs, "notCloseCommand job must arm rcPollTimer")
+
+                var rcPoller = findDataObj(env.main, function(o) {
+                    return o && o.interval === 1500 && o.repeat === true && typeof o.triggered === "function"
+                })
+                verify(rcPoller !== null, "rcPollTimer must exist")
+
+                // Poll while inner command is still running (rcFile not yet written -> empty stdout)
+                rcPoller.triggered()
+                wait(30)
+                verify(env.main.isInstalling, "Empty rc poll must keep isInstalling=true while command runs")
+
+                // Now inner command finishes and writes atomic rcFile "0\n" while Konsole remains open
+                rcPollOut = "0\n"
+                P5S.DataSourceRegistry.history = []
+                rcPoller.triggered()
+                wait(60)
+                verify(!env.main.isInstalling, "Atomic rcFile '0' poll must clear isInstalling while Konsole stays open")
+                verify(!env.main.hasPendingRcPollJobs, "rcPollTimer must disarm after completion")
+                verify(!env.main.updateError, "rcFile '0' must keep updateError false")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s") >= 1, "rcFile completion must trigger post-update refresh")
+                verify(P5S.DataSourceRegistry.pendingList().some(function(s) { return s.indexOf("konsole") !== -1 }), "Konsole process must remain connected/open")
+
+                // Later, user manually closes Konsole -> must NOT raise missing-rcFile error or duplicate refresh
+                rcPollOut = ""
+                P5S.DataSourceRegistry.history = []
+                compare(P5S.DataSourceRegistry.completeMatching("konsole", 0, "", ""), 1)
+                wait(40)
+                verify(!env.main.updateError, "Closing detached Konsole later must not raise error")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 0, "Closing detached Konsole later must not trigger duplicate refresh")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_17_fwupd_probe_19x_2x_pending_malformed_cache_and_update_isolation() {
+            var fwupdPresent = false
+            var fwupdReply = { exitCode: 0, stdout: '{"Devices":[]}\n', stderr: "" }
+            var aptCountReply = "0\n"
+            var aptListReply = ""
+            var guidanceReply = { exitCode: 0, stdout: "", stderr: "" }
+            var legacyCachePayload = JSON.stringify({
+                tApt: "0",
+                tSnap: "0",
+                tFlatpak: "0",
+                listApt: "",
+                listSnap: "",
+                listFlatpak: "",
+                lastCheckIso: new Date(Date.now() - 3600 * 1000).toISOString(),
+                lastCheckOffline: false
+            })
+
+            var env = createMain({
+                startupCheckMode: 0,
+                enableSnapUpdates: false,
+                enableFlatpakUpdates: false,
+                enableFwupdUpdates: true,
+                hasSnap: false,
+                hasFlatpak: false,
+                hasFwupd: false,
+                notifyOnUpdates: true,
+                notificationThreshold: 5,
+                silentUpdate: true
+            }, function(src) {
+                if (src.indexOf("cache.json") !== -1 && src.indexOf("mktemp") === -1) {
+                    return { exitCode: 0, stdout: legacyCachePayload }
+                }
+                if (src.indexOf("command -v fwupdmgr") !== -1) {
+                    return { exitCode: 0, stdout: fwupdPresent ? "1\n" : "0\n" }
+                }
+                if (src.indexOf("fwupdmgr get-updates --json") !== -1) {
+                    return fwupdReply
+                }
+                if (src.indexOf("plasma-discover --mode update") !== -1 || src.indexOf("fwupdmgr refresh") !== -1) {
+                    return guidanceReply
+                }
+                if (src.indexOf("apt-get -s") !== -1 && src.indexOf("END {print c+0}") !== -1) {
+                    return { exitCode: 0, stdout: aptCountReply }
+                }
+                if (src.indexOf("apt-get -s") !== -1) {
+                    return { exitCode: 0, stdout: aptListReply }
+                }
+                if (src.indexOf("systemd-run") !== -1 && src.indexOf("aptupdate-job") !== -1) {
+                    return { exitCode: 0, stdout: "", stderr: "" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(50)
+                // 1. Legacy cache.json without tFwupd/listFwupd loads cleanly and missing fwupdmgr never runs get-updates
+                compare(env.main.hasFwupd, false)
+                compare(env.main.tFwupd, "0")
+                compare(env.main.listFwupd, "")
+                verify(!env.main.hasError)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("fwupdmgr get-updates"), 0)
+
+                // 2. fwupd 1.9.x direct exit code 2 is accepted as 0 pending updates without error
+                fwupdPresent = true
+                fwupdReply = { exitCode: 2, stdout: "", stderr: "Devices with no available firmware updates:" }
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(60)
+                compare(env.main.hasFwupd, true)
+                compare(env.cfg.hasFwupd, true)
+                compare(env.main.tFwupd, "0")
+                compare(env.main.listFwupd, "")
+                verify(!env.main.checkErrors.fwupd, "fwupd 1.9.x exit 2 must NOT set checkErrors.fwupd")
+                verify(!env.main.hasError, "fwupd 1.9.x exit 2 must NOT set hasError")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("fwupdmgr get-updates --json") >= 1)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("fwupdmgr refresh"), 0, "Passive check must NEVER invoke fwupdmgr refresh")
+
+                // 3. fwupd 2.x exit 0 with empty Devices array
+                fwupdReply = { exitCode: 0, stdout: '{"Devices": []}\n', stderr: "" }
+                env.main.refreshAll()
+                wait(60)
+                compare(env.main.tFwupd, "0")
+                verify(!env.main.hasError)
+
+                // 4. Pending firmware devices JSON -> populates tFwupd/listFwupd, persists in cache.json, and stays strictly read-only
+                var pendingJson = JSON.stringify({
+                    Devices: [
+                        {
+                            DeviceId: "dev-bios-1",
+                            Name: "System\tFirmware",
+                            Version: "0.1.32",
+                            Releases: [
+                                { Version: "0.1.35", Homepage: "javascript:alert(1)", DetailsUrl: "https://fwupd.org/lvfs/devices/dev-bios-1" }
+                            ]
+                        },
+                        {
+                            DeviceId: "dev-nvme-2",
+                            Name: "NVMe SSD",
+                            Version: "1B2Q",
+                            Releases: [
+                                { Version: "2B2Q" }
+                            ]
+                        },
+                        {
+                            DeviceId: "dev-no-rel",
+                            Name: "USB Hub",
+                            Version: "1.0",
+                            Releases: []
+                        }
+                    ]
+                })
+                fwupdReply = { exitCode: 0, stdout: pendingJson, stderr: "" }
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(80)
+                compare(env.main.tFwupd, "2")
+                verify(env.main.listFwupd.indexOf("dev-bios-1\tSystem Firmware\tfwupd\t0.1.32\t0.1.35\thttps://fwupd.org/lvfs/devices/dev-bios-1") !== -1, "Unexpected listFwupd: " + env.main.listFwupd)
+                verify(env.main.listFwupd.indexOf("dev-nvme-2\tNVMe SSD\tfwupd\t1B2Q\t2B2Q\t") !== -1)
+                compare(env.main.listFwupd.indexOf("USB Hub"), -1, "Devices without Releases must be skipped")
+                verify(env.main.hasUpdate(), "Pending firmware must make hasUpdate() true")
+                verify(!env.main.hasInstallableUpdate(), "Firmware-only must keep hasInstallableUpdate() false")
+                verify(!env.main.canUpdateAll(), "Firmware-only must NOT arm Update All")
+                verify(!env.main.canUpdate("fwupd"), "canUpdate('fwupd') must always be false")
+                verify(!env.main.canUpdatePackage("fwupd", "System Firmware", "dev-bios-1"), "canUpdatePackage('fwupd') must always be false")
+
+                // Cache write must persist tFwupd and listFwupd
+                var cacheWrites = P5S.DataSourceRegistry.history.filter(function(h) {
+                    var s = h && h.source ? String(h.source) : ""
+                    return s.indexOf("cache.XXXXXX") !== -1
+                })
+                verify(cacheWrites.length >= 1, "Successful fwupd scan must persist cache.json")
+                var lastCacheCmd = String(cacheWrites[cacheWrites.length - 1].source)
+                verify(lastCacheCmd.indexOf('"tFwupd":"2"') !== -1, "cache.json must persist tFwupd")
+                verify(lastCacheCmd.indexOf("dev-bios-1") !== -1, "cache.json must persist listFwupd")
+
+                // Direct update calls for fwupd must be strictly refused (never run pkexec or apt)
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchGroupUpdate("fwupd")
+                env.main.updaterService.launchOneUpdate("System Firmware", "fwupd", "dev-bios-1", "")
+                env.main.updaterService.launchUpdate()
+                wait(30)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("pkexec"), 0, "fwupd must NEVER invoke pkexec")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get"), 0, "Firmware-only Update All must NEVER run apt-get")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("fwupdmgr update"), 0, "Widget must NEVER execute fwupdmgr update")
+
+                // 5. Coexistence with APT: Update All succeeds for APT without ever including fwupd
+                aptCountReply = "1\n"
+                aptListReply = "libssl3t64 3.0 -> 3.1 Ubuntu:24.04/noble-security amd64\n"
+                env.main.refreshAll()
+                wait(80)
+                compare(env.main.tApt, "1")
+                compare(env.main.tFwupd, "2")
+                verify(env.main.hasInstallableUpdate())
+                verify(env.main.canUpdateAll(), "Pending firmware must NEVER block APT Update All")
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(60)
+                var silentRuns = P5S.DataSourceRegistry.history.filter(function(h) {
+                    var s = h && h.source ? String(h.source) : ""
+                    return s.indexOf("pkexec") !== -1
+                })
+                verify(silentRuns.length >= 1, "APT silent update must run normally alongside pending firmware")
+                compare(String(silentRuns[0].source).indexOf("fwupdmgr"), -1, "Silent pkexec pipeline must NEVER contain fwupdmgr")
+
+                // 6. Malformed JSON isolates error to fwupd without zeroing cached tFwupd or blocking APT security notifications / Update All
+                fwupdReply = { exitCode: 0, stdout: "{not-valid-json", stderr: "" }
+                env.main.lastNotifiedHasSecurity = false
+                env.main.previousTotal = 0
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(650)
+                verify(env.main.checkErrors.fwupd, "Malformed fwupd JSON must set checkErrors.fwupd")
+                verify(env.main.hasError)
+                verify(env.main.lastErrorMessage.indexOf("Firmware:") !== -1)
+                compare(env.main.tFwupd, "2", "Malformed fwupd JSON must preserve prior tFwupd instead of masking as 0")
+                verify(env.main.canUpdateAll(), "fwupd check error must NOT block APT Update All")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("Critical System Updates") >= 1, "fwupd error must NOT drop APT security notifications")
+
+                // 7. Firmware guidance helper reports exit 127 error and clears on exit 0
+                guidanceReply = { exitCode: 127, stdout: "", stderr: "" }
+                env.main.updaterService.launchFwupdGuidance(false)
+                wait(40)
+                verify(env.main.helperError, "Missing Discover/terminal guidance must set helperError")
+                guidanceReply = { exitCode: 0, stdout: "", stderr: "" }
+                env.main.updaterService.launchFwupdGuidance(false)
+                wait(40)
+                verify(!env.main.helperError, "Successful guidance launch must clear helperError")
+
+                // 8. Disabling enableFwupdUpdates clears tFwupd, listFwupd, and fwupd check error
+                env.cfg.enableFwupdUpdates = false
+                wait(40)
+                compare(env.main.tFwupd, "0")
+                compare(env.main.listFwupd, "")
+                verify(!env.main.checkErrors.fwupd)
+
+                // 9. Loading new cache.json with tFwupd/listFwupd restores them cleanly
+                env.cfg.enableFwupdUpdates = true
+                env.main.hasScannedThisSession = false
+                env.main.isChecking = false
+                env.main.applyLoadedCache(JSON.stringify({
+                    tApt: "0",
+                    tSnap: "0",
+                    tFlatpak: "0",
+                    tFwupd: "1",
+                    listApt: "",
+                    listSnap: "",
+                    listFlatpak: "",
+                    listFwupd: "dev-bios-1\tSystem Firmware\tfwupd\t0.1.32\t0.1.35\thttps://fwupd.org/lvfs/devices/dev-bios-1",
+                    lastCheckIso: new Date().toISOString(),
+                    lastCheckOffline: false
+                }))
+                compare(env.main.tFwupd, "1")
+                verify(env.main.listFwupd.indexOf("System Firmware") !== -1)
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_18_tier3_audit_remediations_and_mutation_guards() {
+            // A. Terminal hasActiveTerminalUpdate, non-zero rcPoll (100), rc-clean, and poll-vs-exit overlap race (H1 + TA H1/H2)
+            var rcPollOutA = ""
+            var holdPoll = false
+            var envA = createMain({
+                startupCheckMode: 0,
+                silentUpdate: false,
+                notCloseCommand: true,
+                termNoCloseCmd: "konsole --noclose -e bash -c",
+                termNoCloseSuffix: "; exec $SHELL",
+                enableSnapUpdates: false,
+                enableFlatpakUpdates: false,
+                enableFwupdUpdates: false
+            }, function(src) {
+                if (src.indexOf("konsole") !== -1) return { hold: true }
+                if (src.indexOf("# poll") !== -1) {
+                    if (holdPoll) return { hold: true }
+                    return { exitCode: 0, stdout: rcPollOutA }
+                }
+                if (src.indexOf("# final") !== -1) {
+                    return { exitCode: 0, stdout: "0\n" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                envA.main.tApt = "1"
+                envA.main.listApt = "curl 1.0 -> 2.0 Ubuntu/noble"
+                envA.main.updaterService.launchGroupUpdate("apt")
+                wait(30)
+                verify(envA.main.isInstalling, "Terminal update must set isInstalling")
+                verify(envA.main.hasActiveTerminalUpdate, "Terminal update must set hasActiveTerminalUpdate=true")
+                verify(!envA.main.hasActiveSilentUpdate, "Terminal update must keep hasActiveSilentUpdate=false")
+
+                var rcPollerA = findDataObj(envA.main, function(o) {
+                    return o && o.interval === 1500 && o.repeat === true && typeof o.triggered === "function"
+                })
+                verify(rcPollerA !== null)
+
+                // Empty poll must use read-only # poll (never rm -f)
+                P5S.DataSourceRegistry.history = []
+                rcPollerA.triggered()
+                wait(30)
+                var pollCmds = P5S.DataSourceRegistry.history.filter(function(h) { return h && String(h.source).indexOf("# poll") !== -1 })
+                verify(pollCmds.length >= 1, "rcPollTimer must emit tagged read-only # poll command")
+                compare(String(pollCmds[0].source).indexOf("rm -f"), -1, "Read-only rc poll must NEVER unlink rcFile")
+
+                // Non-zero poll "100\n" marks apt update error while Konsole stays open and cleans rcFile
+                rcPollOutA = "100\n"
+                P5S.DataSourceRegistry.history = []
+                rcPollerA.triggered()
+                wait(40)
+                verify(!envA.main.isInstalling)
+                verify(!envA.main.hasActiveTerminalUpdate, "rcPoll completion must clear hasActiveTerminalUpdate")
+                verify(envA.main.updateError, "Non-zero rcPoll (100) must set updateError")
+                verify(envA.main.updateErrors.apt, "Non-zero rcPoll (100) must attribute error to apt")
+                verify(envA.main.lastErrorMessage.indexOf("100") !== -1)
+                verify(P5S.DataSourceRegistry.countHistoryMatching("rm -f") >= 1, "Claimed rcPoll must trigger rc-clean removal")
+
+                // Close detached Konsole cleanly
+                compare(P5S.DataSourceRegistry.completeMatching("konsole", 0, "", ""), 1)
+                wait(30)
+
+                // Overlap race: hold empty # poll while Konsole exits and # final reads "0\n" -> must succeed with no false error
+                rcPollOutA = ""
+                holdPoll = true
+                envA.main.updaterService.launchGroupUpdate("apt")
+                wait(30)
+                rcPollerA.triggered()
+                wait(20)
+                // Konsole exits while # poll is still pending
+                compare(P5S.DataSourceRegistry.completeMatching("konsole", 0, "", ""), 1)
+                wait(40)
+                verify(!envA.main.updateError, "Final # final read '0' must succeed without colliding with in-flight # poll")
+                // Late # poll resolves after terminal already finished -> safely ignored
+                compare(P5S.DataSourceRegistry.completeMatching("# poll", 0, "", ""), 1)
+                wait(30)
+                verify(!envA.main.updateError, "Late empty # poll after terminal exit must never raise missing-rc error")
+            } finally {
+                envA.main.destroy()
+                envA.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // B. Silent "all" error clears genericUpdateErrorMessage once repo log loads (no sticky/duplicated error - H2)
+            var silentFailAll = true
+            var envB = createMain({
+                startupCheckMode: 0,
+                silentUpdate: true,
+                enableSnapUpdates: false,
+                enableFlatpakUpdates: false,
+                enableFwupdUpdates: false
+            }, function(src) {
+                if (src.indexOf("pkexec") !== -1) {
+                    return silentFailAll
+                        ? { exitCode: 1, stdout: "", stderr: "E: dpkg was interrupted" }
+                        : { exitCode: 0, stdout: "", stderr: "" }
+                }
+                if (src.indexOf("cat \"$f\"") !== -1 && src.indexOf(".log") !== -1) {
+                    return { exitCode: 0, stdout: "[FAILED] apt\n[STDERR]\nE: dpkg was interrupted\n" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                envB.main.tApt = "1"
+                envB.main.listApt = "bash 5.2 -> 5.3 Ubuntu/noble"
+                envB.main.updaterService.launchUpdate()
+                wait(80)
+                verify(envB.main.updateError)
+                verify(envB.main.updateErrors.apt)
+                compare(envB.main.genericUpdateErrorMessage, "", "Repo-attributed silent-log-read must clear genericUpdateErrorMessage")
+                var firstIdx = envB.main.lastErrorMessage.indexOf("dpkg was interrupted")
+                verify(firstIdx !== -1)
+                compare(envB.main.lastErrorMessage.indexOf("dpkg was interrupted", firstIdx + 1), -1, "Error detail must not be duplicated")
+
+                // Recovering APT via group update clears hasError completely (not stuck on genericUpdateErrorMessage)
+                silentFailAll = false
+                envB.main.updaterService.launchGroupUpdate("apt")
+                wait(80)
+                verify(!envB.main.updateError, "APT recovery must clear updateError")
+                verify(!envB.main.hasError, "APT recovery must clear hasError completely")
+            } finally {
+                envB.main.destroy()
+                envB.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // C. Retry-mode APT security alert preservation + provider-fwupd probe gate + !anyCheckErr saveCache guard (H3 + TA H3)
+            var holdFwupdProbe = true
+            var envC = createMain({
+                startupCheckMode: 0,
+                retryMode: true,
+                enableSnapUpdates: false,
+                enableFlatpakUpdates: true,
+                enableFwupdUpdates: true,
+                hasSnap: false,
+                hasFlatpak: true,
+                hasFwupd: true,
+                notifyOnUpdates: true,
+                notifyOnStartup: false,
+                notificationThreshold: 10
+            }, function(src) {
+                if (src.indexOf("command -v fwupdmgr") !== -1) {
+                    return holdFwupdProbe ? { hold: true } : { exitCode: 0, stdout: "0\n" }
+                }
+                if (src.indexOf("apt-get -s") !== -1 && src.indexOf("END {print c+0}") !== -1) {
+                    return { exitCode: 0, stdout: "1\n" }
+                }
+                if (src.indexOf("apt-get -s") !== -1) {
+                    return { exitCode: 0, stdout: "openssl 3.0 -> 3.1 Ubuntu:24.04/noble-security amd64\n" }
+                }
+                if (src.indexOf("flatpak remote-ls") !== -1) {
+                    return { exitCode: 1, stdout: "", stderr: "error: Unable to load summary" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                P5S.DataSourceRegistry.history = []
+                envC.main.refreshAll()
+                wait(60)
+                verify(envC.main.isChecking, "Pending provider-fwupd probe must keep isChecking=true until probe finishes")
+
+                // Complete delayed provider-fwupd probe (absent)
+                holdFwupdProbe = false
+                compare(P5S.DataSourceRegistry.completeMatching("command -v fwupdmgr", 0, "0\n", ""), 1)
+                wait(40)
+                verify(envC.main.isRetrying, "First Flatpak failure must schedule retry")
+
+                // Exhaust the 2 remaining retries manually via retryTimer stop + triggered()
+                var rtC = findRetryTimer(envC.main)
+                verify(rtC !== null)
+                rtC.stop()
+                rtC.triggered()
+                wait(40)
+                rtC.stop()
+                rtC.triggered()
+                wait(650)
+
+                verify(!envC.main.isChecking, "Check cycle must finalize once retries and probes finish")
+                verify(!envC.main.isRetrying)
+                verify(envC.main.checkErrors.flatpak, "Exhausted Flatpak retries must set checkErrors.flatpak")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "!anyCheckErr guard must skip saveCache() when any check source failed")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("Critical System Updates") >= 1, "APT security alert must still fire after Flatpak exhausts retries")
+            } finally {
+                envC.main.destroy()
+                envC.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // D. startupCheckMode=1 awaits loadCache() before refreshAll() & persists new release-check during isChecking (H4)
+            var releaseOutD = "New release '26.04' available.\n"
+            var persistedCacheD = JSON.stringify({
+                tApt: "0", tSnap: "0", tFlatpak: "0", tFwupd: "0",
+                listApt: "", listSnap: "", listFlatpak: "", listFwupd: "",
+                lastCheckIso: new Date(Date.now() - 3600 * 1000).toISOString(),
+                lastCheckOffline: false,
+                lastNotifiedReleaseUpgradeVersion: "26.04"
+            })
+            var envD = createMain({
+                startupCheckMode: 1,
+                notifyOnReleaseUpgrade: true,
+                enableSnapUpdates: false,
+                enableFlatpakUpdates: false,
+                enableFwupdUpdates: false
+            }, function(src) {
+                if (src.indexOf("cache.json") !== -1 && src.indexOf("mktemp") === -1) {
+                    return { hold: true }
+                }
+                if (src.indexOf("release-upgrade-available") !== -1) {
+                    return { exitCode: 0, stdout: releaseOutD }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(30)
+                // refreshAll must NOT have dispatched release-check before loadCache completes!
+                compare(P5S.DataSourceRegistry.countHistoryMatching("release-upgrade-available"), 0, "startupCheckMode=1 must await loadCache before refreshAll")
+                compare(P5S.DataSourceRegistry.completeMatching("cache.json", 0, persistedCacheD, ""), 1)
+                wait(80)
+                compare(envD.main.lastNotifiedReleaseUpgradeVersion, "26.04")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("Distribution Upgrade Available"), 0, "Loaded cache must suppress duplicate release notification in startupCheckMode=1")
+
+                // New release version persists to cache.json even while isChecking=true
+                releaseOutD = "New release '26.10' available.\n"
+                envD.main.isChecking = true
+                P5S.DataSourceRegistry.history = []
+                envD.main.updaterService.checkReleaseUpgrade()
+                wait(60)
+                compare(envD.main.lastNotifiedReleaseUpgradeVersion, "26.10")
+                var relCacheWrites = P5S.DataSourceRegistry.history.filter(function(h) {
+                    var s = h && h.source ? String(h.source) : ""
+                    return s.indexOf("cache.XXXXXX") !== -1 && s.indexOf('"lastNotifiedReleaseUpgradeVersion":"26.10"') !== -1
+                })
+                verify(relCacheWrites.length >= 1, "release-check must persist new lastNotifiedReleaseUpgradeVersion even while isChecking=true")
+            } finally {
+                envD.main.destroy()
+                envD.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // E. Scoped terminal exit 1 with Qt/KF stderr noise is NOT misclassified as missing terminal (H6)
+            var envE = createMain({
+                startupCheckMode: 0,
+                silentUpdate: false,
+                notCloseCommand: false,
+                termCmd: "konsole -e bash -c",
+                enableSnapUpdates: false,
+                enableFlatpakUpdates: false,
+                enableFwupdUpdates: false
+            }, function(src) {
+                if (src.indexOf("systemd-run") !== -1 && src.indexOf("konsole") !== -1) return { hold: true }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                envE.main.tApt = "1"
+                envE.main.updaterService.launchGroupUpdate("apt")
+                wait(30)
+                compare(P5S.DataSourceRegistry.completeMatching("konsole", 1, "", "kf.iconthemes: Icon theme breeze not found\n"), 1)
+                wait(40)
+                verify(envE.main.updateError)
+                compare(envE.main.lastErrorMessage.indexOf("command not found"), -1, "KF/Qt stderr noise must NOT be misclassified as missing terminal")
+                verify(envE.main.lastErrorMessage.indexOf("exit code 1") !== -1)
+            } finally {
+                envE.main.destroy()
+                envE.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // F. fwupd exit 1, watchdog timeout attribution, firmware-only notification, enable toggle, and terminal guidance error (TA H4 + M8/M9/M10)
+            var fwModeF = "exit1"
+            var envF = createMain({
+                startupCheckMode: 0,
+                enableSnapUpdates: false,
+                enableFlatpakUpdates: false,
+                enableFwupdUpdates: true,
+                hasSnap: false,
+                hasFlatpak: false,
+                hasFwupd: true,
+                notifyOnUpdates: true,
+                notifyOnStartup: true,
+                notificationThreshold: 1,
+                termCmd: "missing-fw-term -e bash -c"
+            }, function(src) {
+                if (src.indexOf("command -v fwupdmgr") !== -1) return { exitCode: 0, stdout: "1\n" }
+                if (src.indexOf("fwupdmgr get-updates --json") !== -1) {
+                    if (fwModeF === "exit1") return { exitCode: 1, stdout: "", stderr: "Failed to connect to fwupd daemon" }
+                    if (fwModeF === "hang") return { hold: true }
+                    return {
+                        exitCode: 0,
+                        stdout: JSON.stringify({
+                            Devices: [
+                                { DeviceId: "d1", Name: "BIOS", Version: "1.0", Releases: [{ Version: "1.1" }] },
+                                { DeviceId: "d2", Name: "SSD", Version: "2.0", Releases: [{ Version: "2.1" }] }
+                            ]
+                        })
+                    }
+                }
+                if (src.indexOf("fwupdmgr refresh") !== -1) return { exitCode: 127, stdout: "", stderr: "" }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                // Direct fwupd exit 1
+                envF.main.refreshAll()
+                wait(60)
+                verify(envF.main.checkErrors.fwupd, "fwupd exit 1 must set checkErrors.fwupd")
+                verify(!envF.main.checkErrors.apt, "fwupd exit 1 must not attribute error to apt")
+
+                // Watchdog timeout on hung fwupd
+                fwModeF = "hang"
+                envF.main.refreshAll()
+                wait(40)
+                var wdF = findWatchdogTimer(envF.main)
+                verify(wdF !== null)
+                wdF.triggered()
+                wait(40)
+                verify(envF.main.checkErrors.fwupd, "Hung fwupd watchdog timeout must set checkErrors.fwupd")
+                verify(!envF.main.checkErrors.apt, "Hung fwupd watchdog timeout must NOT set checkErrors.apt")
+                verify(envF.main.checkErrorMessages.fwupd.indexOf("timed out") !== -1)
+
+                // Firmware-only 2 pending updates -> fires "2 Firmware" notification & refuses all install calls with 0 commands
+                fwModeF = "two"
+                P5S.DataSourceRegistry.history = []
+                envF.main.refreshAll()
+                wait(650)
+                compare(envF.main.tFwupd, "2")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("2 Firmware") >= 1, "Firmware-only scan must dispatch desktop notification containing '2 Firmware'")
+                P5S.DataSourceRegistry.history = []
+                envF.main.updaterService.launchUpdate()
+                envF.main.updaterService.launchGroupUpdate("fwupd")
+                envF.main.updaterService.launchOneUpdate("BIOS", "fwupd", "d1", "")
+                wait(20)
+                compare(P5S.DataSourceRegistry.history.length, 0, "Firmware-only update invocations must dispatch zero commands")
+
+                // Toggle enableFwupdUpdates false -> refreshAll skips fwupdmgr -> toggle true triggers fwupdmgr
+                envF.cfg.enableFwupdUpdates = false
+                wait(20)
+                P5S.DataSourceRegistry.history = []
+                envF.main.refreshAll()
+                wait(60)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("fwupdmgr get-updates --json"), 0, "Disabled fwupd must skip fwupdmgr get-updates during refreshAll")
+                P5S.DataSourceRegistry.history = []
+                envF.cfg.enableFwupdUpdates = true
+                wait(60)
+                verify(P5S.DataSourceRegistry.countHistoryMatching("fwupdmgr get-updates --json") >= 1, "Re-enabling enableFwupdUpdates must trigger fwupdmgr check")
+
+                // Terminal-only guidance failure reports terminal-specific message (not Discover)
+                envF.main.updaterService.launchFwupdGuidance(true)
+                wait(40)
+                verify(envF.main.helperError)
+                compare(envF.main.helperErrorMessage.indexOf("Discover"), -1, "preferTerminal guidance error must not mention KDE Discover")
+                verify(envF.main.helperErrorMessage.indexOf("missing-fw-term") !== -1)
+            } finally {
+                envF.main.destroy()
+                envF.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // G. Chunked cache write mid-write failure cleans stage file, resets cacheWriting, and flushes queued payload (TA H6)
+            var failChunk1 = true
+            var envG = createMain({ startupCheckMode: 0 }, function(src) {
+                if (src.indexOf("# chunk 1") !== -1 && failChunk1) {
+                    return { exitCode: 1, stdout: "", stderr: "No space left on device" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                var bigArrG = []
+                for (var gi = 0; gi < 3500; gi++) bigArrG.push("pkg-fail-" + gi + " 1.0 -> 2.0")
+                envG.main.listApt = bigArrG.join("\n")
+                envG.main.tApt = "3500"
+                P5S.DataSourceRegistry.history = []
+                // Queue a second small write while first multi-chunk write fails on chunk 1
+                envG.main.pendingCacheWriteJson = JSON.stringify({ tApt: "3500", listApt: envG.main.listApt })
+                envG.main.flushCacheWrite()
+                envG.main.pendingCacheWriteJson = JSON.stringify({ tApt: "1", listApt: "recovered" })
+                wait(80)
+                verify(!envG.main.cacheWriting, "Failed chunked cache write must reset cacheWriting to false")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("# chunk 2") === 0, "Mid-write chunk failure must abort remaining chunks")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("cache.stage.") >= 2, "Mid-write chunk failure must clean up abandoned stage file")
+                verify(P5S.DataSourceRegistry.countHistoryMatching('"listApt":"recovered"') >= 1, "Queued pendingCacheWriteJson must flush after mid-write failure recovery")
+            } finally {
+                envG.main.destroy()
+                envG.cfg.destroy()
                 P5S.DataSourceRegistry.reset()
             }
         }
