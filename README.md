@@ -1,8 +1,8 @@
 # APT Update Counter - KDE Plasma 6 Widget
 
-<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.2.3-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green">
+<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.3.0-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green"> [![CI](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml/badge.svg)](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml)
 
-A KDE Plasma 6 panel widget and system tray applet for monitoring and applying **APT**, **Snap**, and **Flatpak** updates on Kubuntu, Ubuntu, and Debian systems. Derived with gratitude from [bouteillerAlan/archupdate](https://github.com/bouteillerAlan/archupdate).
+A KDE Plasma 6 panel widget and system tray applet for monitoring and applying **APT**, **Snap**, and **Flatpak** updates, plus strictly read-only **Firmware (`fwupd`)** update awareness, on Kubuntu, Ubuntu, and Debian systems. Derived with gratitude from [bouteillerAlan/archupdate](https://github.com/bouteillerAlan/archupdate).
 
 ![APT Update Counter Preview](git-assets/img/allalt.png)
 
@@ -12,7 +12,9 @@ A KDE Plasma 6 panel widget and system tray applet for monitoring and applying *
 
 ## Features
 
-- **Multi-Ecosystem Tracking (APT, Snap & Flatpak):** Monitors APT packages alongside Snap and Flatpak applications, with independent toggles to disable unneeded backends, per-branch Flatpak OSTree commit tracking (`active`/`commit` 7-character hashes for rebuilds, runtimes, and stale AppStream metadata), and relative `"Last check"` timestamps (`Today` / `Yesterday` with full date+time tooltips and midnight rollover).
+- **Multi-Ecosystem Tracking (APT, Snap, Flatpak & Read-Only `fwupd` Firmware):** Monitors APT packages alongside Snap, Flatpak, and LVFS firmware (`fwupdmgr get-updates --json`), with independent toggles to disable unneeded backends, per-branch Flatpak OSTree commit tracking (`active`/`commit` 7-character hashes for rebuilds, runtimes, and stale AppStream metadata), and relative `"Last check"` timestamps (`Today` / `Yesterday` with full date+time tooltips and midnight rollover).
+- **Read-Only Firmware Guidance (`fwupd`):** Passively reads cached LVFS metadata (`fwupdmgr get-updates --json`, compatible with both `fwupd` 1.9.x exit `2` and 2.x exit `0` empty responses) without running `fwupdmgr refresh` or silently flashing firmware via `pkexec`. Pending firmware updates appear in a dedicated read-only card with one-click actions to open **KDE Discover** (`plasma-discover --mode update`) or fall back to an interactive terminal, without blocking **Install all updates** for APT/Snap/Flatpak.
+- **Cross-KF6 Compatibility (Plasma 6.0 / KF 6.24+):** Uses self-contained QtQuick / KF 6.0 primitives for the panel pill badge and Qt 6 `Qt.locale()` date/time formatting, enforced by GitHub Actions CI.
 - **Ubuntu & Debian Distribution Awareness:** Reads `/etc/os-release` to route APT package info links to `packages.ubuntu.com` or `packages.debian.org` and hides Ubuntu-only `do-release-upgrade` banners on Debian.
 - **Phased Updates Control:** Filters out deferred Ubuntu phased updates by default or optionally includes them via `-o APT::Get::Always-Include-Phased-Updates=true`.
 - **Safe Silent Background Updates (`pkexec`) & Terminal Upgrades (`konsole`):** Runs non-interactive `apt-get` upgrades cleanly (`--force-confdef`, `--force-confold`, closed stdin) under `systemd-inhibit` and isolated user scopes, or launches interactive upgrades in Konsole (optionally with `nala`).
@@ -30,7 +32,8 @@ A KDE Plasma 6 panel widget and system tray applet for monitoring and applying *
 Passive update checks run unprivileged without invoking `sudo apt update`. Because `/var/lib/apt/lists` requires root privileges to refresh, the widget relies on your distribution's scheduled `apt-daily.timer` (or KDE Discover / manual upgrades) to keep local APT package indexes fresh:
 
 - When you run a full upgrade from the widget, it runs `apt-get -o DPkg::Lock::Timeout=10 update` before upgrading packages.
-- If `/var/lib/apt/lists` has not been updated for more than 3 days, the popup displays an informational notice reminding you that local APT package metadata is stale.
+- If local APT metadata (`/var/lib/apt/periodic/update-success-stamp` on Ubuntu/Kubuntu, falling back to `/var/lib/apt/lists` on Debian) has not been updated for more than 3 days, the popup displays an informational notice reminding you that local APT package metadata is stale.
+- Passive firmware checks similarly rely on `fwupd-refresh.timer` and never invoke `fwupdmgr refresh` or unattended firmware installation.
 - Because the widget probes `org.freedesktop.PackageKit` over D-Bus in addition to `dpkg` frontend locks, running upgrades concurrently with KDE Discover safely disables APT install triggers until Discover finishes.
 
 ### Nala `--no-autoremove` & `--with-new-pkgs` Behavior
@@ -46,27 +49,27 @@ When **Use Nala for APT upgrades (terminal mode only)** is enabled, interactive 
 Install the required runtime packages for Kubuntu, Ubuntu, or Debian (most are pre-installed on KDE Plasma desktops):
 
 ```bash
-sudo apt install konsole pkexec psmisc procps iproute2 systemd libglib2.0-bin dbus-bin libnotify-bin gawk
+sudo apt install konsole pkexec psmisc procps iproute2 systemd libglib2.0-bin dbus-bin libnotify-bin
 ```
 
-Optional integrations supported when installed: `nala`, `snapd`, `flatpak`, `network-manager` (`nmcli`), `qdbus-qt6`, `kdialog`, and `ubuntu-release-upgrader-core`.
+Optional integrations supported when installed: `nala`, `snapd`, `flatpak`, `fwupd` (`fwupdmgr`), `plasma-discover`, `network-manager` (`nmcli`), `qdbus-qt6`, `kdialog`, and `ubuntu-release-upgrader-core`.
 
 ### 2. Install via `kpackagetool6` (Recommended)
 
-Package a clean release archive and install or upgrade using KDE's package manager:
+Download the pre-built `hadbilen.aptupdate.plasmoid-v1.3.0.plasmoid` package from [GitHub Releases](https://github.com/tozhax/aptupdate/releases), or build a clean release archive from source and install or upgrade using KDE's package manager:
 
 ```bash
 # Clone the repository
-git clone https://github.com/hadbilen/aptupdate.git /tmp/aptupdate
+git clone https://github.com/tozhax/aptupdate.git /tmp/aptupdate
 cd /tmp/aptupdate
 
 # Build and verify the clean .plasmoid archive under dist/
 ./scripts/package.sh
 
 # Install (first time) or upgrade (existing installation)
-kpackagetool6 --type Plasma/Applet --install dist/hadbilen.aptupdate.plasmoid-v1.2.3.plasmoid
+kpackagetool6 --type Plasma/Applet --install dist/hadbilen.aptupdate.plasmoid-v1.3.0.plasmoid
 # To upgrade an existing install instead:
-# kpackagetool6 --type Plasma/Applet --upgrade dist/hadbilen.aptupdate.plasmoid-v1.2.3.plasmoid
+# kpackagetool6 --type Plasma/Applet --upgrade dist/hadbilen.aptupdate.plasmoid-v1.3.0.plasmoid
 
 # Restart Plasmashell to reload QML/service components
 systemctl --user restart plasma-plasmashell.service
@@ -105,14 +108,16 @@ Defaults defined in `contents/config/main.xml` and generated by `contents/servic
 | :--- | :--- | :--- |
 | **Enable Snap Updates** | `true` | Disabled automatically if `snap` is absent |
 | **Enable Flatpak Updates** | `true` | Disabled automatically if `flatpak` is absent |
+| **Enable Firmware (`fwupd`) Updates** | `true` | Read-only; probed at runtime (`hasFwupd`, default `false`) and never included in `pkexec` or `Update All` |
 | **Include Phased Updates** | `false` | Appends `-o APT::Get::Always-Include-Phased-Updates=true` |
 | **Silent Background Updates** | `false` | Executes via `pkexec` under `systemd-inhibit` and `< /dev/null` |
 | **Use Nala (Terminal Only)** | `false` | Uses `sudo nala upgrade --no-autoremove -o DPkg::Lock::Timeout=10` when installed |
 | **APT Count / List (internal)** | `LC_ALL=C apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade` | Read-only pipeline with `set -o pipefail` |
 | **Snap / Flatpak Check (internal)** | `snap refresh --list` / `flatpak remote-ls --updates` | Single-pass `timeout --kill-after=5s 20s` queries; Flatpak tracks `<appId>//<branch>` and short 7-char OSTree commits (`active`/`commit`) |
+| **Firmware Check (internal, read-only)** | `LC_ALL=C timeout --kill-after=5s 20s fwupdmgr get-updates --json` | Accepts exit `0` (`fwupd 2.x`) and `2` (`fwupd 1.9.x`); guidance opens `plasma-discover --mode update` or falls back to terminal |
 | **Full Upgrade (Terminal)** | `sudo apt -o DPkg::Lock::Timeout=10 update && sudo apt -o DPkg::Lock::Timeout=10 upgrade` | Appends `sudo snap refresh` and `flatpak update -y` for active pending backends |
 | **Full Upgrade (Silent `pkexec`)** | `apt-get -o DPkg::Lock::Timeout=10 update && apt-get -o DPkg::Lock::Timeout=10 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -yq --with-new-pkgs` | Sets `DEBIAN_FRONTEND=noninteractive`, `APT_LISTCHANGES_FRONTEND=none`, `NEEDRESTART_MODE=a` |
-| **Update One Package Command** | `sudo apt install --only-upgrade` | Injects `-o DPkg::Lock::Timeout=10 -y -- <pkg>` (or routes Snap/Flatpak directly) |
+| **Update One Package Command** | `sudo apt install --only-upgrade` | Injects `-o DPkg::Lock::Timeout=10 --no-remove -y -- <pkg>` for `apt`/`apt-get` (or routes Nala/Snap/Flatpak directly) |
 | **Terminal Command** | `konsole -e bash -c` | Configurable terminal launcher |
 | **Cache & Debug Log Directory** | `$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/` | Stores `cache.json` and capped 200-line `debug.log` (migrated out of KConfig) |
 | **Transient Runtime Log Directory** | `$XDG_RUNTIME_DIR/aptupdate` (fallback: `$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs`) | Stores `0700` per-run failure, exit-code (`rc`), and process-group (`pgid`) logs |
@@ -126,9 +131,11 @@ Defaults defined in `contents/config/main.xml` and generated by `contents/servic
 Requires Qt 6 (`qmllint`, `qmltestrunner`), `xmllint`, `msgfmt`, and `zip`:
 
 ```bash
+xmllint --noout hadbilen.aptupdate.plasmoid/contents/config/main.xml
+/usr/lib/qt6/bin/qmllint --unqualified disable $(find hadbilen.aptupdate.plasmoid -name '*.qml' | sort)
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks -input tests/tst_ac1_ac4_seams.qml
 ./tests/mocks_exec/build.sh
-QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks -import tests/mocks_exec -input tests/tst_main_state_seams.qml
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks_exec -input tests/tst_main_state_seams.qml
 bash tests/test_shell_seams.sh
 ./scripts/package.sh
 ```
@@ -151,6 +158,6 @@ To add a language, copy `translate/template.pot` to `translate/<lang>.po`, trans
 ## Credits & License
 
 - **Original Creator & UI Design:** [Alan Bouteiller (A2N)](https://github.com/bouteillerAlan) ([bouteillerAlan/archupdate](https://github.com/bouteillerAlan/archupdate)).
-- **Ubuntu / Debian / Snap / Flatpak Port & Maintainer:** [hadbilen](https://github.com/hadbilen) ([hadbilen/aptupdate](https://github.com/hadbilen/aptupdate)).
+- **Ubuntu / Debian / Snap / Flatpak Port & Maintainer:** [tozhax](https://github.com/tozhax) ([tozhax/aptupdate](https://github.com/tozhax/aptupdate)).
 - **Trademarks:** Debian/APT, Canonical/Snapcraft, and Flatpak marks belong to their respective owners and are referenced strictly for identification.
 - **License:** GNU General Public License v3.0 or later (`GPL-3.0+`). See [LICENSE](LICENSE).

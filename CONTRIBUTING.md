@@ -30,7 +30,7 @@ sudo apt install git gettext qml6-tools
 
 1. Clone your fork or the repository:
    ```bash
-   git clone https://github.com/hadbilen/aptupdate.git
+   git clone https://github.com/tozhax/aptupdate.git
    cd aptupdate
    ```
 
@@ -91,4 +91,4 @@ Translations are managed via GNU Gettext under the `translate/` directory.
 1. Fork the repository and create a feature branch (`git checkout -b feat/my-new-feature`).
 2. Keep commits atomic, descriptive, and reference relevant issue numbers if applicable.
 3. Verify that `qmllint` passes with no errors and translations are compiled.
-4. Push your branch to GitHub and open a Pull Request at [hadbilen/aptupdate](https://github.com/hadbilen/aptupdate).
+4. Push your branch to GitHub and open a Pull Request at [tozhax/aptupdate](https://github.com/tozhax/aptupdate).
