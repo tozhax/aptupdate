@@ -5,10 +5,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: hadbilen.aptupdate.plasmoid 1.3.0\n"
+"Project-Id-Version: hadbilen.aptupdate.plasmoid 1.3.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 14:38+0300\n"
-"PO-Revision-Date: 2026-11-29 14:11+0300\n"
+"POT-Creation-Date: 2026-11-29 15:57+0300\n"
+"PO-Revision-Date: 2026-11-29 15:38+0300\n"
 "Last-Translator: hadbilen <temroa@gmail.com>\n"
 "Language-Team: Turkish <kde-i18n-doc@kde.org>\n"
 "Language: tr\n"
@@ -729,19 +729,28 @@ msgstr ""
 msgid "Final update command preview: "
 msgstr "Çalıştırılacak nihai komut önizlemesi: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:452
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:449
+msgid ""
+"At runtime, silent background updates are automatically wrapped with systemd-"
+"inhibit, secure error logging, and process isolation (systemd-run / setsid)."
+msgstr ""
+"Çalıştırılırken sessiz arka plan güncellemeleri otomatik olarak systemd-"
+"inhibit, güvenli hata günlüğü ve süreç izolasyonu (systemd-run / setsid) ile "
+"sarmalanır."
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:459
 msgid "Update one package command: "
 msgstr "Tek paketi güncelleme komutu: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:460
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:467
 msgid "Command for the update action: "
 msgstr "Güncelleme işlemi komutu: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:468
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:475
 msgid "Command for the update action with do not close: "
 msgstr "Kapanmayan güncelleme işlemi komutu: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:476
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:483
 msgid "Command that run after the \"do not close\" command: "
 msgstr "\"Kapatma\" komutundan sonra çalışacak komut: "
 

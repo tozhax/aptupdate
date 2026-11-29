@@ -188,7 +188,7 @@ Kirigami.ScrollablePage {
       runFlatpak: Boolean(enableFlatpakUpdatesBox.checked && plasmoid.configuration.hasFlatpak)
     }
     if (silentUpdateBox.checked) {
-      return CmdBuilder.buildEffectiveSilentUpdateCmd(opts)
+      return CmdBuilder.buildEffectiveSilentUpdatePreviewCmd(opts)
     }
     return CmdBuilder.buildEffectiveUpdateCmd(opts)
   }
@@ -441,6 +441,13 @@ Kirigami.ScrollablePage {
       Layout.preferredWidth: Math.max(750, contentWidth + Kirigami.Units.gridUnit * 2)
       Kirigami.FormData.label: i18n("Final update command preview: ")
       text: getEffectivePreviewCommand()
+    }
+
+    Kirigami.InlineMessage {
+      Layout.fillWidth: true
+      type: Kirigami.MessageType.Information
+      text: i18n("At runtime, silent background updates are automatically wrapped with systemd-inhibit, secure error logging, and process isolation (systemd-run / setsid).")
+      visible: silentUpdateBox.checked
     }
 
     Controls.TextField {

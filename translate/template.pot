@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 14:38+0300\n"
+"POT-Creation-Date: 2026-11-29 15:57+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -695,19 +695,25 @@ msgstr ""
 msgid "Final update command preview: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:452
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:449
+msgid ""
+"At runtime, silent background updates are automatically wrapped with systemd-"
+"inhibit, secure error logging, and process isolation (systemd-run / setsid)."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:459
 msgid "Update one package command: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:460
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:467
 msgid "Command for the update action: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:468
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:475
 msgid "Command for the update action with do not close: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:476
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:483
 msgid "Command that run after the \"do not close\" command: "
 msgstr ""
 
