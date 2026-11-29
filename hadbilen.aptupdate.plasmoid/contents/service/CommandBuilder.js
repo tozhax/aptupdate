@@ -335,14 +335,14 @@ function buildSilentWrapper(logDir, logFileName, innerScript, inhibitReason, uni
         "fi; " +
         "exit $final_rc"
 
-    var runInhibit = "systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='" + bashEscape(inhibitReason) + "' bash -c '" + bashEscape(wrappedPipeline) + "'"
+    var runInhibit = "exec systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='" + bashEscape(inhibitReason) + "' bash -c '" + bashEscape(wrappedPipeline) + "'"
     var checkInhibit = "command -v systemd-inhibit >/dev/null 2>&1 && systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='check' true >/dev/null 2>&1"
-    var body = "if " + checkInhibit + "; then " + runInhibit + "; else bash -c '" + bashEscape(wrappedPipeline) + "'; fi"
+    var body = "if " + checkInhibit + "; then " + runInhibit + "; else exec bash -c '" + bashEscape(wrappedPipeline) + "'; fi"
     if (useScope && unitName) {
         return wrapWithSystemdScope("bash -c '" + bashEscape(body) + "'", unitName, true)
     }
     if (pgidFile) {
-        return wrapWithProcessGroup("bash -c '" + bashEscape(body) + "'", pgidFile)
+        return wrapWithProcessGroup(body, pgidFile)
     }
     return body
 }
@@ -473,7 +473,8 @@ function buildTerminalCommand(opts) {
         return scopedCmd
     }
     if (opts && opts.pgidFile) {
-        return wrapWithProcessGroup(fullCmd, opts.pgidFile)
+        var pgTarget = hasLeadingEnvAssignment(baseTerm) ? ("exec env -- " + fullCmd) : ("exec " + fullCmd)
+        return wrapWithProcessGroup(pgTarget, opts.pgidFile)
     }
     return fullCmd
 }

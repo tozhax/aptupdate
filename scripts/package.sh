@@ -64,10 +64,14 @@ if grep -qE '(^|/)\.git(/|$)|^tests/|^docs/|^(tasks|HANDOFF|MISTAKES)\.md$' <<<"
 fi
 
 if command -v kpackagetool6 >/dev/null 2>&1; then
-    VERIFY_ROOT="$STAGE/kpkg_verify"
+    VERIFY_XDG="$STAGE/xdg_data"
+    VERIFY_ROOT="$VERIFY_XDG/plasma/plasmoids"
     mkdir -p "$VERIFY_ROOT"
-    kpackagetool6 --type Plasma/Applet --packageroot "$VERIFY_ROOT" --install "$OUT_FILE" >/dev/null
-    kpackagetool6 --type Plasma/Applet --packageroot "$VERIFY_ROOT" --show "$PLUGIN_ID" >/dev/null
+    (
+        cd "$STAGE"
+        XDG_DATA_HOME="$VERIFY_XDG" kpackagetool6 --type Plasma/Applet --packageroot "$VERIFY_ROOT" --install "$OUT_FILE" >/dev/null
+        XDG_DATA_HOME="$VERIFY_XDG" kpackagetool6 --type Plasma/Applet --packageroot "$VERIFY_ROOT" --show "$VERIFY_ROOT/$PLUGIN_ID" >/dev/null
+    )
 else
     echo "WARNING: kpackagetool6 not found; skipped Plasma package verification" >&2
 fi
