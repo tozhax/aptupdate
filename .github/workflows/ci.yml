@@ -15,9 +15,12 @@ jobs:
     timeout-minutes: 20
     container:
       image: ubuntu:26.04
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
@@ -110,7 +113,7 @@ jobs:
           for po in translate/*.po; do
             lang="$(basename -- "$po" .po)"
             tmp_mo="$(mktemp)"
-            stats="$(msgfmt --check --statistics -o "$tmp_mo" "$po" 2>&1)"
+            stats="$(LC_ALL=C msgfmt --check --statistics -o "$tmp_mo" "$po" 2>&1)"
             echo "$po: $stats"
             if grep -Eq 'fuzzy|untranslated' <<<"$stats"; then
               rm -f "$tmp_mo"
