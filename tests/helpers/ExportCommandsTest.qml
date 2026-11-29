@@ -305,6 +305,42 @@ Item {
             var singleCachePlan = CmdBuilder.buildCacheWriteCommands("__CACHE_DIR__", "__CACHE_DIR__/cache.json", '{"tApt":"0"}', "single1")
             console.log("EXPORT_CMD|single_cache_write|" + JSON.stringify(singleCachePlan.commands[0] || ""))
 
+            var silentDedupEnvCheck = CmdBuilder.buildSilentWrapper(
+                "",
+                "m58_dedup_env.log",
+                "if env | grep -qE '^(__pipe|__pg_cmd)='; then echo LEAKED_ENV >&2; exit 42; fi; printf '%s\\n' 'literal $NOT_EXPANDED `uname`'",
+                "Install 'safe' $updates $(id)",
+                "",
+                false,
+                ""
+            )
+            console.log("EXPORT_CMD|silent_dedup_env|" + JSON.stringify(silentDedupEnvCheck))
+
+            var silentPgidEnvCheck = CmdBuilder.buildSilentWrapper(
+                "",
+                "m58_pgid_env.log",
+                "if env | grep -qE '^(__pipe|__pg_cmd)='; then echo LEAKED_ENV >&2; exit 42; fi; printf '%s\\n' 'literal $NOT_EXPANDED `uname`'",
+                "Install 'safe' $updates",
+                "",
+                false,
+                "/tmp/ignored/m58_env.pgid"
+            )
+            console.log("EXPORT_CMD|silent_pgid_env|" + JSON.stringify(silentPgidEnvCheck))
+
+            var silentScopedEnvCheck = CmdBuilder.buildSilentWrapper(
+                "",
+                "m58_scoped_env.log",
+                "if env | grep -qE '^(__pipe|__pg_cmd)='; then echo LEAKED_ENV >&2; exit 42; fi; printf '%s\\n' 'literal $NOT_EXPANDED `uname`'",
+                "Install 'safe' $updates $(id)",
+                "aptupdate-job-m58-scope",
+                true,
+                ""
+            )
+            console.log("EXPORT_CMD|silent_scoped_env|" + JSON.stringify(silentScopedEnvCheck))
+
+            var silentSnapOnly = u.getEffectiveSilentUpdateCommand(false, true, false, "", "aptupdate_snap_only.log", "")
+            console.log("EXPORT_CMD|silent_snap_only|" + JSON.stringify(silentSnapOnly))
+
             f.destroy()
             u.destroy()
         }

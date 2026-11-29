@@ -1259,6 +1259,183 @@ else
     pass "Tier-3 audit remediations: Discover crash fallback, dash-term refusal, max-mtime APT probe, dir cache refusal, SIGTERM cleanup, and 6-page KConfig parity ($CFG6_RES)"
 fi
 
+# Test 33 (Milestone 58 AC-1 & Audit Hardening): Deduplicated __pipe / __pg_cmd wrappers under /bin/sh across direct, systemd-run scope, and setsid/no-setsid PGID modes, inherited-export unset, fail-closed bitmask/ENOSPC exits, and fork+wait systemd-inhibit PGID teardown
+DEDUP_ENV_CMD="$(get_cmd silent_dedup_env)"
+PGID_ENV_CMD="$(get_cmd silent_pgid_env)"
+SCOPED_ENV_CMD="$(get_cmd silent_scoped_env)"
+SNAP_ONLY_CMD="$(get_cmd silent_snap_only)"
+mkdir -p "$TMP_ROOT/bin33_inhibit" "$TMP_ROOT/bin33_noinhibit" "$TMP_ROOT/bin33_nosetsid"
+for b in bash sh mktemp mv rm grep cat tail printf env chmod mkdir test sleep setsid kill ps timeout true; do
+    bp33="$(type -P "$b" || true)"
+    if [[ -n "$bp33" ]]; then
+        ln -sf "$bp33" "$TMP_ROOT/bin33_inhibit/$b"
+        ln -sf "$bp33" "$TMP_ROOT/bin33_noinhibit/$b"
+        if [[ "$b" != "setsid" ]]; then
+            ln -sf "$bp33" "$TMP_ROOT/bin33_nosetsid/$b"
+        fi
+    fi
+done
+cat >"$TMP_ROOT/bin33_inhibit/systemd-inhibit" <<EOF
+#!/usr/bin/env bash
+WHY=""
+while [[ \$# -gt 0 ]]; do
+    case "\$1" in
+        --why=*) WHY="\${1#--why=}"; shift ;;
+        --what=*|--who=*) shift ;;
+        *) break ;;
+    esac
+done
+if [[ "\$WHY" != "check" ]]; then
+    printf '%s\n' "\$WHY" >"$TMP_ROOT/inhibit33_why.log"
+fi
+"\$@" &
+child=\$!
+trap 'kill -TERM "\$child" 2>/dev/null || true; wait "\$child" 2>/dev/null || true; exit 143' TERM
+wait "\$child"
+EOF
+cat >"$TMP_ROOT/bin33_inhibit/systemd-run" <<EOF
+#!/usr/bin/env bash
+UNIT=""
+while [[ \$# -gt 0 ]]; do
+    case "\$1" in
+        --unit=*) UNIT="\${1#--unit=}"; shift ;;
+        --) shift; break ;;
+        *) shift ;;
+    esac
+done
+printf '%s\n' "\$UNIT" >"$TMP_ROOT/scope33_unit.log"
+exec "\$@"
+EOF
+chmod +x "$TMP_ROOT/bin33_inhibit/systemd-inhibit" "$TMP_ROOT/bin33_inhibit/systemd-run"
+
+EXPECTED_LIT='literal $NOT_EXPANDED `uname`'
+rm -f "$TMP_ROOT/inhibit33_why.log" "$TMP_ROOT/scope33_unit.log"
+set +e
+# 33a: Direct /bin/sh with pre-exported __pipe, both with & without systemd-inhibit
+OUT33_INH="$(env __pipe=preexisting PATH="$TMP_ROOT/bin33_inhibit" /bin/sh -c "$DEDUP_ENV_CMD" 2>"$TMP_ROOT/err33_inh")"
+RC33_INH=$?
+WHY33_LOG="$(cat "$TMP_ROOT/inhibit33_why.log" 2>/dev/null || true)"
+OUT33_NOINH="$(env __pipe=preexisting PATH="$TMP_ROOT/bin33_noinhibit" /bin/sh -c "$DEDUP_ENV_CMD" 2>"$TMP_ROOT/err33_noinh")"
+RC33_NOINH=$?
+
+# 33b: Scoped (useScope=true) 3-layer quoting execution under /bin/sh
+rm -f "$TMP_ROOT/inhibit33_why.log" "$TMP_ROOT/scope33_unit.log"
+OUT33_SCOPE="$(env __pipe=preexisting PATH="$TMP_ROOT/bin33_inhibit" /bin/sh -c "$SCOPED_ENV_CMD" 2>"$TMP_ROOT/err33_scope")"
+RC33_SCOPE=$?
+SCOPE33_UNIT="$(cat "$TMP_ROOT/scope33_unit.log" 2>/dev/null || true)"
+SCOPE33_WHY="$(cat "$TMP_ROOT/inhibit33_why.log" 2>/dev/null || true)"
+
+# 33c: wrapWithProcessGroup with setsid present (writes PGID) AND absent (omits bogus PGID), both with pre-exported env
+rm -f "$XDG_RUNTIME_DIR/aptupdate/m58_env.pgid"
+OUT33_PG_WITH="$(env __pipe=preexisting __pg_cmd=preexisting PATH="$TMP_ROOT/bin33_noinhibit" /bin/sh -c "$PGID_ENV_CMD" 2>"$TMP_ROOT/err33_pgw")"
+RC33_PG_WITH=$?
+PG33_WITH_FILE_OK=0
+[[ -s "$XDG_RUNTIME_DIR/aptupdate/m58_env.pgid" ]] && PG33_WITH_FILE_OK=1
+rm -f "$XDG_RUNTIME_DIR/aptupdate/m58_env.pgid"
+OUT33_PG_WITHOUT="$(env __pipe=preexisting __pg_cmd=preexisting PATH="$TMP_ROOT/bin33_nosetsid" /bin/sh -c "$PGID_ENV_CMD" 2>"$TMP_ROOT/err33_pgwo")"
+RC33_PG_WITHOUT=$?
+PG33_WITHOUT_ABSENT_OK=0
+[[ ! -e "$XDG_RUNTIME_DIR/aptupdate/m58_env.pgid" ]] && PG33_WITHOUT_ABSENT_OK=1
+
+# 33d: Non-zero exits under /bin/sh (empty fail rc=7; apt+snap pkstatus=2/3; snap-only rc=1; multi-repo pkexec fail + flatpak ok with failing grep)
+PATH="$TMP_ROOT/bin33_inhibit" /bin/sh -c "$SILENT_EMPTY_CMD" >/dev/null 2>&1
+RC33_EMPTY_INH=$?
+PATH="$TMP_ROOT/bin33_noinhibit" /bin/sh -c "$SILENT_EMPTY_CMD" >/dev/null 2>&1
+RC33_EMPTY_NOINH=$?
+
+mkdir -p "$TMP_ROOT/bin33_pk"
+cp -a "$TMP_ROOT/bin33_noinhibit/." "$TMP_ROOT/bin33_pk/"
+cat >"$TMP_ROOT/bin33_pk/pkexec" <<'EOF'
+#!/usr/bin/env bash
+exit "${MOCK_PK_RC:-1}"
+EOF
+cat >"$TMP_ROOT/bin33_pk/flatpak" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$TMP_ROOT/bin33_pk/pkexec" "$TMP_ROOT/bin33_pk/flatpak"
+
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
+MOCK_PK_RC=2 PATH="$TMP_ROOT/bin33_pk" /bin/sh -c "$SILENT_BOTH_CMD" >/dev/null 2>&1
+RC33_PK2=$?
+LOG33_PK2="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" 2>/dev/null || true)"
+
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
+MOCK_PK_RC=3 PATH="$TMP_ROOT/bin33_pk" /bin/sh -c "$SILENT_BOTH_CMD" >/dev/null 2>&1
+RC33_PK3=$?
+LOG33_PK3="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" 2>/dev/null || true)"
+
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_snap_only.log"
+MOCK_PK_RC=1 PATH="$TMP_ROOT/bin33_pk" /bin/sh -c "$SNAP_ONLY_CMD" >/dev/null 2>&1
+RC33_SNAP1=$?
+LOG33_SNAP1="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_snap_only.log" 2>/dev/null || true)"
+
+# Fail-closed check: pkexec fails (rc=1) or cancels (rc=126), flatpak succeeds (0), and grep fails (simulating missing grep / unmatched log)
+mkdir -p "$TMP_ROOT/bin33_nogrep"
+cp -a "$TMP_ROOT/bin33_pk/." "$TMP_ROOT/bin33_nogrep/"
+rm -f "$TMP_ROOT/bin33_nogrep/grep"
+cat >"$TMP_ROOT/bin33_nogrep/grep" <<'EOF'
+#!/usr/bin/env bash
+exit 2
+EOF
+chmod +x "$TMP_ROOT/bin33_nogrep/grep"
+SILENT_ALL3_CMD="$(get_cmd silent_all_three)"
+MOCK_PK_RC=1 PATH="$TMP_ROOT/bin33_nogrep" /bin/sh -c "$SILENT_ALL3_CMD" >/dev/null 2>&1
+RC33_FAILCLOSED1=$?
+MOCK_PK_RC=126 PATH="$TMP_ROOT/bin33_pk" /bin/sh -c "$SILENT_ALL3_CMD" >/dev/null 2>&1
+RC33_ALL3_CANCEL=$?
+set -e
+
+# 33e: PGID teardown (asserting live PGID + created errtmp before kill, zero leaks after kill) both without systemd-inhibit (3x) and with fork+wait systemd-inhibit (2x)
+PG33_OK=1
+for _path33 in "$TMP_ROOT/bin33_noinhibit" "$TMP_ROOT/bin33_noinhibit" "$TMP_ROOT/bin33_noinhibit" "$TMP_ROOT/bin33_inhibit" "$TMP_ROOT/bin33_inhibit"; do
+    rm -f "$XDG_RUNTIME_DIR/aptupdate/test.pgid" "$XDG_RUNTIME_DIR/aptupdate/err_pgid_test.log."*
+    PATH="$_path33" timeout 10 /bin/sh -c "$PGID_WRAP_CMD" >/dev/null 2>&1 &
+    PG33_BG_PID=$!
+    WAITED33=0
+    while [[ ! -s "$XDG_RUNTIME_DIR/aptupdate/test.pgid" ]] && [[ "$WAITED33" -lt 40 ]]; do
+        sleep 0.05
+        WAITED33=$((WAITED33 + 1))
+    done
+    while ! ls "$XDG_RUNTIME_DIR/aptupdate/err_pgid_test.log."* >/dev/null 2>&1 && [[ "$WAITED33" -lt 60 ]]; do
+        sleep 0.05
+        WAITED33=$((WAITED33 + 1))
+    done
+    sleep 0.05
+    TRACKED33_PGID="$(cat "$XDG_RUNTIME_DIR/aptupdate/test.pgid" 2>/dev/null | tr -cd '0-9' || true)"
+    PRE_ERR33="$(ls "$XDG_RUNTIME_DIR/aptupdate/err_pgid_test.log."* 2>/dev/null || true)"
+    if [[ -n "$TRACKED33_PGID" ]] && [[ "$TRACKED33_PGID" -gt 1 ]] && [[ -n "$PRE_ERR33" ]] && kill -0 -- "-$TRACKED33_PGID" 2>/dev/null; then
+        bash -c "$KILL_PGID_CMD" >/dev/null 2>&1
+        wait "$PG33_BG_PID" >/dev/null 2>&1 || true
+        LEFTOVER_ERR33="$(ls "$XDG_RUNTIME_DIR/aptupdate/err_pgid_test.log."* 2>/dev/null || true)"
+        if [[ -e "$XDG_RUNTIME_DIR/aptupdate/test.pgid" ]] || kill -0 -- "-$TRACKED33_PGID" 2>/dev/null || [[ -n "$LEFTOVER_ERR33" ]]; then
+            PG33_OK=0
+            break
+        fi
+    else
+        kill "$PG33_BG_PID" >/dev/null 2>&1 || true
+        wait "$PG33_BG_PID" >/dev/null 2>&1 || true
+        PG33_OK=0
+        break
+    fi
+done
+
+if [[ "$RC33_INH" -ne 0 ]] || [[ "$OUT33_INH" != "$EXPECTED_LIT" ]] || [[ "$WHY33_LOG" != "Install 'safe' \$updates \$(id)" ]] \
+    || [[ "$RC33_NOINH" -ne 0 ]] || [[ "$OUT33_NOINH" != "$EXPECTED_LIT" ]] \
+    || [[ "$RC33_SCOPE" -ne 0 ]] || [[ "$OUT33_SCOPE" != "$EXPECTED_LIT" ]] || [[ "$SCOPE33_UNIT" != "aptupdate-job-m58-scope" ]] || [[ "$SCOPE33_WHY" != "Install 'safe' \$updates \$(id)" ]] \
+    || [[ "$RC33_PG_WITH" -ne 0 ]] || [[ "$OUT33_PG_WITH" != "$EXPECTED_LIT" ]] || [[ "$PG33_WITH_FILE_OK" -ne 1 ]] \
+    || [[ "$RC33_PG_WITHOUT" -ne 0 ]] || [[ "$OUT33_PG_WITHOUT" != "$EXPECTED_LIT" ]] || [[ "$PG33_WITHOUT_ABSENT_OK" -ne 1 ]] \
+    || [[ "$RC33_EMPTY_INH" -ne 7 ]] || [[ "$RC33_EMPTY_NOINH" -ne 7 ]] \
+    || [[ "$RC33_PK2" -ne 1 ]] || ! grep -q '\[FAILED\] snap' <<<"$LOG33_PK2" || grep -q '\[FAILED\] apt' <<<"$LOG33_PK2" || grep -q '\[PKEXEC_FAILED\]' <<<"$LOG33_PK2" \
+    || [[ "$RC33_PK3" -ne 1 ]] || ! grep -q '\[FAILED\] apt' <<<"$LOG33_PK3" || ! grep -q '\[FAILED\] snap' <<<"$LOG33_PK3" || grep -q '\[PKEXEC_FAILED\]' <<<"$LOG33_PK3" \
+    || [[ "$RC33_SNAP1" -ne 1 ]] || ! grep -q '\[FAILED\] snap' <<<"$LOG33_SNAP1" \
+    || [[ "$RC33_FAILCLOSED1" -ne 1 ]] || [[ "$RC33_ALL3_CANCEL" -ne 126 ]] \
+    || [[ "$PG33_OK" -ne 1 ]]; then
+    fail "Milestone 58 AC-1 hardened wrapper check failed (inh=$RC33_INH why='$WHY33_LOG' noinh=$RC33_NOINH scope=$RC33_SCOPE unit='$SCOPE33_UNIT' pgw=$RC33_PG_WITH/$PG33_WITH_FILE_OK pgwo=$RC33_PG_WITHOUT/$PG33_WITHOUT_ABSENT_OK e7=$RC33_EMPTY_INH/$RC33_EMPTY_NOINH pk2=$RC33_PK2 pk3=$RC33_PK3 snap1=$RC33_SNAP1 fc=$RC33_FAILCLOSED1/$RC33_ALL3_CANCEL pg33=$PG33_OK)"
+else
+    pass "Milestone 58 AC-1 hardened __pipe/__pg_cmd wrappers pass across /bin/sh direct, systemd-run scope, setsid/no-setsid PGID, inherited-export unset, pkstatus bitmasks, fail-closed exits, and fork+wait inhibit PGID teardown"
+fi
+
 if [[ "$FAILURES" -ne 0 ]]; then
     echo "TOTAL SHELL SEAM FAILURES: $FAILURES"
     exit 1

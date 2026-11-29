@@ -2305,5 +2305,168 @@ Item {
                 u.destroy()
             }
         }
+
+        function test_m58_silent_wrapper_dedup_and_clean_preview() {
+            // 1. Runtime buildSilentWrapper embeds wrappedPipeline once via __pipe across direct, scope, and PGID modes
+            var optsAll = {
+                aptCount: 2,
+                snapCount: 1,
+                flatpakCount: 1,
+                enableSnapUpdates: true,
+                hasSnap: true,
+                enableFlatpakUpdates: true,
+                hasFlatpak: true,
+                includePhasedUpdates: true,
+                runApt: true,
+                runSnap: true,
+                runFlatpak: true
+            }
+            var runtimeDirect = CmdBuilder.buildEffectiveSilentUpdateCmd(optsAll)
+            compare((runtimeDirect.match(/umask 077/g) || []).length, 1, "buildSilentWrapper must embed wrappedPipeline only once")
+            verify(runtimeDirect.indexOf("unset __pipe; __pipe='") === 0, "Direct buildSilentWrapper must unset and assign __pipe upfront")
+            verify(runtimeDirect.indexOf("exec systemd-inhibit") !== -1 && runtimeDirect.indexOf("bash -c \"$__pipe\"") !== -1, "Inhibit branch must exec systemd-inhibit with \"$__pipe\"")
+            verify(runtimeDirect.indexOf("else exec bash -c \"$__pipe\"; fi") !== -1, "Fallback branch must exec bash -c \"$__pipe\"")
+            verify(runtimeDirect.length < 3200, "Deduplicated runtime silent command must stay under 3200 chars, got: " + runtimeDirect.length)
+
+            var runtimeScoped = CmdBuilder.buildEffectiveSilentUpdateCmd({
+                aptCount: 1, runApt: true, runSnap: false, runFlatpak: false,
+                useScope: true, unitName: "aptupdate-job-m58"
+            })
+            compare((runtimeScoped.match(/umask 077/g) || []).length, 1, "Scoped buildSilentWrapper must embed wrappedPipeline only once")
+            verify(runtimeScoped.indexOf("systemd-run --user --scope --quiet --unit='aptupdate-job-m58'") === 0)
+
+            var runtimePgid = CmdBuilder.buildEffectiveSilentUpdateCmd({
+                aptCount: 1, runApt: true, runSnap: false, runFlatpak: false,
+                useScope: false, pgidFile: "/run/user/1000/aptupdate/m58.pgid"
+            })
+            compare((runtimePgid.match(/umask 077/g) || []).length, 1, "PGID buildSilentWrapper must embed wrappedPipeline only once")
+            verify(runtimePgid.indexOf("unset __pg_cmd; __pg_cmd='") === 0, "PGID wrapper must unset and assign __pg_cmd upfront")
+            verify(runtimePgid.indexOf("setsid -w bash -c \"$__pg_cmd\" _ 1") !== -1 && runtimePgid.indexOf("else bash -c \"$__pg_cmd\" _ 0; fi") !== -1, "PGID wrapper must gate PGID file write on setsid leader flag")
+
+            // 2. buildEffectiveSilentUpdatePreviewCmd covers all repo/phased combinations cleanly with independent exact strings
+            var previewApt = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({
+                aptCount: 1, runApt: true, runSnap: false, runFlatpak: false, includePhasedUpdates: false
+            })
+            compare(previewApt, "pkexec env DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none NEEDRESTART_MODE=a bash -c 'apt-get -o DPkg::Lock::Timeout=10 update && apt-get -o DPkg::Lock::Timeout=10 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -yq --with-new-pkgs' < /dev/null")
+
+            var previewAllPhased = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd(optsAll)
+            var expectedAllPhased =
+                "pkexec env DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none NEEDRESTART_MODE=a bash -c '" +
+                "rc=0; (apt-get -o DPkg::Lock::Timeout=10 update && apt-get -o DPkg::Lock::Timeout=10 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Get::Always-Include-Phased-Updates=true upgrade -yq --with-new-pkgs) || rc=$((rc | 1)); snap refresh || rc=$((rc | 2)); exit $rc" +
+                "' < /dev/null; flatpak update -y"
+            compare(previewAllPhased, expectedAllPhased, "All-repo phased silent preview must match independent expected string with '; ' separator")
+            verify(previewAllPhased.length < 450, "All-repo phased silent preview must stay concise (<450 chars), got: " + previewAllPhased.length)
+            compare(previewAllPhased.indexOf("systemd-inhibit"), -1, "Silent preview must not include systemd-inhibit plumbing")
+            compare(previewAllPhased.indexOf("mktemp"), -1, "Silent preview must not include mktemp plumbing")
+            compare(previewAllPhased.indexOf("umask 077"), -1, "Silent preview must not include umask wrapper plumbing")
+            compare(previewAllPhased.indexOf("errtmp"), -1, "Silent preview must not include errtmp plumbing")
+            compare(previewAllPhased.indexOf("fwupdmgr"), -1, "Silent preview must never include fwupdmgr")
+
+            // Independent APT payload check against runtime silent command
+            var literalAptCore = "apt-get -o DPkg::Lock::Timeout=10 update && apt-get -o DPkg::Lock::Timeout=10 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o APT::Get::Always-Include-Phased-Updates=true upgrade -yq --with-new-pkgs"
+            verify(runtimeDirect.indexOf(literalAptCore) !== -1, "Runtime silent command must contain exact phased non-interactive apt-get payload")
+
+            // Count-derived selection (hasExplicitRunFlags=false, matching Updater.launchUpdate)
+            var countSnapOnly = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({
+                aptCount: 0, snapCount: 2, flatpakCount: 0,
+                enableSnapUpdates: true, hasSnap: true, enableFlatpakUpdates: true, hasFlatpak: true
+            })
+            compare(countSnapOnly, "pkexec env DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none NEEDRESTART_MODE=a bash -c 'snap refresh' < /dev/null")
+            var countFlatpakOnly = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({
+                aptCount: 0, snapCount: 0, flatpakCount: 3,
+                enableSnapUpdates: true, hasSnap: true, enableFlatpakUpdates: true, hasFlatpak: true
+            })
+            compare(countFlatpakOnly, "flatpak update -y")
+            var countAllZeroFallback = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({
+                aptCount: 0, snapCount: 0, flatpakCount: 0,
+                enableSnapUpdates: true, hasSnap: true, enableFlatpakUpdates: true, hasFlatpak: true
+            })
+            compare(countAllZeroFallback, previewApt)
+            var countAllThree = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({
+                aptCount: 1, snapCount: 1, flatpakCount: 1,
+                enableSnapUpdates: true, hasSnap: true, enableFlatpakUpdates: true, hasFlatpak: true,
+                includePhasedUpdates: true
+            })
+            compare(countAllThree, expectedAllPhased)
+
+            var previewSnapOnly = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({ runApt: false, runSnap: true, runFlatpak: false })
+            compare(previewSnapOnly, "pkexec env DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none NEEDRESTART_MODE=a bash -c 'snap refresh' < /dev/null")
+            var previewFlatpakOnly = CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({ runApt: false, runSnap: false, runFlatpak: true })
+            compare(previewFlatpakOnly, "flatpak update -y")
+            compare(CmdBuilder.buildEffectiveSilentUpdatePreviewCmd({ runApt: false, runSnap: false, runFlatpak: false }), "")
+
+            // 3. configCommand.qml UI seam: concise preview + contextual InlineMessage visibility + full revert
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            var origHasSnap = cfg.hasSnap
+            var origHasFlatpak = cfg.hasFlatpak
+            var origEnSnap = cfg.enableSnapUpdates
+            var origEnFlatpak = cfg.enableFlatpakUpdates
+            var origSilent = cfg.silentUpdate
+            try {
+                cfg.hasSnap = true
+                cfg.hasFlatpak = true
+                cfg.enableSnapUpdates = true
+                cfg.enableFlatpakUpdates = true
+                cfg.silentUpdate = false
+                var ccComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
+                compare(ccComp.status, Component.Ready, ccComp.errorString())
+                var cc = ccComp.createObject(harness, {
+                    width: 800,
+                    height: 600,
+                    cfg_hasSnap: true,
+                    cfg_hasFlatpak: true,
+                    cfg_enableSnapUpdates: true,
+                    cfg_enableFlatpakUpdates: true,
+                    cfg_includePhasedUpdates: true,
+                    cfg_silentUpdate: false
+                })
+                verify(cc !== null)
+                try {
+                    wait(20)
+                    var infoMsgsHidden = walkItems(cc, function(it) {
+                        return it.visible && it.text && String(it.text).indexOf("systemd-inhibit") !== -1
+                    })
+                    compare(infoMsgsHidden.length, 0, "Silent wrapper InlineMessage must be hidden in terminal mode")
+                    var termPreview = cc.getEffectivePreviewCommand()
+                    verify(termPreview.indexOf("sudo apt") !== -1 && termPreview.indexOf("pkexec") === -1)
+
+                    cc.cfg_silentUpdate = true
+                    wait(20)
+                    var silentPreview = cc.getEffectivePreviewCommand()
+                    compare(silentPreview, expectedAllPhased, "configCommand silent preview must match exact all-repo phased expected string")
+                    verify(silentPreview.length < 450, "configCommand silent preview must stay concise (<450 chars), got: " + silentPreview.length)
+
+                    var previewFields = walkItems(cc, function(it) {
+                        return it.readOnly === true && it.text === silentPreview
+                    })
+                    verify(previewFields.length >= 1, "updateCommandPreview TextField must display concise silent preview")
+
+                    var infoMsgsShown = walkItems(cc, function(it) {
+                        return it.visible && it.text && String(it.text).indexOf("systemd-inhibit") !== -1 && String(it.text).indexOf("systemd-run / setsid") !== -1
+                    })
+                    verify(infoMsgsShown.length >= 1, "Silent wrapper InlineMessage must be visible when silentUpdate is checked")
+
+                    cc.cfg_silentUpdate = false
+                    wait(20)
+                    compare(cc.getEffectivePreviewCommand(), termPreview, "Unchecking silentUpdate must restore terminal preview")
+                    var revertedFields = walkItems(cc, function(it) {
+                        return it.readOnly === true && it.text === termPreview
+                    })
+                    verify(revertedFields.length >= 1, "updateCommandPreview TextField must revert to terminal preview when silentUpdate is unchecked")
+                    var infoMsgsHiddenAgain = walkItems(cc, function(it) {
+                        return it.visible && it.text && String(it.text).indexOf("systemd-inhibit") !== -1
+                    })
+                    compare(infoMsgsHiddenAgain.length, 0, "Silent wrapper InlineMessage must hide again when silentUpdate is unchecked")
+                } finally {
+                    cc.destroy()
+                }
+            } finally {
+                cfg.hasSnap = origHasSnap
+                cfg.hasFlatpak = origHasFlatpak
+                cfg.enableSnapUpdates = origEnSnap
+                cfg.enableFlatpakUpdates = origEnFlatpak
+                cfg.silentUpdate = origSilent
+            }
+        }
     }
 }
