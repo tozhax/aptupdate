@@ -35,6 +35,8 @@ Kirigami.ScrollablePage {
     property var cfg_enableSnapUpdatesDefault
     property var cfg_enableFlatpakUpdates
     property var cfg_enableFlatpakUpdatesDefault
+    property var cfg_enableFwupdUpdates
+    property var cfg_enableFwupdUpdatesDefault
     property var cfg_silentUpdate
     property var cfg_silentUpdateDefault
     property var cfg_notifyOnSilentUpdate
@@ -47,6 +49,8 @@ Kirigami.ScrollablePage {
     property var cfg_hasSnapDefault
     property var cfg_hasFlatpak
     property var cfg_hasFlatpakDefault
+    property var cfg_hasFwupd
+    property var cfg_hasFwupdDefault
     property var cfg_hasNala
     property var cfg_hasNalaDefault
     property var cfg_useNala
@@ -203,6 +207,7 @@ Kirigami.ScrollablePage {
         target: plasmoid.configuration
         function onHasSnapChanged() { debugConfigPage.cfg_hasSnap = plasmoid.configuration.hasSnap }
         function onHasFlatpakChanged() { debugConfigPage.cfg_hasFlatpak = plasmoid.configuration.hasFlatpak }
+        function onHasFwupdChanged() { debugConfigPage.cfg_hasFwupd = plasmoid.configuration.hasFwupd }
         function onHasNalaChanged() { debugConfigPage.cfg_hasNala = plasmoid.configuration.hasNala }
         function onUseNalaChanged() { debugConfigPage.cfg_useNala = plasmoid.configuration.useNala }
     }

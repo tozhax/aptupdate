@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as Controls
 
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
@@ -19,6 +21,8 @@ Item {
   property string totalApt: main.tApt
   property string totalSnap: main.tSnap
   property string totalFlatpak: main.tFlatpak
+  property string totalFwupd: (main.tFwupd !== undefined) ? main.tFwupd : "0"
+  readonly property bool fwupdEnabled: Boolean(main.enableFwupdUpdates !== undefined ? (main.enableFwupdUpdates && main.hasFwupd) : (plasmoid.configuration.enableFwupdUpdates && plasmoid.configuration.hasFwupd))
 
   property bool separateResult: plasmoid.configuration.separateResult
   property string separator: plasmoid.configuration.separator
@@ -64,27 +68,32 @@ Item {
   function generateResult() {
     if (row.hasError) return "!"
     if (onRefresh) return ""
-    const apt = parseInt(row.totalApt, 10) || 0
-    const snap = (main.enableSnapUpdates && main.hasSnap) ? (parseInt(row.totalSnap, 10) || 0) : 0
-    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? (parseInt(row.totalFlatpak, 10) || 0) : 0
+    const apt = Math.max(0, parseInt(row.totalApt, 10) || 0)
+    const snap = (main.enableSnapUpdates && main.hasSnap) ? Math.max(0, parseInt(row.totalSnap, 10) || 0) : 0
+    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? Math.max(0, parseInt(row.totalFlatpak, 10) || 0) : 0
+    const fwupd = row.fwupdEnabled ? Math.max(0, parseInt(row.totalFwupd, 10) || 0) : 0
     if (separateResult && !isPanelVertical) {
-      let parts = [row.totalApt || "0"]
+      let parts = [String(apt)]
       if (main.enableSnapUpdates && main.hasSnap) {
-        parts.push(row.totalSnap || "0")
+        parts.push(String(snap))
       }
       if (main.enableFlatpakUpdates && main.hasFlatpak) {
-        parts.push(row.totalFlatpak || "0")
+        parts.push(String(flatpak))
+      }
+      if (row.fwupdEnabled) {
+        parts.push(String(fwupd))
       }
       return parts.join(separator)
     }
-    return `${apt + snap + flatpak}`
+    return `${apt + snap + flatpak + fwupd}`
   }
 
   function isUpdateNeeded() {
-    const apt = parseInt(row.totalApt, 10) || 0
-    const snap = (main.enableSnapUpdates && main.hasSnap) ? (parseInt(row.totalSnap, 10) || 0) : 0
-    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? (parseInt(row.totalFlatpak, 10) || 0) : 0
-    return (apt + snap + flatpak) > 0
+    const apt = Math.max(0, parseInt(row.totalApt, 10) || 0)
+    const snap = (main.enableSnapUpdates && main.hasSnap) ? Math.max(0, parseInt(row.totalSnap, 10) || 0) : 0
+    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? Math.max(0, parseInt(row.totalFlatpak, 10) || 0) : 0
+    const fwupd = row.fwupdEnabled ? Math.max(0, parseInt(row.totalFwupd, 10) || 0) : 0
+    return (apt + snap + flatpak + fwupd) > 0
   }
 
   function isAptUpdateNeeded() {
@@ -92,9 +101,10 @@ Item {
   }
 
   function isSecondaryUpdateNeeded() {
-    const snap = (main.enableSnapUpdates && main.hasSnap) ? (parseInt(row.totalSnap, 10) || 0) : 0
-    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? (parseInt(row.totalFlatpak, 10) || 0) : 0
-    return (snap + flatpak) > 0
+    const snap = (main.enableSnapUpdates && main.hasSnap) ? Math.max(0, parseInt(row.totalSnap, 10) || 0) : 0
+    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? Math.max(0, parseInt(row.totalFlatpak, 10) || 0) : 0
+    const fwupd = row.fwupdEnabled ? Math.max(0, parseInt(row.totalFwupd, 10) || 0) : 0
+    return (snap + flatpak + fwupd) > 0
   }
 
   Item {
@@ -151,27 +161,65 @@ Item {
       y: (secondDotPosition === 2 || secondDotPosition === 3) ? (container.height - height) : 0
     }
 
-    Kirigami.Badge {
+    Rectangle {
+      id: countBadge
       readonly property bool isRefreshBadge: row.onRefresh && !row.hasError
       readonly property bool isSeparateBadge: !row.hasError && !row.onRefresh && row.separateResult && !row.isPanelVertical
+      readonly property int verticalPad: isRefreshBadge ? 2 : 1
+      readonly property int horizontalPad: isSeparateBadge
+        ? Kirigami.Units.smallSpacing
+        : (isRefreshBadge ? 2 : Math.max(3, Math.round(Kirigami.Units.smallSpacing / 2)))
+      property color customColor: row.hasError ? Kirigami.Theme.negativeTextColor : Qt.alpha(Kirigami.Theme.backgroundColor, 0.9)
+      property color customTextColor: row.hasError ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+      property string text: generateResult()
 
       anchors {
         bottom: container.bottom
         horizontalCenter: container.horizontalCenter
       }
-      type: row.hasError ? Kirigami.Badge.Type.Error : Kirigami.Badge.Type.Information
-      customColor: row.hasError ? Kirigami.Theme.negativeTextColor : Qt.alpha(Kirigami.Theme.backgroundColor, 0.9)
-      customTextColor: row.hasError ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
-      padding: isRefreshBadge ? 2 : 1
-      horizontalPadding: isSeparateBadge ? Kirigami.Units.smallSpacing : padding
-      font.bold: row.hasError
-      font.pointSize: Kirigami.Theme.smallFont.pointSize - 1
-      icon.name: isRefreshBadge ? "view-refresh-symbolic" : ""
-      icon.width: Math.round(Kirigami.Units.iconSizes.sizeForLabels * 0.75)
-      icon.height: Math.round(Kirigami.Units.iconSizes.sizeForLabels * 0.75)
-      icon.color: Kirigami.Theme.textColor
-      text: generateResult()
+      implicitHeight: badgeContent.implicitHeight + verticalPad * 2
+      implicitWidth: Math.max(implicitHeight, badgeContent.implicitWidth + horizontalPad * 2)
+      height: implicitHeight
+      width: row.isPanelVertical ? Math.min(implicitWidth, container.width) : implicitWidth
+      radius: height / 2
+      color: customColor
+      border.width: row.hasError ? 0 : 1
+      border.color: Qt.alpha(Kirigami.Theme.textColor, 0.25)
       visible: !mainDot && (row.hasError || !(hideOnZero && !isUpdateNeeded() && !onRefresh))
+
+      RowLayout {
+        id: badgeContent
+        anchors.centerIn: parent
+        width: Math.min(implicitWidth, Math.max(0, countBadge.width - countBadge.horizontalPad * 2))
+        spacing: 0
+
+        Kirigami.Icon {
+          id: badgeIcon
+          visible: countBadge.isRefreshBadge
+          source: countBadge.isRefreshBadge ? "view-refresh-symbolic" : ""
+          isMask: true
+          color: countBadge.customTextColor
+          implicitWidth: Math.max(8, Math.round(Kirigami.Units.iconSizes.sizeForLabels * 0.75))
+          implicitHeight: implicitWidth
+          Layout.alignment: Qt.AlignCenter
+        }
+
+        Controls.Label {
+          id: badgeLabel
+          visible: !countBadge.isRefreshBadge && countBadge.text.length > 0
+          text: countBadge.text
+          textFormat: Text.PlainText
+          color: countBadge.customTextColor
+          font.bold: row.hasError
+          font.pointSize: Math.max(6, Kirigami.Theme.smallFont.pointSize - 1)
+          horizontalAlignment: Text.AlignHCenter
+          verticalAlignment: Text.AlignVCenter
+          wrapMode: Text.NoWrap
+          elide: Text.ElideRight
+          Layout.fillWidth: row.isPanelVertical
+          Layout.alignment: Qt.AlignCenter
+        }
+      }
     }
 
     MouseArea {

@@ -15,6 +15,8 @@ ColumnLayout {
     property string totalApt: main.tApt
     property string totalSnap: main.tSnap
     property string totalFlatpak: main.tFlatpak
+    property string totalFwupd: (main.tFwupd !== undefined) ? main.tFwupd : "0"
+    readonly property bool fwupdEnabled: Boolean(main.enableFwupdUpdates !== undefined ? (main.enableFwupdUpdates && main.hasFwupd) : (plasmoid.configuration.enableFwupdUpdates && plasmoid.configuration.hasFwupd))
     property bool rebootRequired: main.rebootRequired
     property bool releaseUpgradeAvailable: !CmdBuilder.isDebianFamilyNonUbuntu(main.osId, main.osIdLike) && main.releaseUpgradeAvailable
     property string releaseUpgradeVersion: main.releaseUpgradeVersion
@@ -23,7 +25,8 @@ ColumnLayout {
         const apt = parseInt(totalApt, 10) || 0
         const snap = (main.enableSnapUpdates && main.hasSnap) ? (parseInt(totalSnap, 10) || 0) : 0
         const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? (parseInt(totalFlatpak, 10) || 0) : 0
-        return (apt + snap + flatpak) === 0
+        const fwupd = root.fwupdEnabled ? (parseInt(totalFwupd, 10) || 0) : 0
+        return (apt + snap + flatpak + fwupd) === 0
     }
 
     ColumnLayout {
@@ -123,7 +126,7 @@ ColumnLayout {
 
             RowLayout {
                 spacing: Kirigami.Units.smallSpacing
-                visible: plasmoid.configuration.enableSnapUpdates && plasmoid.configuration.hasSnap && (parseInt(root.totalSnap, 10) || 0) > 0
+                visible: main.enableSnapUpdates && main.hasSnap && (parseInt(root.totalSnap, 10) || 0) > 0
                 PlasmaComponents3.Label {
                     text: i18n("Snap:")
                     opacity: 1
@@ -136,13 +139,26 @@ ColumnLayout {
 
             RowLayout {
                 spacing: Kirigami.Units.smallSpacing
-                visible: plasmoid.configuration.enableFlatpakUpdates && plasmoid.configuration.hasFlatpak && (parseInt(root.totalFlatpak, 10) || 0) > 0
+                visible: main.enableFlatpakUpdates && main.hasFlatpak && (parseInt(root.totalFlatpak, 10) || 0) > 0
                 PlasmaComponents3.Label {
                     text: i18n("Flatpak:")
                     opacity: 1
                 }
                 PlasmaComponents3.Label {
                     text: root.totalFlatpak
+                    opacity: .7
+                }
+            }
+
+            RowLayout {
+                spacing: Kirigami.Units.smallSpacing
+                visible: root.fwupdEnabled && (parseInt(root.totalFwupd, 10) || 0) > 0
+                PlasmaComponents3.Label {
+                    text: i18n("Firmware:")
+                    opacity: 1
+                }
+                PlasmaComponents3.Label {
+                    text: root.totalFwupd
                     opacity: .7
                 }
             }

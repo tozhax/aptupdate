@@ -13,6 +13,7 @@ Item {
     property string termNoCloseSuffix: Plasmoid.configuration.termNoCloseSuffix
     property bool enableSnapUpdates: Plasmoid.configuration.enableSnapUpdates
     property bool enableFlatpakUpdates: Plasmoid.configuration.enableFlatpakUpdates
+    property bool enableFwupdUpdates: Plasmoid.configuration.enableFwupdUpdates
     property bool silentUpdate: Plasmoid.configuration.silentUpdate
     property bool notifyOnSilentUpdate: Plasmoid.configuration.notifyOnSilentUpdate
     property bool includePhasedUpdates: Plasmoid.configuration.includePhasedUpdates
@@ -24,6 +25,7 @@ Item {
     property string lastListArchCmd: ""
     property string lastListSnapCmd: ""
     property string lastListFlatpakCmd: ""
+    property string lastListFwupdCmd: ""
     property string lastUpdateCmd: ""
     property int jobSeq: 0
 
@@ -32,12 +34,14 @@ Item {
         var rawDir = (typeof main !== "undefined" && main.logDir) ? main.logDir : ""
         var dir = CmdBuilder.resolveSafeLogDir(rawDir)
         var useScope = (typeof main !== "undefined" && Boolean(main.hasSystemdScope))
+        var instId = (typeof plasmoid !== "undefined" && plasmoid.id !== undefined) ? String(plasmoid.id).replace(/[^a-zA-Z0-9_-]/g, "") : "p"
+        var nonce = instId + "_" + String(Date.now()) + "_" + jobSeq
         return {
             seq: jobSeq,
-            unitName: useScope ? ("aptupdate-job-" + jobSeq + "-" + Math.floor(Date.now() / 1000)) : "",
-            pgidFile: (!useScope && dir) ? (dir + "/aptupdate_pgid_" + jobSeq) : "",
-            logFileName: "aptupdate_" + (prefix || "job") + "_" + jobSeq + ".log",
-            rcFile: (dir ? (dir + "/aptupdate_rc_" + jobSeq) : "")
+            unitName: useScope ? ("aptupdate-job-" + nonce) : "",
+            pgidFile: (!useScope && dir) ? (dir + "/aptupdate_pgid_" + nonce) : "",
+            logFileName: "aptupdate_" + (prefix || "job") + "_" + nonce + ".log",
+            rcFile: (dir ? (dir + "/aptupdate_rc_" + nonce) : "")
         }
     }
 
@@ -45,10 +49,10 @@ Item {
         return CmdBuilder.bashEscape(s)
     }
 
-    function runCmd(c, role, repo) {
+    function runCmd(c, role, repo, extra) {
         if (!c) return
         if (typeof main !== "undefined" && typeof main.execTaggedJob === "function") {
-            main.execTaggedJob(c, role || "check", repo || "")
+            main.execTaggedJob(c, role || "check", repo || "", extra)
         } else if (typeof cmd !== "undefined" && typeof cmd.exec === "function") {
             cmd.exec(c)
         }
@@ -70,6 +74,11 @@ Item {
     function getListFlatpakCmd() {
         if (!enableFlatpakUpdates || !plasmoid.configuration.hasFlatpak) return ""
         return CmdBuilder.buildListFlatpakCmd()
+    }
+
+    function getListFwupdCmd() {
+        if (!plasmoid.configuration.enableFwupdUpdates || !plasmoid.configuration.hasFwupd) return ""
+        return CmdBuilder.buildListFwupdCmd()
     }
 
     function buildSilentWrapper(logFileName, innerScript, inhibitReason, unitName, pgidFile) {
@@ -167,6 +176,16 @@ Item {
         listFlatpak()
     }
 
+    function countFwupd() {
+        if (!plasmoid.configuration.enableFwupdUpdates || !plasmoid.configuration.hasFwupd) {
+            if (main.tFwupd !== undefined) main.tFwupd = "0"
+            if (typeof cmd !== "undefined" && typeof cmd.totalFwupd === "function") cmd.totalFwupd("0")
+            if (main.listFwupd !== undefined) main.listFwupd = ""
+            return
+        }
+        listFwupd()
+    }
+
     function listArch() {
         var c = getListArchCmd()
         lastListArchCmd = c
@@ -191,6 +210,27 @@ Item {
         var c = getListFlatpakCmd()
         lastListFlatpakCmd = c
         if (c !== "") runCmd(c, "check", "flatpak")
+    }
+
+    function listFwupd() {
+        if (!plasmoid.configuration.enableFwupdUpdates || !plasmoid.configuration.hasFwupd) {
+            if (main.listFwupd !== undefined) main.listFwupd = ""
+            return
+        }
+        var c = getListFwupdCmd()
+        lastListFwupdCmd = c
+        if (c !== "") runCmd(c, "check", "fwupd")
+    }
+
+    function launchFwupdGuidance(preferTerminal) {
+        var useTerm = Boolean(preferTerminal)
+        var c = CmdBuilder.buildFwupdGuidanceCmd({
+            preferTerminal: useTerm,
+            termCmd: termCmd,
+            guidancePrompt: i18n("Review available firmware updates above. To install interactively, run: sudo fwupdmgr update"),
+            closePrompt: i18n("Press Enter to close...")
+        })
+        runCmd(c, "helper", "fwupd-guidance", { targetRepo: useTerm ? "terminal" : "discover" })
     }
 
     function checkReboot() {
@@ -271,7 +311,8 @@ Item {
             main.startupDelayTimer.stop()
         }
         if (!main.canUpdateAll()) {
-            if (main.hasUpdate()) {
+            var hasInst = (typeof main.hasInstallableUpdate === "function") ? main.hasInstallableUpdate() : main.hasUpdate()
+            if (hasInst) {
                 notifyUpdateBlocked((parseInt(main.tApt, 10) || 0) > 0)
             }
             return
@@ -360,6 +401,7 @@ Item {
             main.startupDelayTimer.stop()
         }
         if (!packageName && !appId) return
+        if (repo === "fwupd") return
         if (!main.canUpdatePackage(repo, packageName, appId)) {
             notifyUpdateBlocked(repo === "apt")
             return

@@ -44,6 +44,8 @@ Kirigami.ScrollablePage {
     property var cfg_enableSnapUpdatesDefault
     property var cfg_enableFlatpakUpdates
     property var cfg_enableFlatpakUpdatesDefault
+    property var cfg_enableFwupdUpdates
+    property var cfg_enableFwupdUpdatesDefault
     property var cfg_silentUpdate
     property var cfg_silentUpdateDefault
     property var cfg_includePhasedUpdates
@@ -52,6 +54,8 @@ Kirigami.ScrollablePage {
     property var cfg_hasSnapDefault
     property var cfg_hasFlatpak
     property var cfg_hasFlatpakDefault
+    property var cfg_hasFwupd
+    property var cfg_hasFwupdDefault
     property var cfg_hasNala
     property var cfg_hasNalaDefault
     property var cfg_useNala
@@ -127,6 +131,7 @@ Kirigami.ScrollablePage {
         target: plasmoid.configuration
         function onHasSnapChanged() { notificationConfigPage.cfg_hasSnap = plasmoid.configuration.hasSnap }
         function onHasFlatpakChanged() { notificationConfigPage.cfg_hasFlatpak = plasmoid.configuration.hasFlatpak }
+        function onHasFwupdChanged() { notificationConfigPage.cfg_hasFwupd = plasmoid.configuration.hasFwupd }
         function onHasNalaChanged() { notificationConfigPage.cfg_hasNala = plasmoid.configuration.hasNala }
         function onUseNalaChanged() { notificationConfigPage.cfg_useNala = plasmoid.configuration.useNala }
     }
@@ -149,7 +154,7 @@ Kirigami.ScrollablePage {
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             Kirigami.FormData.isSection: true
-            text: i18n("Critical update failures are always notified regardless of these settings to ensure system stability.\nEven if desktop notifications are turned off, system restart requirements will still be shown as a status banner in the popup.")
+            text: i18n("Critical update failures are always notified regardless of these settings to ensure system stability.\nWhen update notifications are enabled, APT security updates bypass the minimum update threshold and session-login setting and are sent immediately with critical urgency.\nEven if desktop notifications are turned off, system restart requirements will still be shown as a status banner in the popup.")
             type: Kirigami.MessageType.Information
             visible: true
         }

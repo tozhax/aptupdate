@@ -52,6 +52,10 @@
     <default>true</default>
   </entry>
 
+  <entry name="enableFwupdUpdates" type="Bool">
+    <default>true</default>
+  </entry>
+
   <entry name="silentUpdate" type="Bool">
     <default>false</default>
   </entry>
@@ -74,6 +78,10 @@
 
   <entry name="hasFlatpak" type="Bool">
     <default>true</default>
+  </entry>
+
+  <entry name="hasFwupd" type="Bool">
+    <default>false</default>
   </entry>
 
   <entry name="hasNala" type="Bool">

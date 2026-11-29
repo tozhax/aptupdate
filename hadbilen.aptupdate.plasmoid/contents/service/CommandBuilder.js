@@ -7,8 +7,13 @@ function bashEscape(value) {
     return ("" + (value === undefined || value === null ? "" : value)).replace(/'/g, "'\\''")
 }
 
+function parseNonNegativeInt(val) {
+    var n = parseInt(val, 10)
+    return (isNaN(n) || n < 0) ? 0 : n
+}
+
 function sanitizePackageToken(name) {
-    return String(name || "").replace(/[^a-zA-Z0-9.+:_-]/g, "").replace(/^-+/, "")
+    return String(name || "").replace(/[^a-zA-Z0-9.+:_-]/g, "").replace(/^-+/, "").replace(/[-+]+$/, "")
 }
 
 function sanitizeBranchToken(branch) {
@@ -37,8 +42,27 @@ function isDebianFamilyNonUbuntu(osId, osIdLike) {
     return id === "debian" || like.indexOf("debian") !== -1
 }
 
+function sanitizeHttpUrl(rawUrl) {
+    var raw = String(rawUrl === undefined || rawUrl === null ? "" : rawUrl).trim()
+    if (!raw || /[\x00-\x1f\x7f\\]/.test(raw)) return ""
+    var m = raw.match(/^https:\/\/([^\/\s"'<>?#]+)(?:[\/?#][^\s"'<>]*)?$/i)
+    if (!m) return ""
+    var authority = m[1]
+    if (!authority || authority.indexOf("@") !== -1) return ""
+    var host = authority.replace(/:\d+$/, "").toLowerCase()
+    if (!host || host === "localhost" || /\.localhost$/.test(host) ||
+        host === "[::1]" || host === "::1" ||
+        /^127\./.test(host) || /^0\./.test(host) || /^169\.254\./.test(host)) {
+        return ""
+    }
+    return raw
+}
+
 function getPackageInfoUrl(repoType, pkgName, appId, osId, osIdLike) {
     var cleanName = String(pkgName || "").trim()
+    if (repoType === "fwupd") {
+        return ""
+    }
     if (repoType === "snap") {
         return "https://snapcraft.io/" + encodeURIComponent(cleanName)
     }
@@ -83,14 +107,14 @@ function buildTerminalAptUpgradeCmd(opts) {
     return "sudo apt -o DPkg::Lock::Timeout=10 update && sudo apt -o DPkg::Lock::Timeout=10" + phased + " upgrade"
 }
 
-function injectAptOptions(rawCmd, includePhasedUpdates, forceNoAutoremoveNala) {
+function injectAptOptions(rawCmd, includePhasedUpdates, forceNoAutoremoveNala, forceNoRemoveApt) {
     var out = String(rawCmd || "").trim()
     if (!out) return ""
     var hasLockOpt = /\bDPkg::Lock::Timeout\b/.test(out)
     var hasPhasedOpt = /\bAPT::Get::Always-Include-Phased-Updates\b/.test(out)
     var phasedFlag = (includePhasedUpdates && !hasPhasedOpt) ? " -o APT::Get::Always-Include-Phased-Updates=true" : ""
 
-    if (/(^|\s)(?:sudo\s+)?nala\s+(?:install|upgrade)(?=\s|$)/.test(out)) {
+    if (/(^|\s)(?:sudo\s+)?nala(?:\s+-[a-zA-Z0-9-]+)*\s+(?:install|upgrade)(?=\s|$)/.test(out)) {
         var nalaAdditions = ""
         if (forceNoAutoremoveNala && !/(^|\s)--no-autoremove(?=\s|$)/.test(out)) {
             nalaAdditions += " --no-autoremove"
@@ -100,16 +124,24 @@ function injectAptOptions(rawCmd, includePhasedUpdates, forceNoAutoremoveNala) {
         }
         nalaAdditions += phasedFlag
         if (nalaAdditions) {
-            out = out.replace(/(\bnala\s+(?:install|upgrade))(?=\s|$)/, "$1" + nalaAdditions)
+            out = out.replace(/(\bnala(?:\s+-[a-zA-Z0-9-]+)*\s+(?:install|upgrade))(?=\s|$)/, "$1" + nalaAdditions)
         }
         return out
     }
 
-    var aptAdditions = ""
-    if (!hasLockOpt) {
-        aptAdditions += " -o DPkg::Lock::Timeout=10"
+    var baseAptAdditions = (!hasLockOpt ? " -o DPkg::Lock::Timeout=10" : "") + phasedFlag
+    var wantsNoRemove = Boolean(forceNoRemoveApt && !/(^|\s)--no-remove(?=\s|$)/.test(out))
+
+    if (wantsNoRemove && /(^|\s)(?:sudo\s+)?apt(?:-get)?(?:\s+(?:-o\s+\S+|-[a-zA-Z0-9-]+))*\s+(?:install|upgrade)(?=\s|$)/.test(out)) {
+        out = out.replace(/((?:^|\s)(?:sudo\s+)?apt(?:-get)?(?:\s+(?:-o\s+\S+|-[a-zA-Z0-9-]+))*\s+(?:install|upgrade))(?=\s|$)/g, "$1" + baseAptAdditions + " --no-remove")
+        return out
     }
-    aptAdditions += phasedFlag
+
+    var isDirectApt = /(^|\s)(?:sudo\s+)?apt(?:-get)?(?=\s|$)/.test(out)
+    var aptAdditions = baseAptAdditions
+    if (wantsNoRemove && isDirectApt && !/(^|\s)(?:sudo\s+)?apt(?:-get)?\s+update(?=\s|$)/.test(out)) {
+        aptAdditions += " --no-remove"
+    }
     if (aptAdditions) {
         out = out.replace(/(^|\s)((?:sudo\s+)?apt(?:-get|-fast)?)(?=\s|$)/, "$1$2" + aptAdditions)
     }
@@ -135,6 +167,8 @@ function ensureStandaloneYesFlag(rawCmd) {
 }
 
 function buildTerminalSingleAptCmd(opts, safePkgToken) {
+    var cleanPkg = sanitizePackageToken(safePkgToken)
+    if (!cleanPkg) return ""
     var raw = String((opts && opts.updateCommandOne) || "sudo apt install --only-upgrade").trim()
     var useNala = Boolean(opts && opts.useNala)
     var hasNala = Boolean(opts && opts.hasNala)
@@ -144,18 +178,18 @@ function buildTerminalSingleAptCmd(opts, safePkgToken) {
     if (useNala && hasNala && raw === "sudo apt install --only-upgrade") {
         baseCmd = buildNalaTerminalCmd("install", includePhased)
     } else {
-        baseCmd = injectAptOptions(raw, includePhased, true)
+        baseCmd = injectAptOptions(raw, includePhased, true, true)
     }
     baseCmd = ensureStandaloneYesFlag(baseCmd)
-    return baseCmd + " -- " + safePkgToken
+    return baseCmd + " -- " + cleanPkg
 }
 
 function buildEffectiveUpdateCmd(opts) {
-    var aptCount = parseInt((opts && opts.aptCount) || 0, 10) || 0
+    var aptCount = parseNonNegativeInt(opts && opts.aptCount)
     var enableSnap = Boolean(opts && opts.enableSnapUpdates && opts.hasSnap)
     var enableFlatpak = Boolean(opts && opts.enableFlatpakUpdates && opts.hasFlatpak)
-    var snapCount = enableSnap ? (parseInt((opts && opts.snapCount) || 0, 10) || 0) : 0
-    var flatpakCount = enableFlatpak ? (parseInt((opts && opts.flatpakCount) || 0, 10) || 0) : 0
+    var snapCount = enableSnap ? parseNonNegativeInt(opts && opts.snapCount) : 0
+    var flatpakCount = enableFlatpak ? parseNonNegativeInt(opts && opts.flatpakCount) : 0
 
     var parts = []
     if (aptCount > 0 || (snapCount === 0 && flatpakCount === 0)) {
@@ -179,7 +213,9 @@ function buildEffectiveUpdateCmd(opts) {
 function buildSilentAptUpgradeCmd(includePhasedUpdates, singlePkgToken) {
     var phased = includePhasedUpdates ? " -o APT::Get::Always-Include-Phased-Updates=true" : ""
     if (singlePkgToken) {
-        return "apt-get " + SILENT_APT_OPTS + phased + " install --only-upgrade -yq -- " + singlePkgToken
+        var cleanPkg = sanitizePackageToken(singlePkgToken)
+        if (!cleanPkg) return ""
+        return "apt-get " + SILENT_APT_OPTS + phased + " install --only-upgrade --no-remove -yq -- " + cleanPkg
     }
     return "apt-get -o DPkg::Lock::Timeout=10 update && apt-get " + SILENT_APT_OPTS + phased + " upgrade -yq --with-new-pkgs"
 }
@@ -208,10 +244,23 @@ function buildPkexecStep(innerCmd, failKind, maxNormalRc) {
 
 function resolveSafeLogDir(preferredLogDir) {
     var dir = String(preferredLogDir || "").trim()
-    if (!dir || dir === "." || dir === ".." || dir.indexOf("./") === 0 || dir === "/tmp" || dir.indexOf("/tmp/") === 0) {
+    if (!dir || dir.charAt(0) !== "/") {
         return ""
     }
-    return dir
+    var normalized = dir.replace(/\/+/g, "/")
+    if (normalized.length > 1 && normalized.charAt(normalized.length - 1) === "/") {
+        normalized = normalized.slice(0, -1)
+    }
+    var segs = normalized.split("/")
+    for (var i = 0; i < segs.length; i++) {
+        if (segs[i] === ".." || segs[i] === ".") return ""
+    }
+    if (normalized === "/tmp" || normalized.indexOf("/tmp/") === 0 ||
+        normalized === "/var/tmp" || normalized.indexOf("/var/tmp/") === 0 ||
+        normalized === "/dev/shm" || normalized.indexOf("/dev/shm/") === 0) {
+        return ""
+    }
+    return normalized
 }
 
 function buildSafeDirInit(dirExpr, dirVar) {
@@ -270,13 +319,21 @@ function buildSilentWrapper(logDir, logFileName, innerScript, inhibitReason, uni
         "tmpfile=\"$(mktemp \"$logdir/tmp_" + safeName + ".XXXXXX\")\" || exit 1; " +
         "mv -f \"$tmpfile\" \"$logfile\" || { rm -f \"$tmpfile\"; exit 1; }; " +
         "if test -L \"$logfile\" || ! test -O \"$logfile\" || ! test -f \"$logfile\"; then exit 1; fi; " +
-        "( " + innerScript + " ) < /dev/null; " +
+        "errtmp=\"$(mktemp \"$logdir/err_" + safeName + ".XXXXXX\")\" || exit 1; " +
+        "trap 'rm -f \"$errtmp\"' EXIT; trap 'rm -f \"$errtmp\"; exit 130' INT; trap 'rm -f \"$errtmp\"; exit 143' TERM; trap 'rm -f \"$errtmp\"; exit 129' HUP; " +
+        "( " + innerScript + " ) < /dev/null 2>\"$errtmp\"; " +
         "inner_rc=$?; " +
+        "if [ -s \"$errtmp\" ]; then cat \"$errtmp\" >&2; fi; " +
+        "final_rc=$inner_rc; " +
         "if [ -s \"$logfile\" ]; then " +
-            "if grep -q '\\[PKEXEC_FAILED\\]' \"$logfile\" || grep -q '\\[FAILED\\]' \"$logfile\"; then exit 1; " +
-            "elif grep -q '\\[CANCELLED\\]' \"$logfile\"; then exit 126; fi; " +
+            "if grep -q '\\[PKEXEC_FAILED\\]' \"$logfile\" || grep -q '\\[FAILED\\]' \"$logfile\"; then final_rc=1; " +
+            "elif grep -q '\\[CANCELLED\\]' \"$logfile\"; then final_rc=126; fi; " +
         "fi; " +
-        "exit $inner_rc"
+        "if [ $final_rc -ne 0 ] && [ $final_rc -ne 126 ] && [ -s \"$errtmp\" ]; then " +
+            "printf '[STDERR]\\n' >> \"$logfile\"; " +
+            "tail -n 8 \"$errtmp\" >> \"$logfile\"; " +
+        "fi; " +
+        "exit $final_rc"
 
     var runInhibit = "systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='" + bashEscape(inhibitReason) + "' bash -c '" + bashEscape(wrappedPipeline) + "'"
     var checkInhibit = "command -v systemd-inhibit >/dev/null 2>&1 && systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='check' true >/dev/null 2>&1"
@@ -291,11 +348,11 @@ function buildSilentWrapper(logDir, logFileName, innerScript, inhibitReason, uni
 }
 
 function buildEffectiveSilentUpdateCmd(opts) {
-    var aptCount = parseInt((opts && opts.aptCount) || 0, 10) || 0
+    var aptCount = parseNonNegativeInt(opts && opts.aptCount)
     var enableSnap = Boolean(opts && opts.enableSnapUpdates && opts.hasSnap)
     var enableFlatpak = Boolean(opts && opts.enableFlatpakUpdates && opts.hasFlatpak)
-    var snapCount = enableSnap ? (parseInt((opts && opts.snapCount) || 0, 10) || 0) : 0
-    var flatpakCount = enableFlatpak ? (parseInt((opts && opts.flatpakCount) || 0, 10) || 0) : 0
+    var snapCount = enableSnap ? parseNonNegativeInt(opts && opts.snapCount) : 0
+    var flatpakCount = enableFlatpak ? parseNonNegativeInt(opts && opts.flatpakCount) : 0
 
     var hasExplicitRunFlags = (opts && (typeof opts.runApt === "boolean" || typeof opts.runSnap === "boolean" || typeof opts.runFlatpak === "boolean"))
     var runApt = hasExplicitRunFlags ? Boolean(opts.runApt) : ((aptCount > 0) || (snapCount === 0 && flatpakCount === 0))
@@ -319,9 +376,49 @@ function buildEffectiveSilentUpdateCmd(opts) {
         steps.push("if [ ${pkstatus:-0} -ne 126 ]; then flatpak update -y || { fp_rc=$?; echo '[FAILED] flatpak' >> \"$logfile\"; exit $fp_rc; }; fi")
     }
 
+    if (steps.length === 0) return ""
     var subshellCmd = steps.join("; ")
     var logName = (opts && opts.logFileName) ? opts.logFileName : "aptupdate_last_error_all.log"
     return buildSilentWrapper(opts ? opts.logDir : "", logName, subshellCmd, "Installing system updates", opts ? opts.unitName : "", Boolean(opts && opts.useScope), opts ? opts.pgidFile : "")
+}
+
+function hasLeadingEnvAssignment(cmdStr) {
+    return /^[A-Za-z_][A-Za-z0-9_]*=/.test(String(cmdStr || "").trim())
+}
+
+function extractExecutableToken(cmdStr) {
+    var s = String(cmdStr || "").trim()
+    while (s) {
+        var envMatch = s.match(/^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'|"[^"]*"|\S+)(?:\s+|$)/)
+        if (!envMatch) break
+        s = s.slice(envMatch[0].length).trim()
+    }
+    if (!s) return ""
+    var token = ""
+    var first = s.charAt(0)
+    if (first === "'" || first === '"') {
+        var endIdx = s.indexOf(first, 1)
+        token = endIdx > 1 ? s.slice(1, endIdx) : ""
+    } else {
+        var m = s.match(/^([^\s]+)/)
+        token = m ? m[1] : ""
+    }
+    if (!token || token.charAt(0) === "-") return ""
+    return token
+}
+
+function isMissingTerminalExit(exitCode, stderrStr, usedScope) {
+    if (exitCode === 127) return true
+    if (exitCode === 1 && usedScope) {
+        var filtered = sanitizeStderrSummary(stderrStr, 8, 512)
+        if (!filtered) return false
+        return /failed to (?:execute|start transient scope|spawn)|executable .* not found|systemd-run.*no such file or directory/i.test(filtered)
+    }
+    return false
+}
+
+function canPrecheckCommandToken(token) {
+    return Boolean(token && token.charAt(0) !== "~" && token.charAt(0) !== "$" && token.charAt(0) !== "-")
 }
 
 function buildTerminalCommand(opts) {
@@ -336,25 +433,29 @@ function buildTerminalCommand(opts) {
         var suffix = String((opts && opts.termNoCloseSuffix) || "").trim()
         var rcFile = String((opts && opts.rcFile) || "").trim()
         var setupRc = ""
+        var saveRc = "; __rc=$?"
         if (rcFile) {
             var dirInit = buildSafeDirInit(opts ? opts.logDir : "", "__rcdir")
             var rcIdx = rcFile.lastIndexOf("/")
             var rcBaseName = (rcIdx !== -1 ? rcFile.slice(rcIdx + 1) : rcFile).replace(/[^a-zA-Z0-9._-]/g, "_")
-            setupRc =
-                dirInit.assign + "; " +
-                "__rcfile=''; " +
+            setupRc = dirInit.assign + "; "
+            saveRc =
+                "; __rc=$?; " +
                 "if " + dirInit.verify + "; then " +
                   "__rc_target=\"$__rcdir/" + rcBaseName + "\"; " +
-                  "__rctmp=\"$(mktemp \"$__rcdir/aptupdate_rc_tmp.XXXXXX\" 2>/dev/null)\" && { chmod 0600 \"$__rctmp\" && mv -f \"$__rctmp\" \"$__rc_target\" && ! test -L \"$__rc_target\" && test -O \"$__rc_target\" && test -f \"$__rc_target\" && __rcfile=\"$__rc_target\"; } || rm -f \"$__rctmp\" 2>/dev/null; " +
-                "fi; "
+                  "if ! test -L \"$__rc_target\" && ! test -d \"$__rc_target\"; then " +
+                    "__rctmp=\"$(mktemp \"$__rcdir/aptupdate_rc_tmp.XXXXXX\" 2>/dev/null)\" && { printf '%s\\n' \"$__rc\" > \"$__rctmp\" && chmod 0600 \"$__rctmp\" && mv -f \"$__rctmp\" \"$__rc_target\"; } || rm -f \"$__rctmp\" 2>/dev/null; " +
+                  "fi; " +
+                "fi"
         }
         var normSuffix = ""
         if (suffix) {
-            normSuffix = /^[;|&]/.test(suffix) ? (" " + suffix) : ("; " + suffix)
+            if (/^(?:&&|\|\|)/.test(suffix)) {
+                normSuffix = "; (exit $__rc) " + suffix
+            } else {
+                normSuffix = /^[;|&]/.test(suffix) ? (" " + suffix) : ("; " + suffix)
+            }
         }
-        var saveRc = rcFile
-            ? "; __rc=$?; if [ -n \"$__rcfile\" ]; then printf '%s\\n' \"$__rc\" > \"$__rcfile\" 2>/dev/null || true; fi"
-            : "; __rc=$?"
         script = setupRc + "( " + innerCmd + " )" + saveRc + normSuffix + "; exit $__rc"
     } else {
         var errPrompt = String((opts && opts.errPrompt) || "An error occurred during update. Press Enter to close...")
@@ -362,8 +463,14 @@ function buildTerminalCommand(opts) {
     }
 
     var fullCmd = baseTerm + " '" + bashEscape(script) + "'"
+    var termBin = extractExecutableToken(baseTerm)
     if (opts && opts.useScope && opts.unitName) {
-        return wrapWithSystemdScope(fullCmd, opts.unitName, true)
+        var scopedTarget = hasLeadingEnvAssignment(baseTerm) ? ("env -- " + fullCmd) : fullCmd
+        var scopedCmd = wrapWithSystemdScope(scopedTarget, opts.unitName, true)
+        if (canPrecheckCommandToken(termBin)) {
+            return "if ! command -v -- '" + bashEscape(termBin) + "' >/dev/null 2>&1; then exit 127; fi; " + scopedCmd
+        }
+        return scopedCmd
     }
     if (opts && opts.pgidFile) {
         return wrapWithProcessGroup(fullCmd, opts.pgidFile)
@@ -410,9 +517,18 @@ function buildRebootPromptCmd() {
         "(command -v dbus-send >/dev/null 2>&1 && dbus-send --session --type=method_call --print-reply --dest=org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptReboot >/dev/null 2>&1)"
 }
 
+function escapeNotifyHtml(text) {
+    return String(text === undefined || text === null ? "" : text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+}
+
 function buildNotifyCmd(title, message, icon, urgency) {
-    var safeTitle = bashEscape(title)
-    var safeMsg = bashEscape(message)
+    var safeTitle = bashEscape(escapeNotifyHtml(title))
+    var safeMsg = bashEscape(escapeNotifyHtml(message))
     var safeIcon = bashEscape(icon || "dialog-information")
     var safeUrgency = (urgency === "low" || urgency === "critical") ? urgency : "normal"
     var uByte = (safeUrgency === "critical") ? "2" : (safeUrgency === "low" ? "0" : "1")
@@ -422,13 +538,13 @@ function buildNotifyCmd(title, message, icon, urgency) {
         "elif command -v gdbus >/dev/null 2>&1; then " +
         "gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify -- 'APT Update Counter' 0 '" + safeIcon + "' '" + safeTitle + "' '" + safeMsg + "' '[]' \"{'urgency': <byte " + uByte + ">}\" 5000 >/dev/null; " +
         "elif command -v kdialog >/dev/null 2>&1; then " +
-        "kdialog --passivepopup '" + safeTitle + ": " + safeMsg + "' 5 >/dev/null; " +
+        "kdialog --passivepopup -- '" + safeTitle + ": " + safeMsg + "' 5 >/dev/null; " +
         "else exit 1; fi"
 }
 
 function buildCountArchCmd(includePhasedUpdates) {
     var phased = includePhasedUpdates ? " -o APT::Get::Always-Include-Phased-Updates=true" : ""
-    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; " +
+    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; trap 'rm -f \"$errf\"; exit 130' INT; trap 'rm -f \"$errf\"; exit 143' TERM; trap 'rm -f \"$errf\"; exit 129' HUP; " +
         "LC_ALL=C apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade" + phased + " 2>\"$errf\" | " +
         "awk '/^Inst [^ ]+ \\[/ {c++} END {print c+0}'; " +
         "rc=$?; if [ $rc -ne 0 ]; then tail -n 8 \"$errf\" >&2; fi; exit $rc"
@@ -437,7 +553,7 @@ function buildCountArchCmd(includePhasedUpdates) {
 
 function buildListArchCmd(includePhasedUpdates) {
     var phased = includePhasedUpdates ? " -o APT::Get::Always-Include-Phased-Updates=true" : ""
-    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; " +
+    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; trap 'rm -f \"$errf\"; exit 130' INT; trap 'rm -f \"$errf\"; exit 143' TERM; trap 'rm -f \"$errf\"; exit 129' HUP; " +
         "LC_ALL=C apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade" + phased + " 2>\"$errf\" | " +
         "awk '/^Inst [^ ]+ \\[/ {gsub(/[][()]/, \"\"); $1=$1; origins=\"\"; for(i=5;i<=NF;i++) origins=(origins==\"\" ? $i : origins \" \" $i); print $2, $3, \"->\", $4, origins}'; " +
         "rc=$?; if [ $rc -ne 0 ]; then tail -n 8 \"$errf\" >&2; fi; exit $rc"
@@ -445,7 +561,7 @@ function buildListArchCmd(includePhasedUpdates) {
 }
 
 function buildListSnapCmd() {
-    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; " +
+    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; trap 'rm -f \"$errf\"; exit 130' INT; trap 'rm -f \"$errf\"; exit 143' TERM; trap 'rm -f \"$errf\"; exit 129' HUP; " +
         "(LC_ALL=C snap list 2>/dev/null || true; echo '---SEP---'; LC_ALL=C timeout --kill-after=5s 20s snap refresh --list 2>\"$errf\") | " +
         "awk 'BEGIN { in_up=0 } $0 == \"---SEP---\" { in_up=1; next } !in_up { if ($1 != \"Name\" && NF>=2) { inst[$1]=$2 } next } in_up { if ($1 != \"Name\" && $1 != \"All\" && NF>=2 && $1 != \"\") { name=$1; tv=$2; fv=(name in inst ? inst[name] : \"-\"); print name \"\\t\" name \"\\tsnap\\t\" fv \"\\t\" tv } }'; " +
         "rc=$?; if [ $rc -ne 0 ]; then tail -n 8 \"$errf\" >&2; fi; exit $rc"
@@ -453,11 +569,141 @@ function buildListSnapCmd() {
 }
 
 function buildListFlatpakCmd() {
-    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; " +
+    var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; trap 'rm -f \"$errf\"; exit 130' INT; trap 'rm -f \"$errf\"; exit 143' TERM; trap 'rm -f \"$errf\"; exit 129' HUP; " +
         "(LC_ALL=C flatpak list --columns=application,branch,version,active 2>/dev/null || true; echo '---SEP---'; LC_ALL=C timeout --kill-after=5s 20s flatpak remote-ls --updates --columns=application,name,branch,version,commit 2>\"$errf\") | " +
         "awk -F'\\t' 'BEGIN { in_up=0 } $0 == \"---SEP---\" { in_up=1; next } !in_up { if (NF>=2) { ver=($3 != \"\" ? $3 : $2); c=($4 != \"\" ? $4 : \"\"); inst[$1 \"/\" $2]=ver; inst_app[$1]=ver; inst_c[$1 \"/\" $2]=c; inst_app_c[$1]=c } next } in_up { if (NF>=1 && $1 != \"\") { app=$1; name=($2 != \"\" ? $2 : $1); branch=$3; tv=($4 != \"\" ? $4 : branch); key=app \"/\" branch; fv=(key in inst ? inst[key] : (app in inst_app ? inst_app[app] : \"-\")); fc=(key in inst ? inst_c[key] : (app in inst_app ? inst_app_c[app] : \"\")); tc=($5 != \"\" ? $5 : \"\"); base=app \"\\t\" name \"\\tflatpak\\t\" fv \"\\t\" tv \"\\t\" branch; if (fc != \"\" || tc != \"\") { print base \"\\t\" fc \"\\t\" tc } else { print base } } }'; " +
         "rc=$?; if [ $rc -ne 0 ]; then tail -n 8 \"$errf\" >&2; fi; exit $rc"
     return "bash -c '" + bashEscape(inner) + "'"
+}
+
+function buildListFwupdCmd() {
+    var inner =
+        "umask 077; errf=$(mktemp) || exit 1; outf=$(mktemp) || { rm -f \"$errf\"; exit 1; }; " +
+        "trap 'rm -f \"$errf\" \"$outf\"' EXIT; trap 'rm -f \"$errf\" \"$outf\"; exit 130' INT; trap 'rm -f \"$errf\" \"$outf\"; exit 143' TERM; trap 'rm -f \"$errf\" \"$outf\"; exit 129' HUP; " +
+        "LC_ALL=C timeout --kill-after=5s 20s fwupdmgr get-updates --json >\"$outf\" 2>\"$errf\"; " +
+        "rc=$?; " +
+        "if [ $rc -eq 0 ]; then cat \"$outf\"; exit 0; fi; " +
+        "if [ $rc -eq 2 ]; then printf '{\"Devices\":[]}\\n'; exit 0; fi; " +
+        "if [ -s \"$errf\" ]; then tail -n 8 \"$errf\" >&2; elif [ -s \"$outf\" ]; then tail -n 8 \"$outf\" >&2; fi; exit $rc"
+    return "bash -c '" + bashEscape(inner) + "'"
+}
+
+function sanitizeTsvField(val) {
+    return String(val === undefined || val === null ? "" : val).replace(/[\t\r\n]+/g, " ").trim()
+}
+
+function parseFwupdJson(rawStdout) {
+    var text = String(rawStdout === undefined || rawStdout === null ? "" : rawStdout).trim()
+    if (!text) {
+        return { ok: false, items: [], tsv: "", error: "Empty firmware JSON output" }
+    }
+    var data = null
+    try {
+        data = JSON.parse(text)
+    } catch (e) {
+        return { ok: false, items: [], tsv: "", error: "Malformed firmware JSON: " + String(e) }
+    }
+    if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.Devices)) {
+        return { ok: false, items: [], tsv: "", error: "Unexpected firmware JSON schema" }
+    }
+    var items = []
+    var lines = []
+    var seenIds = Object.create(null)
+    for (var i = 0; i < data.Devices.length; i++) {
+        var dev = data.Devices[i]
+        if (!dev || typeof dev !== "object") continue
+        if (!Array.isArray(dev.Releases) || dev.Releases.length === 0) continue
+
+        var chosenRel = null
+        for (var r = 0; r < dev.Releases.length; r++) {
+            var cand = dev.Releases[r]
+            if (!cand || typeof cand !== "object") continue
+            if (!chosenRel) chosenRel = cand
+            if (sanitizeTsvField(cand.Version) !== "") {
+                chosenRel = cand
+                break
+            }
+        }
+        if (!chosenRel) continue
+
+        var devName = sanitizeTsvField(dev.Name) || sanitizeTsvField(dev.Summary) || sanitizeTsvField(dev.DeviceId) || "Firmware"
+        var devId = sanitizeTsvField(dev.DeviceId) || sanitizeTsvField(chosenRel.AppstreamId) || devName
+        if (devId && seenIds[devId]) continue
+        if (devId) seenIds[devId] = true
+
+        var fv = sanitizeTsvField(dev.Version) || "-"
+        var tv = sanitizeTsvField(chosenRel.Version) || "-"
+        var infoUrl = sanitizeHttpUrl(chosenRel.Homepage) || sanitizeHttpUrl(chosenRel.DetailsUrl)
+
+        items.push({
+            id: devId,
+            name: devName,
+            fv: fv,
+            tv: tv,
+            url: infoUrl
+        })
+        lines.push(devId + "\t" + devName + "\tfwupd\t" + fv + "\t" + tv + "\t" + infoUrl)
+    }
+    return {
+        ok: true,
+        items: items,
+        tsv: lines.join("\n"),
+        error: ""
+    }
+}
+
+function buildFwupdGuidanceCmd(opts) {
+    var preferTerminal = Boolean(opts && opts.preferTerminal)
+    var baseTerm = ensureShellDashC((opts && opts.termCmd) || "")
+    var termBin = extractExecutableToken(baseTerm)
+    var guidancePrompt = String((opts && opts.guidancePrompt) || "Review available firmware updates above. To install interactively, run: sudo fwupdmgr update")
+    var closePrompt = String((opts && opts.closePrompt) || "Press Enter to close...")
+
+    var termInner =
+        "fwupdmgr refresh || true; " +
+        "fwupdmgr get-updates; rc=$?; " +
+        "if [ $rc -ne 0 ] && [ $rc -ne 2 ]; then echo ''; echo 'fwupdmgr get-updates exited with code '\"$rc\"; fi; " +
+        "echo ''; echo '" + bashEscape(guidancePrompt) + "'; " +
+        "echo '" + bashEscape(closePrompt) + "'; read -r"
+
+    var launchHelper =
+        "__launch() { " +
+          "_ef=$(mktemp 2>/dev/null) || _ef=/dev/null; " +
+          "nohup -- \"$@\" >/dev/null 2>\"$_ef\" </dev/null & " +
+          "_p=$!; " +
+          "if command -v sleep >/dev/null 2>&1; then sleep 0.15; fi; " +
+          "if kill -0 \"$_p\" 2>/dev/null; then [ \"$_ef\" != /dev/null ] && rm -f \"$_ef\" 2>/dev/null; return 0; fi; " +
+          "wait \"$_p\"; _rc=$?; " +
+          "if [ $_rc -ne 0 ] && [ \"$_ef\" != /dev/null ] && [ -s \"$_ef\" ]; then cat \"$_ef\" >&2 2>/dev/null || true; fi; " +
+          "[ \"$_ef\" != /dev/null ] && rm -f \"$_ef\" 2>/dev/null; return $_rc; " +
+        "}; "
+
+    var termLaunch = "exit 127"
+    if (baseTerm && termBin) {
+        var termExec = hasLeadingEnvAssignment(baseTerm)
+            ? ("__launch env -- " + baseTerm + " '" + bashEscape(termInner) + "'")
+            : ("__launch " + baseTerm + " '" + bashEscape(termInner) + "'")
+        if (canPrecheckCommandToken(termBin)) {
+            termLaunch =
+                "if command -v -- '" + bashEscape(termBin) + "' >/dev/null 2>&1; then " +
+                  termExec + "; exit $?; " +
+                "fi; exit 127"
+        } else {
+            termLaunch = termExec + "; exit $?"
+        }
+    }
+
+    if (preferTerminal) {
+        return "bash -c '" + bashEscape(launchHelper + termLaunch) + "'"
+    }
+
+    var fullInner =
+        launchHelper +
+        "if command -v plasma-discover >/dev/null 2>&1; then " +
+          "if __launch plasma-discover --mode update; then exit 0; fi; " +
+        "fi; " +
+        termLaunch
+    return "bash -c '" + bashEscape(fullInner) + "'"
 }
 
 function isSecurityUpdateList(listAptText) {
@@ -477,9 +723,10 @@ function isSecurityUpdateList(listAptText) {
 }
 
 function evaluateNotification(state) {
-    var currentTotal = (parseInt(state.numApt, 10) || 0) +
-        (state.enableSnap && state.hasSnap ? (parseInt(state.numSnap, 10) || 0) : 0) +
-        (state.enableFlatpak && state.hasFlatpak ? (parseInt(state.numFlatpak, 10) || 0) : 0)
+    var currentTotal = parseNonNegativeInt(state.numApt) +
+        (state.enableSnap && state.hasSnap ? parseNonNegativeInt(state.numSnap) : 0) +
+        (state.enableFlatpak && state.hasFlatpak ? parseNonNegativeInt(state.numFlatpak) : 0) +
+        (state.enableFwupd && state.hasFwupd ? parseNonNegativeInt(state.numFwupd) : 0)
 
     if (!state.notifyOnUpdates || state.busy) {
         return { action: "skip", previousTotal: state.previousTotal }
@@ -493,7 +740,8 @@ function evaluateNotification(state) {
         }
     }
 
-    var threshold = (state.threshold !== undefined) ? state.threshold : 1
+    var rawThresh = parseInt(state.threshold, 10)
+    var threshold = (!isNaN(rawThresh) && rawThresh >= 1) ? rawThresh : 1
     var isStartup = (state.previousTotal < 0)
     var hasSecurity = isSecurityUpdateList(state.listApt)
     var lastHasSec = hasSecurity ? Boolean(state.lastNotifiedHasSecurity) : false
@@ -544,8 +792,15 @@ function evaluateNotification(state) {
     }
 }
 
-function buildSafeReadAndRemoveCmd(filePath) {
-    var inner = "f='" + bashEscape(filePath) + "'; if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\" 2>/dev/null || true; rm -f \"$f\" 2>/dev/null || true; fi"
+function buildSafeReadCmd(filePath, tag) {
+    var tagSuffix = tag ? (" # " + String(tag).replace(/[^a-zA-Z0-9._:-]/g, "_")) : ""
+    var inner = "f='" + bashEscape(filePath) + "'; if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\" 2>/dev/null || true; fi" + tagSuffix
+    return "bash -c '" + bashEscape(inner) + "'"
+}
+
+function buildSafeReadAndRemoveCmd(filePath, tag) {
+    var tagSuffix = tag ? (" # " + String(tag).replace(/[^a-zA-Z0-9._:-]/g, "_")) : ""
+    var inner = "f='" + bashEscape(filePath) + "'; if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\" 2>/dev/null || true; rm -f \"$f\" 2>/dev/null || true; fi" + tagSuffix
     return "bash -c '" + bashEscape(inner) + "'"
 }
 
@@ -571,20 +826,171 @@ function buildSafeKillPgidAndRemoveCmd(pgidFiles) {
     return "bash -c '" + bashEscape(inner) + "'"
 }
 
+function sanitizeStderrSummary(rawErr, maxLines, maxChars) {
+    var limitLines = (maxLines && maxLines > 0) ? maxLines : 4
+    var limitChars = (maxChars && maxChars > 0) ? maxChars : 320
+    var cleaned = String(rawErr || "")
+        .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
+        .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
+    var lines = cleaned.split(/\r?\n/)
+    var kept = []
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim()
+        if (!line) continue
+        if (line.indexOf("qt.core.qobject") !== -1) continue
+        if (line.indexOf("kf.") !== -1) continue
+        if (line.indexOf("This plugin does not support") !== -1) continue
+        if (line.indexOf("Failed to create secure directory") !== -1) continue
+        kept.push(line)
+    }
+    if (kept.length === 0) return ""
+    var tail = kept.slice(Math.max(0, kept.length - limitLines))
+    var summary = tail.join("\n")
+    if (summary.length > limitChars) {
+        summary = summary.slice(0, limitChars - 1).replace(/\s+$/, "") + "…"
+    }
+    return summary
+}
+
 function classifySilentLog(output) {
-    var text = String(output || "").trim()
-    if (text.indexOf("[CANCELLED]") !== -1) {
-        return { status: "cancelled", failedRepos: [], pkexecFailed: false, raw: text }
+    var fullText = String(output || "")
+    var markerMatch = fullText.match(/(?:^|\r?\n)\[STDERR\](?:\r?\n|$)/)
+    var headerText = (markerMatch ? fullText.slice(0, markerMatch.index) : fullText).trim()
+    var stderrPart = (markerMatch ? fullText.slice(markerMatch.index + markerMatch[0].length) : "").trim()
+    var detail = sanitizeStderrSummary(stderrPart)
+    if (headerText.indexOf("[CANCELLED]") !== -1) {
+        return { status: "cancelled", failedRepos: [], pkexecFailed: false, raw: headerText, detail: "" }
     }
     var failed = []
-    if (text.indexOf("[FAILED] apt") !== -1) failed.push("APT")
-    if (text.indexOf("[FAILED] snap") !== -1) failed.push("Snap")
-    if (text.indexOf("[FAILED] flatpak") !== -1) failed.push("Flatpak")
-    if (text.indexOf("[PKEXEC_FAILED]") !== -1) {
-        var m = text.match(/\[PKEXEC_FAILED\]\s*code=(\d+)/)
-        return { status: "pkexec_failed", code: m ? parseInt(m[1], 10) : 127, failedRepos: failed, pkexecFailed: true, raw: text }
+    if (headerText.indexOf("[FAILED] apt") !== -1) failed.push("APT")
+    if (headerText.indexOf("[FAILED] snap") !== -1) failed.push("Snap")
+    if (headerText.indexOf("[FAILED] flatpak") !== -1) failed.push("Flatpak")
+    if (headerText.indexOf("[PKEXEC_FAILED]") !== -1) {
+        var m = headerText.match(/\[PKEXEC_FAILED\]\s*code=(\d+)/)
+        return { status: "pkexec_failed", code: m ? parseInt(m[1], 10) : 127, failedRepos: failed, pkexecFailed: true, raw: headerText, detail: detail }
     }
-    return { status: "failed", failedRepos: failed, pkexecFailed: false, raw: text }
+    return { status: "failed", failedRepos: failed, pkexecFailed: false, raw: headerText, detail: detail }
+}
+
+function buildAptIndexProbeCmd(stampPath, listsDir) {
+    var stamp = stampPath || "/var/lib/apt/periodic/update-success-stamp"
+    var lists = listsDir || "/var/lib/apt/lists"
+    var inner =
+        "stamp='" + bashEscape(stamp) + "'; lists='" + bashEscape(lists) + "'; " +
+        "ts=$(stat -c %Y \"$stamp\" \"$lists\" \"$lists/partial\" \"$lists\"/*_InRelease \"$lists\"/*_Packages 2>/dev/null | sort -nr | head -n1); " +
+        "echo ${ts:-0}"
+    return "bash -c '" + bashEscape(inner) + "'"
+}
+
+var CACHE_CHUNK_MAX_BYTES = 49152
+
+function splitPayloadChunks(payload, maxEscapedBytes) {
+    var text = String(payload || "")
+    var limit = (maxEscapedBytes && maxEscapedBytes >= 1024) ? maxEscapedBytes : CACHE_CHUNK_MAX_BYTES
+    if (!text) return [""]
+    var chunks = []
+    var start = 0
+    var curBytes = 0
+    var i = 0
+    while (i < text.length) {
+        var code = text.charCodeAt(i)
+        var step = 1
+        var addBytes = 1
+        if (code === 39) {
+            // Single quote expands across two nested bashEscape passes (' -> '\'' -> '\''\'\'''\'')
+            addBytes = 13
+        } else if (code < 0x80) {
+            addBytes = 1
+        } else if (code < 0x800) {
+            addBytes = 2
+        } else if (code >= 0xD800 && code <= 0xDBFF && (i + 1) < text.length) {
+            var next = text.charCodeAt(i + 1)
+            if (next >= 0xDC00 && next <= 0xDFFF) {
+                step = 2
+                addBytes = 4
+            } else {
+                addBytes = 3
+            }
+        } else {
+            addBytes = 3
+        }
+        if (curBytes > 0 && (curBytes + addBytes) > limit) {
+            chunks.push(text.slice(start, i))
+            start = i
+            curBytes = 0
+        }
+        curBytes += addBytes
+        i += step
+    }
+    if (start < text.length || chunks.length === 0) {
+        chunks.push(text.slice(start))
+    }
+    return chunks
+}
+
+function buildCacheWriteCommands(cacheDir, cacheFilePath, payloadJson, stageId, maxChunkBytes) {
+    var dir = String(cacheDir || "")
+    var file = String(cacheFilePath || "")
+    if (!dir || !file) return { stageFile: "", commands: [] }
+    var chunks = splitPayloadChunks(payloadJson, maxChunkBytes)
+    var safeDir = bashEscape(dir)
+    var safeFile = bashEscape(file)
+
+    var dirVerify = "if ! test -d \"$cachedir\" || ! test -O \"$cachedir\" || test -L \"$cachedir\"; then exit 1; fi; "
+    var stageVerify = "if test -L \"$stagefile\" || test -d \"$stagefile\" || ! test -O \"$stagefile\" || ! test -f \"$stagefile\"; then exit 1; fi; "
+
+    if (chunks.length <= 1) {
+        var safePayload = bashEscape(chunks[0])
+        var singleScript =
+            "umask 077; cachedir='" + safeDir + "'; cachefile='" + safeFile + "'; " +
+            "mkdir -p -m 0700 \"$cachedir\" 2>/dev/null || exit 1; " +
+            dirVerify +
+            "chmod 0700 \"$cachedir\" 2>/dev/null || exit 1; " +
+            "if test -L \"$cachefile\" || test -d \"$cachefile\"; then exit 1; fi; " +
+            "tmpfile=\"$(mktemp \"$cachedir/cache.XXXXXX\")\" || exit 1; " +
+            "printf '%s' '" + safePayload + "' > \"$tmpfile\" && chmod 0600 \"$tmpfile\" && mv -f \"$tmpfile\" \"$cachefile\" || { rm -f \"$tmpfile\"; exit 1; }"
+        return {
+            stageFile: "",
+            commands: ["bash -c '" + bashEscape(singleScript) + "'"]
+        }
+    }
+
+    var safeStageName = "cache.stage." + String(stageId || "1").replace(/[^a-zA-Z0-9._-]/g, "_")
+    var stageFilePath = dir + "/" + safeStageName
+    var safeStage = bashEscape(stageFilePath)
+    var cmds = []
+    for (var idx = 0; idx < chunks.length; idx++) {
+        var safeChunk = bashEscape(chunks[idx])
+        var script = ""
+        if (idx === 0) {
+            script =
+                "umask 077; cachedir='" + safeDir + "'; stagefile='" + safeStage + "'; " +
+                "mkdir -p -m 0700 \"$cachedir\" 2>/dev/null || exit 1; " +
+                dirVerify +
+                "chmod 0700 \"$cachedir\" 2>/dev/null || exit 1; " +
+                "if test -L \"$stagefile\" || test -d \"$stagefile\"; then exit 1; fi; " +
+                "tmpfile=\"$(mktemp \"$cachedir/cache.XXXXXX\")\" || exit 1; " +
+                "printf '%s' '" + safeChunk + "' > \"$tmpfile\" && chmod 0600 \"$tmpfile\" && mv -f \"$tmpfile\" \"$stagefile\" || { rm -f \"$tmpfile\"; exit 1; }"
+        } else if (idx < chunks.length - 1) {
+            script =
+                "umask 077; cachedir='" + safeDir + "'; stagefile='" + safeStage + "'; " +
+                dirVerify +
+                stageVerify +
+                "printf '%s' '" + safeChunk + "' >> \"$stagefile\" || { rm -f \"$stagefile\"; exit 1; }"
+        } else {
+            script =
+                "umask 077; cachedir='" + safeDir + "'; stagefile='" + safeStage + "'; cachefile='" + safeFile + "'; " +
+                dirVerify +
+                stageVerify +
+                "if test -L \"$cachefile\" || test -d \"$cachefile\"; then rm -f \"$stagefile\"; exit 1; fi; " +
+                "printf '%s' '" + safeChunk + "' >> \"$stagefile\" && chmod 0600 \"$stagefile\" && mv -f \"$stagefile\" \"$cachefile\" || { rm -f \"$stagefile\"; exit 1; }"
+        }
+        cmds.push("bash -c '" + bashEscape(script + " # chunk " + idx) + "'")
+    }
+    return {
+        stageFile: stageFilePath,
+        commands: cmds
+    }
 }
 
 function parseIsoDate(isoStr) {

@@ -35,8 +35,9 @@ PlasmaComponents.ItemDelegate {
     }
 
     function openRepoPage() {
-        if (websiteUrl) {
-            Qt.openUrlExternally(websiteUrl)
+        var safeUrl = CmdBuilder.sanitizeHttpUrl(websiteUrl)
+        if (safeUrl) {
+            Qt.openUrlExternally(safeUrl)
         }
     }
 
@@ -79,6 +80,7 @@ PlasmaComponents.ItemDelegate {
                 level: 3
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+                textFormat: Text.StyledText
                 text: generateName()
             }
 
@@ -87,6 +89,7 @@ PlasmaComponents.ItemDelegate {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap
+                textFormat: Text.StyledText
                 text: generateVersion()
 
                 HoverHandler {
@@ -115,7 +118,7 @@ PlasmaComponents.ItemDelegate {
                 id: itemBusyIndicator
                 Layout.preferredHeight: Kirigami.Units.iconSizes.small
                 Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                visible: !main.isUpdatingAll && !Boolean(main.updatingRepos[repo]) && main.isPackageBusy(repo, name, appId)
+                visible: listItem.repo !== "fwupd" && !main.isUpdatingAll && !Boolean(main.updatingRepos[repo]) && main.isPackageBusy(repo, name, appId)
                 running: visible
             }
 
@@ -132,18 +135,20 @@ PlasmaComponents.ItemDelegate {
             }
             PlasmaComponents.ToolButton {
                 id: actionToolButton
-                icon.name: "system-run-symbolic"
+                icon.name: listItem.repo === "fwupd" ? "system-software-update" : "system-run-symbolic"
                 display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Update %1", listItem.name)
-                enabled: main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
-                onClicked: listItem.updateOne()
+                text: listItem.repo === "fwupd" ? i18n("Open in Discover") : i18n("Update %1", listItem.name)
+                enabled: listItem.repo === "fwupd" ? true : main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
+                onClicked: listItem.repo === "fwupd" ? updater.launchFwupdGuidance(false) : listItem.updateOne()
                 PlasmaComponents.ToolTip {
                     textFormat: Text.PlainText
-                    text: (listItem.repo === "apt" && main.isPkgManagerBusy)
-                        ? i18n("Package manager is currently in use by another process.")
-                        : (!main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
-                            ? i18n("An update is already in progress.")
-                            : actionToolButton.text)
+                    text: listItem.repo === "fwupd"
+                        ? i18n("Open KDE Discover (or terminal) to review and install firmware updates")
+                        : ((listItem.repo === "apt" && main.isPkgManagerBusy)
+                            ? i18n("Package manager is currently in use by another process.")
+                            : (!main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
+                                ? i18n("An update is already in progress.")
+                                : actionToolButton.text))
                 }
             }
         }

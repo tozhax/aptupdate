@@ -16,16 +16,32 @@ PlasmaExtras.Representation {
   property string totalApt: main.tApt
   property string totalSnap: main.tSnap
   property string totalFlatpak: main.tFlatpak
+  property string totalFwupd: (main.tFwupd !== undefined) ? main.tFwupd : "0"
+  readonly property bool fwupdEnabled: Boolean(main.enableFwupdUpdates !== undefined ? (main.enableFwupdUpdates && main.hasFwupd) : (plasmoid.configuration.enableFwupdUpdates && plasmoid.configuration.hasFwupd))
+  readonly property string rawListFwupd: (typeof main.listFwupd === "string") ? main.listFwupd : ""
+  readonly property bool hasInstallablePackages: (aptListModel.count + snapListModel.count + flatpakListModel.count) > 0
+  property bool _ready: false
+  onRawListFwupdChanged: if (_ready) reloadPackages()
+  onFwupdEnabledChanged: if (_ready) reloadPackages()
   property string packageList: ""
   readonly property string lastCheckFullText: {
     const iso = (typeof main.lastCheckIso === "string") ? main.lastCheckIso : ""
     if (iso) {
       const parsed = CmdBuilder.parseIsoDate(iso)
-      if (parsed) return Qt.formatDateTime(parsed, Qt.DefaultLocaleShortDate)
+      if (parsed) return parsed.toLocaleString(Qt.locale(), Locale.ShortFormat)
     }
     return main.lastCheckTime
   }
   property bool onRefresh: Boolean(main.isChecking || main.isInstalling || main.isOnUpdate)
+  property bool pendingTerminalCancelConfirm: false
+  readonly property bool hasActiveTerminalUpdate: (main.hasActiveTerminalUpdate !== undefined)
+    ? Boolean(main.hasActiveTerminalUpdate)
+    : Boolean((main.isInstalling || main.isOnUpdate) && !Boolean(main.hasActiveSilentUpdate))
+  onHasActiveTerminalUpdateChanged: {
+    if (!hasActiveTerminalUpdate) {
+      pendingTerminalCancelConfirm = false
+    }
+  }
   readonly property bool onError: main.hasError
   readonly property string localErrorMessage: ""
   readonly property string errorMessage: main.lastErrorMessage
@@ -63,10 +79,12 @@ PlasmaExtras.Representation {
       aptGroupCard.isExpanded = (aptListModel.count > 0 && aptListModel.count <= threshold)
       snapGroupCard.isExpanded = (snapListModel.count > 0 && snapListModel.count <= threshold)
       flatpakGroupCard.isExpanded = (flatpakListModel.count > 0 && flatpakListModel.count <= threshold)
+      fwupdGroupCard.isExpanded = (fwupdListModel.count > 0 && fwupdListModel.count <= threshold)
     } else {
       aptGroupCard.isExpanded = false
       snapGroupCard.isExpanded = false
       flatpakGroupCard.isExpanded = false
+      fwupdGroupCard.isExpanded = false
     }
   }
 
@@ -75,6 +93,7 @@ PlasmaExtras.Representation {
     aptListModel.clear()
     snapListModel.clear()
     flatpakListModel.clear()
+    fwupdListModel.clear()
     let combined = ""
     if (main.listApt) {
       combined = main.listApt
@@ -88,11 +107,16 @@ PlasmaExtras.Representation {
       combined += (combined ? "\n" : "") + main.listFlatpak
       injectList(main.listFlatpak)
     }
+    if (full.fwupdEnabled && full.rawListFwupd) {
+      combined += (combined ? "\n" : "") + full.rawListFwupd
+      injectList(full.rawListFwupd)
+    }
     full.packageList = combined
     applyAdaptiveGrouping()
   }
 
   Component.onCompleted: {
+    full._ready = true
     reloadPackages()
   }
 
@@ -134,13 +158,18 @@ PlasmaExtras.Representation {
           fv = (parts[3] !== undefined && parts[3].trim() !== "") ? parts[3].trim() : "-"
           tv = (parts[4] !== undefined && parts[4].trim() !== "") ? parts[4].trim() : "-"
         }
-        branch = (parts[5] !== undefined && parts[5].trim() !== "") ? parts[5].trim() : ""
-        if (repoType === "flatpak" && parts.length >= 7) {
-          const formattedFlatpak = CmdBuilder.formatFlatpakVersions(fv, tv, branch, parts[6], parts[7])
-          fv = formattedFlatpak.fv
-          tv = formattedFlatpak.tv
+        if (repoType === "fwupd") {
+          branch = ""
+          website = CmdBuilder.sanitizeHttpUrl(parts[5] || "")
+        } else {
+          branch = (parts[5] !== undefined && parts[5].trim() !== "") ? parts[5].trim() : ""
+          if (repoType === "flatpak" && parts.length >= 7) {
+            const formattedFlatpak = CmdBuilder.formatFlatpakVersions(fv, tv, branch, parts[6], parts[7])
+            fv = formattedFlatpak.fv
+            tv = formattedFlatpak.tv
+          }
+          website = CmdBuilder.getPackageInfoUrl(repoType, name, appId, main.osId, main.osIdLike)
         }
-        website = CmdBuilder.getPackageInfoUrl(repoType, name, appId, main.osId, main.osIdLike)
       } else {
         const packageDetails = line.trim().split(/\s+/)
         name = packageDetails[0]
@@ -176,6 +205,8 @@ PlasmaExtras.Representation {
           snapListModel.append(itemObj)
         } else if (repoType === "flatpak") {
           flatpakListModel.append(itemObj)
+        } else if (repoType === "fwupd") {
+          fwupdListModel.append(itemObj)
         }
       }
     })
@@ -185,6 +216,7 @@ PlasmaExtras.Representation {
   ListModel { id: aptListModel }
   ListModel { id: snapListModel }
   ListModel { id: flatpakListModel }
+  ListModel { id: fwupdListModel }
 
   readonly property bool shouldGroup: plasmoid.configuration.groupUpdates !== undefined ? plasmoid.configuration.groupUpdates : true
   readonly property bool adaptiveGrouping: plasmoid.configuration.adaptiveGrouping !== undefined ? plasmoid.configuration.adaptiveGrouping : true
@@ -224,22 +256,29 @@ PlasmaExtras.Representation {
 
     ColumnLayout {
       Layout.alignment: Qt.AlignLeft
+      Layout.fillWidth: true
       spacing: 0
 
       Controls.Label {
+        Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
         verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
         text: {
           const apt = parseInt(full.totalApt, 10) || 0
           const snap = parseInt(full.totalSnap, 10) || 0
           const flatpak = parseInt(full.totalFlatpak, 10) || 0
+          const fwupd = parseInt(full.totalFwupd, 10) || 0
           var parts = []
           parts.push("APT: " + apt)
-          if (plasmoid.configuration.enableSnapUpdates && plasmoid.configuration.hasSnap) {
+          if (main.enableSnapUpdates && main.hasSnap) {
             parts.push("Snap: " + snap)
           }
-          if (plasmoid.configuration.enableFlatpakUpdates && plasmoid.configuration.hasFlatpak) {
+          if (main.enableFlatpakUpdates && main.hasFlatpak) {
             parts.push("Flatpak: " + flatpak)
+          }
+          if (full.fwupdEnabled) {
+            parts.push(i18n("Firmware: %1", fwupd))
           }
           return parts.join(" - ")
         }
@@ -249,6 +288,7 @@ PlasmaExtras.Representation {
         id: lastCheckLabel
         visible: main.lastCheckTime !== ""
         text: main.lastCheckOffline ? i18n("Last online check: %1", main.lastCheckTime) : i18n("Last check: %1", main.lastCheckTime)
+        textFormat: Text.PlainText
         color: Kirigami.Theme.disabledTextColor
         font.pointSize: Kirigami.Theme.smallFont.pointSize
 
@@ -293,9 +333,15 @@ PlasmaExtras.Representation {
         display: PlasmaComponents.AbstractButton.IconOnly
         text: i18n("Cancel update")
         visible: main.isInstalling || main.isOnUpdate
-        onClicked: main.abortUpdate()
+        onClicked: {
+          if (full.hasActiveTerminalUpdate) {
+            full.pendingTerminalCancelConfirm = true
+          } else {
+            main.abortUpdate()
+          }
+        }
         PlasmaComponents.ToolTip {
-          text: i18n("Abort running update process")
+          text: full.hasActiveTerminalUpdate ? i18n("Cancel terminal update (confirmation required)") : i18n("Abort running update process")
         }
       }
 
@@ -307,7 +353,7 @@ PlasmaExtras.Representation {
         text: i18n("Install all updates")
         enabled: main.canUpdateAll()
         onClicked: updateAll()
-        visible: !main.isInstalling && !main.isUpdatingAll && packageList !== "" && !full.isBlockingUpdateError
+        visible: !main.isInstalling && !main.isUpdatingAll && full.hasInstallablePackages && !full.isBlockingUpdateError
         PlasmaComponents.ToolTip {
           text: (main.isPkgManagerBusy && (parseInt(main.tApt, 10) || 0) > 0) ? i18n("Package manager is currently in use by another process.") : (main.isInstalling ? i18n("An update is already in progress.") : parent.text)
         }
@@ -351,12 +397,45 @@ PlasmaExtras.Representation {
     anchors.right: parent.right
     spacing: 0
 
-    Kirigami.InlineMessage {
+    Components.DismissibleMessage {
+      id: confirmTerminalCancelMsg
+      width: parent.width
+      visible: full.pendingTerminalCancelConfirm && full.hasActiveTerminalUpdate
+      type: Kirigami.MessageType.Warning
+      onDismissRequested: full.pendingTerminalCancelConfirm = false
+      text: i18n("Close the active update terminal and abort tracking? Interrupting an ongoing package transaction can leave packages half-configured.")
+      actions: [
+        Kirigami.Action {
+          text: i18n("Terminate Terminal")
+          icon.name: "dialog-cancel"
+          onTriggered: {
+            full.pendingTerminalCancelConfirm = false
+            main.abortUpdate()
+          }
+        },
+        Kirigami.Action {
+          text: i18n("Keep Running")
+          icon.name: "dialog-ok"
+          onTriggered: full.pendingTerminalCancelConfirm = false
+        }
+      ]
+    }
+
+    Components.DismissibleMessage {
+      id: longRunningUpdateMsg
+      width: parent.width
+      visible: Boolean(main.silentUpdateLongRunning) && Boolean(main.hasActiveSilentUpdate) && !Boolean(main.dismissedLongRunningMsg)
+      type: Kirigami.MessageType.Warning
+      onDismissRequested: main.dismissedLongRunningMsg = true
+      text: i18n("Background update is still running (over 10 minutes). Wait for it to finish before restarting or closing.")
+    }
+
+    Components.DismissibleMessage {
       id: releaseUpgradeMsg
       width: parent.width
       visible: !CmdBuilder.isDebianFamilyNonUbuntu(main.osId, main.osIdLike) && main.releaseUpgradeAvailable && !main.dismissedReleaseUpgradeMsg
       type: Kirigami.MessageType.Information
-      showCloseButton: false
+      onDismissRequested: main.dismissedReleaseUpgradeMsg = true
       text: main.releaseUpgradeVersion !== "" ? i18n("Upgrade Available: Ubuntu %1", main.releaseUpgradeVersion) : i18n("Distribution upgrade available")
       actions: [
         Kirigami.Action {
@@ -377,75 +456,57 @@ PlasmaExtras.Representation {
               cmd.exec(fullTermCmd)
             }
           }
-        },
-        Kirigami.Action {
-          icon.name: "dialog-close"
-          text: i18n("Dismiss")
-          displayHint: Kirigami.DisplayHint.IconOnly
-          onTriggered: main.dismissedReleaseUpgradeMsg = true
         }
       ]
     }
 
-    Kirigami.InlineMessage {
+    Components.DismissibleMessage {
       id: rebootMsg
       width: parent.width
       visible: full.rebootRequired && !main.dismissedRebootMsg
       type: Kirigami.MessageType.Warning
-      showCloseButton: false
+      onDismissRequested: main.dismissedRebootMsg = true
       text: i18n("A system restart is required to complete updates.")
       actions: [
         Kirigami.Action {
           text: i18n("Restart...")
           icon.name: "system-reboot"
           onTriggered: updater.promptReboot()
-        },
-        Kirigami.Action {
-          icon.name: "dialog-close"
-          text: i18n("Dismiss")
-          displayHint: Kirigami.DisplayHint.IconOnly
-          onTriggered: main.dismissedRebootMsg = true
         }
       ]
     }
 
-    Kirigami.InlineMessage {
+    Components.DismissibleMessage {
       id: busyLockMsg
       width: parent.width
       visible: main.isPkgManagerBusy && ((parseInt(main.tApt, 10) || 0) > 0 || main.lockBlockedUpdate) && !main.dismissedBusyLockMsg
       type: Kirigami.MessageType.Information
-      showCloseButton: false
+      onDismissRequested: main.dismissedBusyLockMsg = true
       text: i18n("Package manager is currently in use by another process.")
-      actions: [
-        Kirigami.Action {
-          icon.name: "dialog-close"
-          text: i18n("Dismiss")
-          displayHint: Kirigami.DisplayHint.IconOnly
-          onTriggered: main.dismissedBusyLockMsg = true
-        }
-      ]
     }
 
-    Kirigami.InlineMessage {
+    Components.DismissibleMessage {
       id: offlineMsg
       width: parent.width
-      visible: main.lastCheckOffline && packageListModel.count > 0
+      visible: main.lastCheckOffline && packageListModel.count > 0 && !main.dismissedOfflineMsg
       type: Kirigami.MessageType.Warning
+      onDismissRequested: main.dismissedOfflineMsg = true
       text: i18n("Offline: displaying cached updates without verifying remote repositories.")
     }
 
-    Kirigami.InlineMessage {
+    Components.DismissibleMessage {
       id: staleIndexMsg
       width: parent.width
-      visible: !main.lastCheckOffline && main.aptIndexStale
+      visible: !main.lastCheckOffline && main.aptIndexStale && !main.dismissedStaleIndexMsg
       type: Kirigami.MessageType.Information
+      onDismissRequested: main.dismissedStaleIndexMsg = true
       text: i18n("Local APT package index is %1 days old. Run a refresh when online.", main.aptIndexAgeDays)
     }
 
     Rectangle {
       id: partialErrorBox
       width: parent.width
-      visible: full.hasAnyError && packageListModel.count > 0
+      visible: full.hasAnyError && packageListModel.count > 0 && !main.dismissedErrorMsg
       implicitHeight: partialErrorRow.implicitHeight + Kirigami.Units.smallSpacing * 2
       color: Qt.alpha(Kirigami.Theme.negativeBackgroundColor, 0.35)
       border.width: 1
@@ -469,6 +530,10 @@ PlasmaExtras.Representation {
           text: full.errorMessage || i18n("One or more package sources failed to update.")
           textFormat: Text.PlainText
           wrapMode: Text.Wrap
+        }
+
+        Components.DismissButton {
+          onClicked: main.dismissedErrorMsg = true
         }
       }
     }
@@ -795,6 +860,116 @@ PlasmaExtras.Representation {
             spacing: 0
             Repeater {
               model: (flatpakGroupCard.isExpanded && full.isPrewarmed) ? flatpakListModel : null
+              delegate: Components.ListItem {
+                Layout.fillWidth: true
+              }
+            }
+          }
+        }
+
+        ColumnLayout {
+          id: fwupdGroupCard
+          visible: full.fwupdEnabled && fwupdListModel.count > 0
+          Layout.fillWidth: true
+          spacing: Kirigami.Units.smallSpacing
+
+          property bool isExpanded: false
+
+          Item {
+            Layout.fillWidth: true
+            implicitHeight: fwupdHeaderRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+
+            Rectangle {
+              anchors.fill: parent
+              radius: Kirigami.Units.smallSpacing
+              color: Kirigami.Theme.neutralTextColor
+              opacity: 0.15
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: fwupdGroupCard.isExpanded = !fwupdGroupCard.isExpanded
+            }
+
+            RowLayout {
+              id: fwupdHeaderRow
+              anchors.fill: parent
+              anchors.leftMargin: Kirigami.Units.smallSpacing
+              anchors.rightMargin: Kirigami.Units.smallSpacing
+              spacing: 8
+
+              Kirigami.Icon {
+                source: fwupdGroupCard.isExpanded ? "arrow-down" : "arrow-right"
+                implicitWidth: Kirigami.Units.iconSizes.small
+                implicitHeight: implicitWidth
+              }
+
+              Kirigami.Icon {
+                source: "cpu"
+                implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                implicitHeight: implicitWidth
+              }
+
+              Controls.Label {
+                text: i18n("Firmware (%1)", fwupdListModel.count)
+                font.bold: true
+              }
+
+              Item { Layout.fillWidth: true }
+
+              PlasmaComponents.ToolButton {
+                icon.name: "internet-services-symbolic"
+                display: PlasmaComponents.AbstractButton.IconOnly
+                text: i18n("Repository Home")
+                onClicked: Qt.openUrlExternally("https://fwupd.org")
+                PlasmaComponents.ToolTip {
+                  text: i18n("Open LVFS firmware website")
+                }
+              }
+
+              PlasmaComponents.ToolButton {
+                id: fwupdDiscoverButton
+                icon.name: "system-software-update"
+                display: PlasmaComponents.AbstractButton.IconOnly
+                text: i18n("Open in Discover")
+                onClicked: updater.launchFwupdGuidance(false)
+                PlasmaComponents.ToolTip {
+                  text: i18n("Open KDE Discover to install firmware updates (falls back to terminal)")
+                }
+              }
+
+              PlasmaComponents.ToolButton {
+                id: fwupdTerminalButton
+                icon.name: "utilities-terminal"
+                display: PlasmaComponents.AbstractButton.IconOnly
+                text: i18n("Open in Terminal")
+                onClicked: updater.launchFwupdGuidance(true)
+                PlasmaComponents.ToolTip {
+                  text: i18n("Show firmware update details in terminal")
+                }
+              }
+            }
+          }
+
+          ColumnLayout {
+            Layout.fillWidth: true
+            visible: fwupdGroupCard.isExpanded
+            spacing: 0
+
+            Controls.Label {
+              Layout.fillWidth: true
+              Layout.leftMargin: Kirigami.Units.smallSpacing
+              Layout.rightMargin: Kirigami.Units.smallSpacing
+              Layout.bottomMargin: Kirigami.Units.smallSpacing
+              text: i18n("Read-only: install firmware via KDE Discover or terminal (fwupdmgr).")
+              color: Kirigami.Theme.disabledTextColor
+              font.pointSize: Kirigami.Theme.smallFont.pointSize
+              wrapMode: Text.Wrap
+            }
+
+            Repeater {
+              model: (fwupdGroupCard.isExpanded && full.isPrewarmed) ? fwupdListModel : null
               delegate: Components.ListItem {
                 Layout.fillWidth: true
               }

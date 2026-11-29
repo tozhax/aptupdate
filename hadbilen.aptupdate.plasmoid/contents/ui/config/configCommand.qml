@@ -44,6 +44,7 @@ Kirigami.ScrollablePage {
   property alias cfg_notCloseCommand: notCloseBox.checked
   property alias cfg_enableSnapUpdates: enableSnapUpdatesBox.checked
   property alias cfg_enableFlatpakUpdates: enableFlatpakUpdatesBox.checked
+  property alias cfg_enableFwupdUpdates: enableFwupdUpdatesBox.checked
   property alias cfg_silentUpdate: silentUpdateBox.checked
   property alias cfg_includePhasedUpdates: includePhasedUpdatesBox.checked
   property alias cfg_useNala: useNalaBox.checked
@@ -63,6 +64,7 @@ Kirigami.ScrollablePage {
   property var cfg_notCloseCommandDefault
   property var cfg_enableSnapUpdatesDefault
   property var cfg_enableFlatpakUpdatesDefault
+  property var cfg_enableFwupdUpdatesDefault
   property var cfg_silentUpdateDefault
   property var cfg_includePhasedUpdatesDefault
   property var cfg_updateCommandOneDefault
@@ -81,6 +83,8 @@ Kirigami.ScrollablePage {
   property var cfg_hasSnapDefault
   property var cfg_hasFlatpak
   property var cfg_hasFlatpakDefault
+  property var cfg_hasFwupd
+  property var cfg_hasFwupdDefault
   property var cfg_hasNala
   property var cfg_hasNalaDefault
   property var cfg_useNalaDefault
@@ -155,6 +159,7 @@ Kirigami.ScrollablePage {
     target: plasmoid.configuration
     function onHasSnapChanged() { commandConfigPage.cfg_hasSnap = plasmoid.configuration.hasSnap }
     function onHasFlatpakChanged() { commandConfigPage.cfg_hasFlatpak = plasmoid.configuration.hasFlatpak }
+    function onHasFwupdChanged() { commandConfigPage.cfg_hasFwupd = plasmoid.configuration.hasFwupd }
     function onHasNalaChanged() { commandConfigPage.cfg_hasNala = plasmoid.configuration.hasNala }
   }
 
@@ -324,7 +329,7 @@ Kirigami.ScrollablePage {
       Kirigami.InlineMessage {
         Layout.fillWidth: true
         Kirigami.FormData.isSection: true
-        text: i18n("Pre-configured for Kubuntu / Ubuntu / Debian with APT, Snap, and Flatpak support.")
+        text: i18n("Pre-configured for Kubuntu / Ubuntu / Debian with APT, Snap, Flatpak, and read-only Firmware (fwupd) support.")
         visible: true
       }
 
@@ -343,6 +348,15 @@ Kirigami.ScrollablePage {
       text: plasmoid.configuration.hasFlatpak
         ? i18n("Enable Flatpak updates")
         : i18n("Enable Flatpak updates (not installed)")
+      Kirigami.FormData.isSection: true
+    }
+
+    Controls.CheckBox {
+      id: enableFwupdUpdatesBox
+      enabled: plasmoid.configuration.hasFwupd
+      text: plasmoid.configuration.hasFwupd
+        ? i18n("Enable Firmware (fwupd) updates (read-only)")
+        : i18n("Enable Firmware (fwupd) updates (not installed)")
       Kirigami.FormData.isSection: true
     }
 
@@ -378,6 +392,17 @@ Kirigami.ScrollablePage {
       Layout.preferredWidth: Math.max(750, contentWidth + Kirigami.Units.gridUnit * 2)
       Kirigami.FormData.label: i18n("List APT command (preview): ")
       text: getEffectiveListCommand()
+    }
+
+    Controls.TextField {
+      id: listFwupdCommandInput
+      visible: enableFwupdUpdatesBox.checked && plasmoid.configuration.hasFwupd
+      readOnly: true
+      selectByMouse: true
+      Layout.fillWidth: true
+      Layout.preferredWidth: Math.max(750, contentWidth + Kirigami.Units.gridUnit * 2)
+      Kirigami.FormData.label: i18n("Check Firmware command (preview): ")
+      text: CmdBuilder.buildListFwupdCmd()
     }
 
     Kirigami.Separator {

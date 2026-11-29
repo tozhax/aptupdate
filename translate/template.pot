@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-14 11:01+0300\n"
+"POT-Creation-Date: 2026-11-29 14:38+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,887 +18,1004 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:251
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:268
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:281
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:158
+#, qt-format
+msgid "Firmware: %1"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:290
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:308
 #, qt-format
 msgid "Last online check: %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:251
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:269
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:290
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:309
 #, qt-format
 msgid "Last check: %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:285
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:853
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:325
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1028
 msgid "Installing updates…"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:294
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:334
 msgid "Cancel update"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:298
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:344
+msgid "Cancel terminal update (confirmation required)"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:344
 msgid "Abort running update process"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:307
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:353
 msgid "Install all updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:312
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:418
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:596
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:143
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:358
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:485
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:661
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:148
 msgid "Package manager is currently in use by another process."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:312
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:596
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:691
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:786
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:145
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:358
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:661
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:756
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:851
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:150
 msgid "An update is already in progress."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:326
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:372
 msgid "Refresh list"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:360
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:406
+msgid ""
+"Close the active update terminal and abort tracking? Interrupting an ongoing "
+"package transaction can leave packages half-configured."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:409
+msgid "Terminate Terminal"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:417
+msgid "Keep Running"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:430
+msgid ""
+"Background update is still running (over 10 minutes). Wait for it to finish "
+"before restarting or closing."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:439
 #, qt-format
 msgid "Upgrade Available: Ubuntu %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:360
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:100
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:439
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:103
 msgid "Distribution upgrade available"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:363
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:442
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:946
 msgid "Open in Terminal"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:368
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:41
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:293
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:317
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:323
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:350
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:384
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:390
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:408
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:414
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:429
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:447
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:334
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:358
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:364
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:391
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:426
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:432
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:450
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:456
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:471
 msgid "Update Error"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:368
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:293
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:350
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:429
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:447
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:334
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:391
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:471
 msgid "No terminal command is configured."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:371
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:450
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:231
 msgid "Press Enter to close..."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:383
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:405
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:422
-msgid "Dismiss"
-msgstr ""
-
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:396
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1087
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:469
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1370
 msgid "A system restart is required to complete updates."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:399
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:472
 msgid "Restart..."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:434
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:494
 msgid ""
 "Offline: displaying cached updates without verifying remote repositories."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:442
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:503
 #, qt-format
 msgid "Local APT package index is %1 days old. Run a refresh when online."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:469
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:530
 msgid "One or more package sources failed to update."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:565
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:630
 #, qt-format
 msgid "APT (%1)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:582
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:677
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:772
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:647
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:742
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:837
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:924
 msgid "Repository Home"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:585
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:650
 msgid "Open APT repository website"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:592
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:657
 msgid "Install APT updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:596
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:661
 msgid "Install all APT updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:660
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:725
 #, qt-format
 msgid "Snap (%1)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:680
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:745
 msgid "Open Snapcraft store"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:687
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:752
 msgid "Install Snap updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:691
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:756
 msgid "Install all Snap updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:755
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:820
 #, qt-format
 msgid "Flatpak (%1)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:775
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:840
 msgid "Open Flathub website"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:782
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:847
 msgid "Install Flatpak updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:786
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:851
 msgid "Install all Flatpak updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:810
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:915
+#, qt-format
+msgid "Firmware (%1)"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:927
+msgid "Open LVFS firmware website"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:935
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:140
+msgid "Open in Discover"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:938
+msgid "Open KDE Discover to install firmware updates (falls back to terminal)"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:949
+msgid "Show firmware update details in terminal"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:965
+msgid "Read-only: install firmware via KDE Discover or terminal (fwupdmgr)."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:985
 msgid "Waiting for update check…"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:817
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:992
 msgid "Offline — unable to check for updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:824
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:999
 msgid "You're up-to-date !"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:832
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:54
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1007
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:57
 msgid "Check log for details."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:832
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1007
 #, qt-format
 msgid ""
 "Something went wrong:\n"
 "%1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:853
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1028
 msgid "Retrying failed check…"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:853
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1028
 msgid "Checking for updates…"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:121
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:159
 msgid "Connectivity check timed out or failed."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:293
-msgid "Background update timed out after 10 minutes."
-msgstr ""
-
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:296
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:347
 msgid "Update Aborted"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:296
-msgid "Update operation timed out or was cancelled."
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:347
+msgid "Update operation was cancelled."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:577
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:719
 #, qt-format
 msgid "Authorization or elevation helper failed (pkexec exit code %1)."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:580
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:593
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:722
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:738
 #, qt-format
 msgid "Update failed for: %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:584
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:600
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1135
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1142
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1278
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1285
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:729
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:748
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1461
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1475
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1482
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1641
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1648
 msgid "Update Failed"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:594
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1307
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:739
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1671
 msgid "An error occurred during the background update."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:615
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:767
 #, qt-format
 msgid "Today %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:618
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:770
 #, qt-format
 msgid "Yesterday %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:830
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1057
+#, qt-format
+msgid "%1 Firmware"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1062
 #, qt-format
 msgid "%1 update available: %2"
 msgid_plural "%1 updates available: %2"
 msgstr[0] ""
 msgstr[1] ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:832
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1064
 #, qt-format
 msgid "%1 update available"
 msgid_plural "%1 updates available"
 msgstr[0] ""
 msgstr[1] ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:836
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1068
 msgid "Critical System Updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:838
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1297
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1300
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1302
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1070
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1660
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1663
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1665
 msgid "System Updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:867
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1099
 msgid "Update check interrupted by installation."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:928
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1229
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1167
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1592
 msgid "Update check timed out."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1087
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1195
+msgid "Update Still Running"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1195
+msgid ""
+"Background update has been running for over 10 minutes and is still in "
+"progress."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1370
 msgid "System Restart Required"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1098
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1382
 msgid "Distribution Upgrade Available"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1098
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1382
 #, qt-format
 msgid "Ubuntu %1 is now available for upgrade."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1109
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1276
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1400
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1639
 #, qt-format
 msgid "Failed to launch terminal (command not found: %1)."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1110
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1401
 #, qt-format
 msgid "Distribution upgrade launcher failed with exit code %1."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1112
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1403
 msgid "Upgrade Error"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1118
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1409
 msgid "Could not open the KDE logout prompt via session D-Bus."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1120
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1411
 msgid "Restart Failed"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1133
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1283
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1418
+#, qt-format
+msgid "Could not launch terminal (%1) for firmware updates."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1419
+#, qt-format
+msgid "Could not launch KDE Discover or terminal (%1) for firmware updates."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1421
+msgid "Firmware Update"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1459
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1473
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1646
 #, qt-format
 msgid "Update failed with exit code %1."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1140
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1480
 msgid "Could not read terminal update exit status."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1229
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1585
+msgid "Invalid firmware metadata returned by fwupdmgr."
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1592
 #, qt-format
 msgid "Command failed with exit code %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1297
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1660
 msgid "All system updates were installed successfully."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1300
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1663
 #, qt-format
 msgid "%1 updates were installed successfully."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1302
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1665
 #, qt-format
 msgid "%1 was updated successfully."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1447
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1787
 msgid "Update"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1455
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:239
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1795
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:244
 msgid "Refresh"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1474
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1814
 msgctxt "@action:button set keyboard shortcut for"
 msgid "Activate widget as if clicked:"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:41
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:247
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:287
 msgid "Offline"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:41
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
 msgid "Upgrade Available"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:41
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
 msgid "No updates available"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:41
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
 msgid "Updates are available"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:72
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:75
 msgid "Offline — cached update information"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:86
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:89
 msgid "System restart required"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:100
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:103
 #, qt-format
 msgid "Distribution upgrade available: Ubuntu %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:115
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:118
 msgid "APT:"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:128
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:131
 msgid "Snap:"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:141
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:144
 msgid "Flatpak:"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:57
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:157
+msgid "Firmware:"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/DismissButton.qml:8
+msgid "Dismiss"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:58
 #, qt-format
 msgid "from %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:104
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:107
 #, qt-format
 msgid ""
 "OSTree commit %1 updates installed %2 (remote AppStream metadata still "
 "reports %3)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:126
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:129
 msgid "See repository"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:137
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:140
 #, qt-format
 msgid "Update %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:214
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:146
+msgid "Open KDE Discover (or terminal) to review and install firmware updates"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:219
 msgid "General"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:224
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:229
 msgid "Update every: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:236
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Minute(s)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:236
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Hour(s)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:236
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Day(s)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:245
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:250
 msgid "Startup check: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:251
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:256
 msgid "Do not check on startup"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:252
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:257
 msgid "Check immediately"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:253
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:258
 msgid "Check after delay"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:264
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:269
 msgid "Startup delay: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:276
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:281
 msgid "seconds"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:283
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:288
 msgid "Do not close the terminal at the end of the upgrade action"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:290
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:295
 msgid "Debug"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:297
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:302
 msgid "This option enables logs for each command executed by the plugin."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:304
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:309
 msgid "Retry \"Search & count\" cmd if they are in error"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:321
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:326
 msgid "Search & count"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:327
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:332
 msgid ""
-"Pre-configured for Kubuntu / Ubuntu / Debian with APT, Snap, and Flatpak "
-"support."
+"Pre-configured for Kubuntu / Ubuntu / Debian with APT, Snap, Flatpak, and "
+"read-only Firmware (fwupd) support."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:335
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:340
 msgid "Enable Snap updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:336
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:341
 msgid "Enable Snap updates (not installed)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:344
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:349
 msgid "Enable Flatpak updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:345
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:350
 msgid "Enable Flatpak updates (not installed)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:351
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:358
+msgid "Enable Firmware (fwupd) updates (read-only)"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:359
+msgid "Enable Firmware (fwupd) updates (not installed)"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:365
 msgid "Include phased (staged) updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:359
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:373
 msgid ""
 "Search and count commands are managed internally to match the backend "
 "parser's expected output format and are provided as read-only preview."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:369
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:383
 msgid "Count APT command (preview): "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:379
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:393
 msgid "List APT command (preview): "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:385
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:404
+msgid "Check Firmware command (preview): "
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:410
 msgid "Update package"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:390
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:415
 msgid "Run updates in background silently (pkexec)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:396
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:421
 msgid "Use Nala for APT upgrades (terminal mode only)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:404
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:429
 msgid "Nala was not found on this system (sudo apt install nala)."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:406
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:431
 msgid ""
 "Silent background updates (pkexec) always use apt-get; Nala is only used in "
 "terminal mode."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:407
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:432
 msgid ""
 "Uses 'nala upgrade --no-autoremove' in terminal mode. Checks and pending "
 "lists use 'apt-get --with-new-pkgs', so Nala may defer new-package "
 "transitions and report fewer installed packages than listed."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:417
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:442
 msgid "Final update command preview: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:427
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:452
 msgid "Update one package command: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:435
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:460
 msgid "Command for the update action: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:443
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:468
 msgid "Command for the update action with do not close: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:451
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:476
 msgid "Command that run after the \"do not close\" command: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:154
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:159
 msgid "Icon"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:162
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:167
 msgid ""
 "You may need to refresh the widget to see any change if you choose another "
 "icon.\n"
 "A quick way to do that is just to hit 'Refresh' in the widget menu."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:176
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:181
 msgid "Main icon: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:193
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:198
 msgid "Refresh icon: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:211
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:216
 msgid "Custom icon color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:230
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:235
 msgid "Display"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:238
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:243
 msgid ""
 "The dot is shown only if update is needed.\n"
 "This is the recommended option if you want to use the widget in your system "
 "tray or if you tend to have a lot of updates that the label can't handle."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:248
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:253
 msgid "Show a dot in place of the label"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:258
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:263
 msgid "Custom main dot color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:270
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:300
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Top Right"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:270
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:300
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Top Left"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:270
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:300
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Bottom Right"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:270
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:300
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Bottom Left"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:277
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:282
 msgid "Separate the dot between the two commands"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:288
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:293
 msgid "Custom second dot color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:315
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:320
 msgid "Count Display Format"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:323
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:328
 msgid "Choose how the pending update count is displayed on the panel icon."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:338
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:343
 msgid "Merged (single total count, e.g. 45)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:350
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:355
 msgid "Separated (split by package source, e.g. 41 ~ 0 ~ 4)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:365
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:264
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:370
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:269
 msgid "Separator: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:376
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:381
 msgid "Hide label when 0 updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:147
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:152
 msgid "Mouse action"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:156
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:161
 msgid "Left click to open popup, middle click to update"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:168
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:173
 msgid "Middle click to open popup, left click to update"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:181
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:186
 msgid "Main action behavior"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:187
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:192
 msgid "Doing both at the same time is prone to bug so it's not possible"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:193
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:198
 msgid "Do a refresh in place of opening the popup"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:146
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:151
 msgid "Desktop Notifications"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:152
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:157
 msgid ""
 "Critical update failures are always notified regardless of these settings to "
 "ensure system stability.\n"
+"When update notifications are enabled, APT security updates bypass the "
+"minimum update threshold and session-login setting and are sent immediately "
+"with critical urgency.\n"
 "Even if desktop notifications are turned off, system restart requirements "
 "will still be shown as a status banner in the popup."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:159
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:164
 msgid "Notify when new updates are found"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:169
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:174
 msgid "Minimum pending updates required to notify: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:181
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:186
 msgid "updates"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:187
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:192
 msgid "Notify if updates exceed threshold on session login"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:194
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:199
 msgid "Send desktop notification when system restart is required"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:200
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:205
 msgid "Notify when a new distribution release is available"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:206
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:211
 msgid "Notify on silent update completion"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:154
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
 msgid "PackageName"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:154
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
 msgid "from source"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:177
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:182
 msgid "Popup color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:203
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:208
 msgid "Custom name color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:219
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:224
 msgid "Custom source color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:235
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:240
 msgid "Custom 'from version' color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:251
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:256
 msgid "Custom separator color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:273
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:278
 msgid "Custom 'to version' color"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:285
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:290
 msgid "Grouping"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:290
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:295
 msgid "Group updates by repository"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:297
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:302
 msgid "Adaptive accordion (auto-expand groups with few updates)"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:309
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:314
 msgid "Auto-expand threshold: "
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:321
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:326
 msgid "packages"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:223
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:228
 msgid "Debug log"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:230
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:235
 #, qt-format
 msgid "Stored in cache file: %1"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:246
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:251
 msgid "Copy"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:257
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:262
 msgid "Clear log data"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:271
+#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:276
 msgid "No debug log entries recorded yet."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:90
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:99
 msgid "An error occurred during update. Press Enter to close..."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:245
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:230
+msgid ""
+"Review available firmware updates above. To install interactively, run: sudo "
+"fwupdmgr update"
+msgstr ""
+
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:285
 msgid "Package Manager Busy"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:245
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:285
 msgid ""
 "Another package management process is currently running. Please wait for it "
 "to complete."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:247
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:287
 msgid "An active internet connection is required to install updates."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:249
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:289
 msgid "Update Unavailable"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:249
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:289
 msgid "Please wait for the current check or update to finish."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:317
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:390
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:408
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:358
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:432
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:450
 msgid "Snap is not installed on this system."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:323
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:384
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:414
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:364
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:426
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:456
 msgid "Flatpak is not installed on this system."
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/config/config.qml:6
+#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:6
 msgctxt "@title"
 msgid "Command & debug"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/config/config.qml:11
+#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:11
 msgctxt "@title"
 msgid "Display"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/config/config.qml:16
+#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:16
 msgctxt "@title"
 msgid "Notifications"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/config/config.qml:21
+#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:21
 msgctxt "@title"
 msgid "Popup"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/config/config.qml:26
+#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:26
 msgctxt "@title"
 msgid "Mouse action"
 msgstr ""
 
-#: /home/tugay/Projeler/aptupdate/hadbilen.aptupdate.plasmoid/contents/config/config.qml:31
+#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:31
 msgctxt "@title"
 msgid "Debug log"
 msgstr ""
