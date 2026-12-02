@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:54+0300\n"
+"POT-Creation-Date: 2026-12-02 11:48+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,859 +18,859 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:40
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:905
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:40
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:905
 msgid "Firmware"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:80
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:33
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:80
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:33
 msgid "Update check failed for this source. Refresh to retry."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:88
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:514
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:156
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:88
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:514
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:156
 #, qt-format
 msgid "Firmware: %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:347
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:347
 msgid "Unavailable"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:365
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:365
 msgid "Repository Home"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:384
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:168
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:384
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:168
 msgid "Offline: cannot install updates."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:386
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:386
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Checking for updates…"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:388
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:606
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:736
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:170
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:388
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:606
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:736
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:170
 msgid "Package manager is currently in use by another process."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:389
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:608
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:172
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:389
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:608
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:172
 msgid "An update is already in progress."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:397
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:397
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
 msgid "Open in Discover"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:402
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:402
 msgid "Open KDE Discover to install firmware updates (falls back to terminal)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:410
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:693
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:410
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:693
 msgid "Open in Terminal"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:415
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:415
 msgid "Show firmware update details in terminal"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:537
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:555
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:537
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:555
 #, qt-format
 msgid "Last online check: %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:537
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:556
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:537
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:556
 #, qt-format
 msgid "Last check: %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:572
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:572
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Installing updates…"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:581
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:581
 msgid "Cancel update"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:591
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:591
 msgid "Cancel terminal update (confirmation required)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:591
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:591
 msgid "Abort running update process"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:600
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:600
 msgid "Install all updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:609
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:609
 msgid "Install available updates (failed sources skipped)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:623
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:623
 msgid "Refresh list"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:657
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:657
 msgid ""
 "Close the active update terminal and abort tracking? Interrupting an ongoing "
 "package transaction can leave packages half-configured."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:660
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:660
 msgid "Terminate Terminal"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:668
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:668
 msgid "Keep Running"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:681
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:681
 msgid ""
 "Background update is still running (over 10 minutes). Wait for it to finish "
 "before restarting or closing."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:690
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:690
 #, qt-format
 msgid "Upgrade Available: Ubuntu %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:690
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:690
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
 msgid "Distribution upgrade available"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:698
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:401
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:434
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:440
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:467
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:502
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:508
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:526
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:532
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:547
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:698
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:401
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:434
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:440
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:467
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:502
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:508
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:526
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:532
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:547
 msgid "Update Error"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:698
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:401
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:467
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:547
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:698
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:401
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:467
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:547
 msgid "No terminal command is configured."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:701
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:288
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:701
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:288
 msgid "Press Enter to close..."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:720
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1422
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:720
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1422
 msgid "A system restart is required to complete updates."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:723
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:723
 msgid "Restart..."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:745
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:745
 msgid ""
 "Offline: displaying cached updates without verifying remote repositories."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:754
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:754
 #, qt-format
 msgid "Local APT package index is %1 days old. Run a refresh when online."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:781
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:781
 msgid "One or more package sources failed to update."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:834
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:946
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:834
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:946
 #, qt-format
 msgid "Unavailable: %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:856
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:856
 #, qt-format
 msgid "APT (%1)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:859
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:859
 msgid "Open APT repository website"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:860
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:860
 msgid "Install APT updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:861
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:861
 msgid "Install all APT updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:872
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:872
 #, qt-format
 msgid "Snap (%1)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:875
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:875
 msgid "Open Snapcraft store"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:876
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:876
 msgid "Install Snap updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:877
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:877
 msgid "Install all Snap updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:888
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:888
 #, qt-format
 msgid "Flatpak (%1)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:891
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:891
 msgid "Open Flathub website"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:892
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:892
 msgid "Install Flatpak updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:893
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:893
 msgid "Install all Flatpak updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:904
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:904
 #, qt-format
 msgid "Firmware (%1)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:908
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:908
 msgid "Open LVFS firmware website"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:910
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:910
 msgid "Read-only: install firmware via KDE Discover or terminal (fwupdmgr)."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:919
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:919
 msgid "Waiting for update check…"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:927
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:927
 msgid "Offline — unable to check for updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:936
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:936
 msgid "Unable to check for updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:937
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:937
 msgid "Refresh to try again."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:945
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:945
 msgid "Other sources are up-to-date"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:945
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:945
 msgid "You're up-to-date !"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Retrying failed check…"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:157
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:157
 msgid "Connectivity check timed out or failed."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:356
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:356
 msgid "Update Aborted"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:356
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:356
 msgid "Update operation was cancelled."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:752
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:752
 #, qt-format
 msgid "Authorization or elevation helper failed (pkexec exit code %1)."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:755
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:771
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:755
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:771
 #, qt-format
 msgid "Update failed for: %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:762
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:781
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1513
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1531
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1538
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1706
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1713
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:762
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:781
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1513
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1531
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1538
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1706
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1713
 msgid "Update Failed"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:772
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1744
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:772
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1744
 msgid "An error occurred during the background update."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:800
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:800
 #, qt-format
 msgid "Today %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:803
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:803
 #, qt-format
 msgid "Yesterday %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1098
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1098
 #, qt-format
 msgid "%1 Firmware"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1103
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1103
 #, qt-format
 msgid "%1 update available: %2"
 msgid_plural "%1 updates available: %2"
 msgstr[0] ""
 msgstr[1] ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1105
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1105
 #, qt-format
 msgid "%1 update available"
 msgid_plural "%1 updates available"
 msgstr[0] ""
 msgstr[1] ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1109
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1109
 msgid "Critical System Updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1111
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1733
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1736
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1738
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1111
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1733
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1736
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1738
 msgid "System Updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1140
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1140
 msgid "Update check interrupted by installation."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1212
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1657
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1212
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1657
 msgid "Update check timed out."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1242
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1242
 msgid "Update Still Running"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1242
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1242
 msgid ""
 "Background update has been running for over 10 minutes and is still in "
 "progress."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1422
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1422
 msgid "System Restart Required"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1434
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1434
 msgid "Distribution Upgrade Available"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1434
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1434
 #, qt-format
 msgid "Ubuntu %1 is now available for upgrade."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1452
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1704
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1452
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1704
 #, qt-format
 msgid "Failed to launch terminal (command not found: %1)."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1453
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1453
 #, qt-format
 msgid "Distribution upgrade launcher failed with exit code %1."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1455
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1455
 msgid "Upgrade Error"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1461
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1461
 msgid "Could not open the KDE logout prompt via session D-Bus."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1463
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1463
 msgid "Restart Failed"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1470
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1470
 #, qt-format
 msgid "Could not launch terminal (%1) for firmware updates."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1471
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1471
 #, qt-format
 msgid "Could not launch KDE Discover or terminal (%1) for firmware updates."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1473
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1473
 msgid "Firmware Update"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1511
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1529
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1711
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1511
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1529
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1711
 #, qt-format
 msgid "Update failed with exit code %1."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1536
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1536
 msgid "Could not read terminal update exit status."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1650
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1650
 msgid "Invalid firmware metadata returned by fwupdmgr."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1657
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1657
 #, qt-format
 msgid "Command failed with exit code %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1733
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1733
 msgid "All system updates were installed successfully."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1736
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1736
 #, qt-format
 msgid "%1 updates were installed successfully."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1738
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1738
 #, qt-format
 msgid "%1 was updated successfully."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1867
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1867
 msgid "Update"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1875
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:244
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1875
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:244
 msgid "Refresh"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1894
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1894
 msgctxt "@action:button set keyboard shortcut for"
 msgid "Activate widget as if clicked:"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:341
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:341
 msgid "Offline"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "Upgrade Available"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "No updates available"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "Updates are available"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:62
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:62
 msgid "Check log for details."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:80
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:80
 msgid "Offline — cached update information"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:94
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:94
 msgid "System restart required"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
 #, qt-format
 msgid "Distribution upgrade available: Ubuntu %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:124
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:124
 msgid "APT:"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:138
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:138
 msgid "Snap:"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:152
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:152
 msgid "Flatpak:"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:166
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:166
 msgid "Firmware:"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/DismissButton.qml:8
+#: tozhax.aptupdate.plasmoid/contents/ui/components/DismissButton.qml:8
 msgid "Dismiss"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:75
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:75
 #, qt-format
 msgid "from %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:125
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:125
 #, qt-format
 msgid ""
 "OSTree commit %1 updates installed %2 (remote AppStream metadata still "
 "reports %3)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:147
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:147
 msgid "See repository"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
 #, qt-format
 msgid "Update %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:166
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:166
 msgid "Open KDE Discover (or terminal) to review and install firmware updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:219
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:219
 msgid "General"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:229
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:229
 msgid "Update every: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Minute(s)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Hour(s)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Day(s)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:250
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:250
 msgid "Startup check: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:256
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:256
 msgid "Do not check on startup"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:257
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:257
 msgid "Check immediately"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:258
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:258
 msgid "Check after delay"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:269
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:269
 msgid "Startup delay: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:281
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:281
 msgid "seconds"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:288
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:288
 msgid "Do not close the terminal at the end of the upgrade action"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:295
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:295
 msgid "Debug"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:302
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:302
 msgid "This option enables logs for each command executed by the plugin."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:309
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:309
 msgid "Retry \"Search & count\" cmd if they are in error"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:326
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:326
 msgid "Search & count"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:332
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:332
 msgid ""
 "Pre-configured for Kubuntu / Ubuntu / Debian with APT, Snap, Flatpak, and "
 "read-only Firmware (fwupd) support."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:340
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:340
 msgid "Enable Snap updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:341
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:341
 msgid "Enable Snap updates (not installed)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:349
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:349
 msgid "Enable Flatpak updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:350
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:350
 msgid "Enable Flatpak updates (not installed)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:358
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:358
 msgid "Enable Firmware (fwupd) updates (read-only)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:359
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:359
 msgid "Enable Firmware (fwupd) updates (not installed)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:365
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:365
 msgid "Include phased (staged) updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:373
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:373
 msgid ""
 "Search and count commands are managed internally to match the backend "
 "parser's expected output format and are provided as read-only preview."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:383
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:383
 msgid "Count APT command (preview): "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:393
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:393
 msgid "List APT command (preview): "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:404
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:404
 msgid "Check Firmware command (preview): "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:410
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:410
 msgid "Update package"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:415
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:415
 msgid "Run updates in background silently (pkexec)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:421
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:421
 msgid "Use Nala for APT upgrades (terminal mode only)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:429
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:429
 msgid "Nala was not found on this system (sudo apt install nala)."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:431
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:431
 msgid ""
 "Silent background updates (pkexec) always use apt-get; Nala is only used in "
 "terminal mode."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:432
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:432
 msgid ""
 "Uses 'nala upgrade --no-autoremove' in terminal mode. Checks and pending "
 "lists use 'apt-get --with-new-pkgs', so Nala may defer new-package "
 "transitions and report fewer installed packages than listed."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:442
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:442
 msgid "Final update command preview: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:449
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:449
 msgid ""
 "At runtime, silent background updates are automatically wrapped with systemd-"
 "inhibit, secure error logging, and process isolation (systemd-run / setsid)."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:459
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:459
 msgid "Update one package command: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:467
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:467
 msgid "Command for the update action: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:475
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:475
 msgid "Command for the update action with do not close: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:483
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:483
 msgid "Command that run after the \"do not close\" command: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:159
 msgid "Icon"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:167
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:167
 msgid ""
 "You may need to refresh the widget to see any change if you choose another "
 "icon.\n"
 "A quick way to do that is just to hit 'Refresh' in the widget menu."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:181
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:181
 msgid "Main icon: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:198
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:198
 msgid "Refresh icon: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:216
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:216
 msgid "Custom icon color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:235
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:235
 msgid "Display"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:243
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:243
 msgid ""
 "The dot is shown only if update is needed.\n"
 "This is the recommended option if you want to use the widget in your system "
 "tray or if you tend to have a lot of updates that the label can't handle."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:253
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:253
 msgid "Show a dot in place of the label"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:263
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:263
 msgid "Custom main dot color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Top Right"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Top Left"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Bottom Right"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Bottom Left"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:282
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:282
 msgid "Separate the dot between the two commands"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:293
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:293
 msgid "Custom second dot color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:320
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:320
 msgid "Count Display Format"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:328
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:328
 msgid "Choose how the pending update count is displayed on the panel icon."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:343
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:343
 msgid "Merged (single total count, e.g. 45)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:355
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:355
 msgid "Separated (split by package source, e.g. 41 ~ 0 ~ 4)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:370
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:269
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:370
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:269
 msgid "Separator: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:381
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:381
 msgid "Hide label when 0 updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:152
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:152
 msgid "Mouse action"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:161
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:161
 msgid "Left click to open popup, middle click to update"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:173
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:173
 msgid "Middle click to open popup, left click to update"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:186
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:186
 msgid "Main action behavior"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:192
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:192
 msgid "Doing both at the same time is prone to bug so it's not possible"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:198
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:198
 msgid "Do a refresh in place of opening the popup"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:151
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:151
 msgid "Desktop Notifications"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:157
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:157
 msgid ""
 "Critical update failures are always notified regardless of these settings to "
 "ensure system stability.\n"
@@ -881,185 +881,185 @@ msgid ""
 "will still be shown as a status banner in the popup."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:164
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:164
 msgid "Notify when new updates are found"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:174
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:174
 msgid "Minimum pending updates required to notify: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:186
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:186
 msgid "updates"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:192
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:192
 msgid "Notify if updates exceed threshold on session login"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:199
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:199
 msgid "Send desktop notification when system restart is required"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:205
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:205
 msgid "Notify when a new distribution release is available"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:211
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:211
 msgid "Notify on silent update completion"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
 msgid "PackageName"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
 msgid "from source"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:182
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:182
 msgid "Popup color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:208
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:208
 msgid "Custom name color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:224
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:224
 msgid "Custom source color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:240
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:240
 msgid "Custom 'from version' color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:256
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:256
 msgid "Custom separator color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:278
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:278
 msgid "Custom 'to version' color"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:290
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:290
 msgid "Grouping"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:295
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:295
 msgid "Group updates by repository"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:302
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:302
 msgid "Adaptive accordion (auto-expand groups with few updates)"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:314
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:314
 msgid "Auto-expand threshold: "
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:326
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:326
 msgid "packages"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:228
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:228
 msgid "Debug log"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:235
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:235
 #, qt-format
 msgid "Stored in cache file: %1"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:251
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:251
 msgid "Copy"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:262
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:262
 msgid "Clear log data"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:276
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:276
 msgid "No debug log entries recorded yet."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:99
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:99
 msgid "An error occurred during update. Press Enter to close..."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:287
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:287
 msgid ""
 "Review available firmware updates above. To install interactively, run: sudo "
 "fwupdmgr update"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:341
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:341
 msgid "An active internet connection is required to install updates."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:343
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:343
 msgid "Source Unavailable"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:343
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:343
 msgid "This package source failed its last check. Refresh before updating."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:346
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:346
 msgid "Package Manager Busy"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:346
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:346
 msgid ""
 "Another package management process is currently running. Please wait for it "
 "to complete."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:348
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "Update Unavailable"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:348
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "Please wait for the current check or update to finish."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:434
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:508
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:526
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:434
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:508
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:526
 msgid "Snap is not installed on this system."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:440
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:502
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:532
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:440
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:502
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:532
 msgid "Flatpak is not installed on this system."
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:6
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:6
 msgctxt "@title"
 msgid "Command & debug"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:11
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:11
 msgctxt "@title"
 msgid "Display"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:16
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:16
 msgctxt "@title"
 msgid "Notifications"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:21
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:21
 msgctxt "@title"
 msgid "Popup"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:26
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:26
 msgctxt "@title"
 msgid "Mouse action"
 msgstr ""
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:31
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:31
 msgctxt "@title"
 msgid "Debug log"
 msgstr ""

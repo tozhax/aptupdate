@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PKG_SRC="$ROOT_DIR/hadbilen.aptupdate.plasmoid"
+PKG_SRC="$ROOT_DIR/tozhax.aptupdate.plasmoid"
 META_FILE="$PKG_SRC/metadata.json"
 
 if [[ ! -f "$META_FILE" ]]; then

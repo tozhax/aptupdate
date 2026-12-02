@@ -37,9 +37,9 @@ sudo apt install git gettext qml6-tools
 2. Link or copy the plasmoid directory to your local Plasma applets path:
    ```bash
    mkdir -p ~/.local/share/plasma/plasmoids/
-   ln -s "$(pwd)/hadbilen.aptupdate.plasmoid" ~/.local/share/plasma/plasmoids/
+   ln -s "$(pwd)/tozhax.aptupdate.plasmoid" ~/.local/share/plasma/plasmoids/
    # Or copy if preferred:
-   # cp -r hadbilen.aptupdate.plasmoid ~/.local/share/plasma/plasmoids/
+   # cp -r tozhax.aptupdate.plasmoid ~/.local/share/plasma/plasmoids/
    ```
 
 3. Restart `plasmashell` to reload QML changes:
@@ -61,8 +61,8 @@ sudo apt install git gettext qml6-tools
 - **Fail-Safe Principle:** Critical error feedback (such as failed update commands) must always be reported to the user even if optional notification toggles are disabled.
 - **Code Validation:** Always run `qmllint` before submitting a pull request:
   ```bash
-  /usr/lib/qt6/bin/qmllint hadbilen.aptupdate.plasmoid/contents/ui/*.qml
-  /usr/lib/qt6/bin/qmllint hadbilen.aptupdate.plasmoid/contents/ui/config/*.qml
+  /usr/lib/qt6/bin/qmllint tozhax.aptupdate.plasmoid/contents/ui/*.qml
+  /usr/lib/qt6/bin/qmllint tozhax.aptupdate.plasmoid/contents/ui/config/*.qml
   ```
   Ensure there are zero syntax or structural errors.
 
@@ -78,7 +78,7 @@ Translations are managed via GNU Gettext under the `translate/` directory.
    ```
 2. Update the language catalog (e.g. `translate/tr.po` for Turkish):
    - Translate new or fuzzy strings using Poedit, Lokalize, or any text editor.
-3. Re-run `./translate/build.sh` to compile the `.mo` binary catalogs into `hadbilen.aptupdate.plasmoid/contents/locale/`.
+3. Re-run `./translate/build.sh` to compile the `.mo` binary catalogs into `tozhax.aptupdate.plasmoid/contents/locale/`.
 4. Test with your target locale:
    ```bash
    LANG=tr_TR.UTF-8 systemctl --user restart plasma-plasmashell.service

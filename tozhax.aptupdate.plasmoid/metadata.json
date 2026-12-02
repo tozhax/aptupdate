@@ -3,7 +3,7 @@
         "Authors": [
             {
                 "Email": "temroa@gmail.com",
-                "Name": "hadbilen (Ubuntu, Debian, Snap & Flatpak Port)"
+                "Name": "tozhax (Ubuntu, Debian, Snap & Flatpak Port)"
             },
             {
                 "Email": "a2n.dev@pm.me",
@@ -14,7 +14,7 @@
         "Description": "KDE Plasma 6 update monitor for APT, Snap, Flatpak, and read-only Firmware (fwupd) on Kubuntu, Ubuntu, and Debian. Derived with gratitude from the original Archupdate widget by Alan Bouteiller.",
         "Description[tr]": "Kubuntu, Ubuntu ve Debian sistemlerde APT, Snap, Flatpak ve salt-okunur Donanım Yazılımı (fwupd) güncellemelerini takip eden ve yöneten KDE Plasma 6 gereci. Alan Bouteiller'in orijinal Archupdate gerecinden teşekkürlerle uyarlanmıştır.",
         "Icon": "system-software-update",
-        "Id": "hadbilen.aptupdate.plasmoid",
+        "Id": "tozhax.aptupdate.plasmoid",
         "License": "GPL-3.0+",
         "Name": "APT Update Counter",
         "Name[tr]": "APT Güncelleme Sayacı",

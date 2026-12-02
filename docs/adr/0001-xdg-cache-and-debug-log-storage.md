@@ -10,7 +10,7 @@ Previously, `saveCache()` (`main.qml#L400-L422`) and `Debug.log()` (`Debug.qml#L
 
 ## Decision
 
-We move volatile update cache state (counts, package list, ISO timestamp, and offline/index staleness metadata) and debug logs out of KConfig (`main.xml` / `plasma-org.kde.plasma.desktop-appletsrc`) into `$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/` (resolved cross-host via `StandardPaths.GenericCacheLocation`). Cache and log files are read/written asynchronously through `Plasma5Support.DataSource` using `0700` directory permissions, `0600` atomic `mktemp` + `mv` writes for cache JSON, serialized 200-line tail-rotated appends for `debug.log`, full localized date+time display, and `/var/lib/apt/lists` staleness tracking.
+We move volatile update cache state (counts, package list, ISO timestamp, and offline/index staleness metadata) and debug logs out of KConfig (`main.xml` / `plasma-org.kde.plasma.desktop-appletsrc`) into `$XDG_CACHE_HOME/<plugin-id>/` (`$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/` as of `v1.3.2`) (resolved cross-host via `StandardPaths.GenericCacheLocation`). Cache and log files are read/written asynchronously through `Plasma5Support.DataSource` using `0700` directory permissions, `0600` atomic `mktemp` + `mv` writes for cache JSON, serialized 200-line tail-rotated appends for `debug.log`, full localized date+time display, and `/var/lib/apt/lists` staleness tracking.
 
 ## Alternatives Considered
 

@@ -1,7 +1,7 @@
 *.zip
 *.tar.gz
 /*.plasmoid
-!hadbilen.aptupdate.plasmoid/
+!tozhax.aptupdate.plasmoid/
 dist/
 .kdev4/*
 archupdate.kdev4

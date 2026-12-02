@@ -3,7 +3,7 @@ import QtTest
 import QtCore
 import org.kde.plasma.plasmoid as PlasmoidMod
 import org.kde.kirigami as Kirigami
-import "../hadbilen.aptupdate.plasmoid/contents/service/CommandBuilder.js" as CmdBuilder
+import "../tozhax.aptupdate.plasmoid/contents/service/CommandBuilder.js" as CmdBuilder
 
 Item {
     id: harness
@@ -266,7 +266,7 @@ Item {
         }
 
         function createUpdater() {
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/service/Updater.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/service/Updater.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var u = comp.createObject(harness)
             verify(u !== null)
@@ -277,7 +277,7 @@ Item {
         function test_ac1_full_reboot_removes_systemctl_fallback() {
             var u = createUpdater()
             main.rebootRequired = true
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var f = comp.createObject(harness, { width: 420, height: 500 })
             verify(f !== null)
@@ -450,7 +450,7 @@ Item {
         }
 
         function test_ac4_plasmoid_icon_reverse_dns_theme_icon() {
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
 
             var objTheme = comp.createObject(harness, { width: 32, height: 32, source: "org.kde.plasma.softwareupdate" })
@@ -470,7 +470,7 @@ Item {
 
         function test_ac4_compact_maindot_and_badge_error_visuals() {
             var cfg = PlasmoidMod.Plasmoid.configuration
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Compact.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
 
             // Case 1: mainDot = true with zero counts + error state MUST visibly differ from idle & show red indicator
@@ -526,7 +526,7 @@ Item {
             main.tApt = "2"
             main.listApt = "bash 5.2 -> 5.2.15 Debian/bookworm\nvim 9.0 -> 9.1 Debian/bookworm"
 
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var f = comp.createObject(harness, { width: 420, height: 500 })
             verify(f !== null)
@@ -569,7 +569,7 @@ Item {
         function test_ac4_debug_service_never_writes_kconfig() {
             var cfg = PlasmoidMod.Plasmoid.configuration
             compare(cfg.debugLog, undefined, "Deprecated debugLog property must not exist on ConfigDefaults")
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/service/Debug.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/service/Debug.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var d = comp.createObject(harness)
             verify(d !== null)
@@ -623,7 +623,7 @@ Item {
                 var u = createUpdater()
                 harness.updater = u
 
-                var liComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml"))
+                var liComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml"))
                 compare(liComp.status, Component.Ready, liComp.errorString())
                 var li = liComp.createObject(harness, {
                     width: 400,
@@ -667,7 +667,7 @@ Item {
 
         function test_ac4_full_qml_empty_error_offline_lock_retrying_and_debian_banners() {
             var u = createUpdater()
-            var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(fComp.status, Component.Ready, fComp.errorString())
             var f = fComp.createObject(harness, { width: 420, height: 500 })
             verify(f !== null)
@@ -752,7 +752,7 @@ Item {
             var u = createUpdater()
             main.tApt = "1"
             main.listApt = "bash 5.2 -> 5.2.15 Ubuntu/noble"
-            var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(fComp.status, Component.Ready, fComp.errorString())
             var f = fComp.createObject(harness, { width: 420, height: 500 })
             verify(f !== null)
@@ -818,7 +818,7 @@ Item {
             main.releaseUpgradeVersion = "<b>26.04</b>"
             main.tApt = "3"
 
-            var ttComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml"))
+            var ttComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml"))
             compare(ttComp.status, Component.Ready, ttComp.errorString())
             var tt = ttComp.createObject(harness, { width: 320, height: 220 })
             verify(tt !== null)
@@ -853,7 +853,7 @@ Item {
             var origText = Kirigami.Theme.textColor
             var origBg = Kirigami.Theme.backgroundColor
 
-            var iconComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml"))
+            var iconComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/components/PlasmoidIcon.qml"))
             compare(iconComp.status, Component.Ready, iconComp.errorString())
             var homeIcon = iconComp.createObject(harness, { width: 32, height: 32, source: "~/custom-icon.svg" })
             verify(homeIcon !== null)
@@ -863,7 +863,7 @@ Item {
             verify(!kirIcon.isMask, "~/ custom icon path should not force isMask=true")
             homeIcon.destroy()
 
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Compact.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
 
             // Dual light vs dark palette Compact verification
@@ -989,7 +989,7 @@ Item {
         }
 
         function test_ac4_config_command_preview_parity() {
-            var ccComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
+            var ccComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
             compare(ccComp.status, Component.Ready, ccComp.errorString())
             var cc = ccComp.createObject(harness, {
                 width: 500,
@@ -1025,7 +1025,7 @@ Item {
             main.lastCheckTime = "2026-11-13 10:00"
             main.lastCheckOffline = false
             var uLegacy = createUpdater()
-            var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(fComp.status, Component.Ready, fComp.errorString())
             var fLegacy = fComp.createObject(harness, { width: 420, height: 500 })
             verify(fLegacy !== null)
@@ -1042,7 +1042,7 @@ Item {
             var sampleDate = new Date(2026, 10, 14, 9, 30, 0)
             var sampleIso = sampleDate.toISOString()
             var sampleToday = "Today " + sampleDate.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-            var uiDirUrl = Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui")
+            var uiDirUrl = Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui")
             var wrap = Qt.createQmlObject(
                 'import QtQuick; import "' + uiDirUrl + '" as UI;\n' +
                 'Item {\n' +
@@ -1263,7 +1263,7 @@ Item {
 
                 var u = createUpdater()
                 harness.updater = u
-                var fComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+                var fComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
                 compare(fComp.status, Component.Ready, fComp.errorString())
                 var f = fComp.createObject(harness, { width: 420, height: 500 })
                 verify(f !== null)
@@ -1297,7 +1297,7 @@ Item {
                 }
 
                 // Direct ListItem seam test: neutralTextColor + tooltip on regressed metadata vs normal positiveTextColor
-                var liComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml"))
+                var liComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml"))
                 compare(liComp.status, Component.Ready, liComp.errorString())
 
                 var liNorm = liComp.createObject(harness, {
@@ -1419,7 +1419,7 @@ Item {
             var origFlatpak = cfg.hasFlatpak
             var origEnSnap = cfg.enableSnapUpdates
             var origEnFlatpak = cfg.enableFlatpakUpdates
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/Compact.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Compact.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
 
             try {
@@ -1594,7 +1594,7 @@ Item {
 
         function test_w1_2_full_terminal_cancel_inline_confirmation_and_long_running_banner() {
             var u = createUpdater()
-            var uiDirUrl = Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui")
+            var uiDirUrl = Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui")
             var wrap = Qt.createQmlObject(
                 'import QtQuick; import "' + uiDirUrl + '" as UI;\n' +
                 'Item {\n' +
@@ -1727,7 +1727,7 @@ Item {
         }
 
         function test_w1_3_config_notification_documents_security_bypass() {
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var page = comp.createObject(harness, { width: 480, height: 480 })
             verify(page !== null)
@@ -1845,7 +1845,7 @@ Item {
             var origGroup = cfg.groupUpdates
             var origSilent = cfg.silentUpdate
 
-            var uiDirUrl = Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui")
+            var uiDirUrl = Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui")
             var u = createUpdater()
             harness.updater = u
             try {
@@ -2009,7 +2009,7 @@ Item {
                 }
 
                 // 6. configCommand.qml toggle & read-only preview (never puts fwupdmgr in final update command)
-                var ccComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
+                var ccComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
                 compare(ccComp.status, Component.Ready, ccComp.errorString())
                 cfg.hasFwupd = true
                 cfg.enableFwupdUpdates = true
@@ -2122,7 +2122,7 @@ Item {
             var origEnFlatpak = cfg.enableFlatpakUpdates
             var origGroup = cfg.groupUpdates
 
-            var uComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/service/Updater.qml"))
+            var uComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/service/Updater.qml"))
             compare(uComp.status, Component.Ready, uComp.errorString())
             var u = uComp.createObject(harness)
             verify(u !== null)
@@ -2137,7 +2137,7 @@ Item {
 
                 var wrap = Qt.createQmlObject(
                     'import QtQuick\n' +
-                    'import "../hadbilen.aptupdate.plasmoid/contents/ui" as UI\n' +
+                    'import "../tozhax.aptupdate.plasmoid/contents/ui" as UI\n' +
                     'Item {\n' +
                     '    width: 440; height: 560\n' +
                     '    property alias main: mObj\n' +
@@ -2408,7 +2408,7 @@ Item {
                 cfg.enableSnapUpdates = true
                 cfg.enableFlatpakUpdates = true
                 cfg.silentUpdate = false
-                var ccComp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
+                var ccComp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
                 compare(ccComp.status, Component.Ready, ccComp.errorString())
                 var cc = ccComp.createObject(harness, {
                     width: 800,
@@ -2494,7 +2494,7 @@ Item {
                 var u = createUpdater()
                 var wrapperQml =
                     'import QtQuick\n' +
-                    'import "../hadbilen.aptupdate.plasmoid/contents/ui" as UI\n' +
+                    'import "../tozhax.aptupdate.plasmoid/contents/ui" as UI\n' +
                     'Item {\n' +
                     '    width: 440; height: 520\n' +
                     '    property var plasmoid: harness.plasmoid\n' +

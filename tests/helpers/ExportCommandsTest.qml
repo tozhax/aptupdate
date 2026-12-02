@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
 import org.kde.plasma.plasmoid as PlasmoidMod
-import "../../hadbilen.aptupdate.plasmoid/contents/service/CommandBuilder.js" as CmdBuilder
+import "../../tozhax.aptupdate.plasmoid/contents/service/CommandBuilder.js" as CmdBuilder
 
 Item {
     id: root
@@ -152,13 +152,13 @@ Item {
             cfg.termNoCloseCmd = "sh -c"
             cfg.termNoCloseSuffix = "; echo DONE"
 
-            var uComp = Qt.createComponent(Qt.resolvedUrl("../../hadbilen.aptupdate.plasmoid/contents/service/Updater.qml"))
+            var uComp = Qt.createComponent(Qt.resolvedUrl("../../tozhax.aptupdate.plasmoid/contents/service/Updater.qml"))
             compare(uComp.status, Component.Ready, uComp.errorString())
             var u = uComp.createObject(root)
             verify(u !== null)
             root.updater = u
 
-            var fComp = Qt.createComponent(Qt.resolvedUrl("../../hadbilen.aptupdate.plasmoid/contents/ui/Full.qml"))
+            var fComp = Qt.createComponent(Qt.resolvedUrl("../../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
             compare(fComp.status, Component.Ready, fComp.errorString())
             var f = fComp.createObject(root, { width: 400, height: 500 })
             verify(f !== null)

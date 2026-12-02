@@ -268,7 +268,7 @@ function buildSafeDirInit(dirExpr, dirVar) {
     var safeDir = resolveSafeLogDir(dirExpr)
     var assign = safeDir
         ? (dirVar + "='" + bashEscape(safeDir) + "'")
-        : (dirVar + "=\"${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/aptupdate}\"; [ -n \"$" + dirVar + "\" ] || " + dirVar + "=\"${XDG_CACHE_HOME:-$HOME/.cache}/hadbilen.aptupdate.plasmoid/logs\"")
+        : (dirVar + "=\"${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/aptupdate}\"; [ -n \"$" + dirVar + "\" ] || " + dirVar + "=\"${XDG_CACHE_HOME:-$HOME/.cache}/tozhax.aptupdate.plasmoid/logs\"")
     var verify =
         "mkdir -p -m 0700 \"$" + dirVar + "\" 2>/dev/null && " +
         "test -d \"$" + dirVar + "\" && test -O \"$" + dirVar + "\" && ! test -L \"$" + dirVar + "\" && " +

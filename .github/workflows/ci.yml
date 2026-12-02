@@ -41,29 +41,29 @@ jobs:
       - name: Static KF 6.0 / Qt 6 compatibility and hygiene guards
         run: |
           set -euo pipefail
-          if grep -rnE 'Kirigami\.Badge|BadgeOverlay' hadbilen.aptupdate.plasmoid/; then
+          if grep -rnE 'Kirigami\.Badge|BadgeOverlay' tozhax.aptupdate.plasmoid/; then
             echo "ERROR: Forbidden KF 6.25+ or private badge API found" >&2
             exit 1
           fi
-          if grep -rn 'Qt\.DefaultLocaleShortDate' hadbilen.aptupdate.plasmoid/ tests/; then
+          if grep -rn 'Qt\.DefaultLocaleShortDate' tozhax.aptupdate.plasmoid/ tests/; then
             echo "ERROR: Removed Qt 5 enum Qt.DefaultLocaleShortDate found" >&2
             exit 1
           fi
-          if grep -rn '/home/' hadbilen.aptupdate.plasmoid/ scripts/ tests/ translate/template.pot translate/*.po; then
+          if grep -rn '/home/' tozhax.aptupdate.plasmoid/ scripts/ tests/ translate/template.pot translate/*.po; then
             echo "ERROR: Hardcoded /home/ path found in package, scripts, tests, or translation catalogs" >&2
             exit 1
           fi
           python3 - <<'PY'
           import json, re, sys, xml.etree.ElementTree as ET
 
-          with open("hadbilen.aptupdate.plasmoid/metadata.json", "r", encoding="utf-8") as fh:
+          with open("tozhax.aptupdate.plasmoid/metadata.json", "r", encoding="utf-8") as fh:
               meta = json.load(fh)
           kplugin = meta.get("KPlugin") or {}
-          assert kplugin.get("Id") == "hadbilen.aptupdate.plasmoid", f"Unexpected KPlugin.Id: {kplugin.get('Id')}"
+          assert kplugin.get("Id") == "tozhax.aptupdate.plasmoid", f"Unexpected KPlugin.Id: {kplugin.get('Id')}"
           assert "Depends" not in kplugin, "metadata.json must not declare ignored KPlugin.Depends"
 
           ns = {"k": "http://www.kde.org/standards/kcfg/1.0"}
-          tree = ET.parse("hadbilen.aptupdate.plasmoid/contents/config/main.xml")
+          tree = ET.parse("tozhax.aptupdate.plasmoid/contents/config/main.xml")
           xml_entries = {}
           for entry in tree.findall(".//k:entry", ns):
               name = entry.attrib["name"]
@@ -90,11 +90,11 @@ jobs:
           PY
 
       - name: Validate KConfig XML schema
-        run: xmllint --noout hadbilen.aptupdate.plasmoid/contents/config/main.xml
+        run: xmllint --noout tozhax.aptupdate.plasmoid/contents/config/main.xml
 
       - name: Lint all QML files
         run: |
-          mapfile -t QML_FILES < <(find hadbilen.aptupdate.plasmoid -name '*.qml' | sort)
+          mapfile -t QML_FILES < <(find tozhax.aptupdate.plasmoid -name '*.qml' | sort)
           /usr/lib/qt6/bin/qmllint --unqualified disable "${QML_FILES[@]}"
 
       - name: Build mock QML plugin and run QML seam tests
@@ -109,7 +109,7 @@ jobs:
       - name: Validate gettext translation catalogs
         run: |
           set -euo pipefail
-          DOMAIN="plasma_applet_hadbilen.aptupdate.plasmoid"
+          DOMAIN="plasma_applet_tozhax.aptupdate.plasmoid"
           for po in translate/*.po; do
             lang="$(basename -- "$po" .po)"
             tmp_mo="$(mktemp)"
@@ -120,7 +120,7 @@ jobs:
               echo "ERROR: $po contains fuzzy or untranslated entries" >&2
               exit 1
             fi
-            shipped_mo="hadbilen.aptupdate.plasmoid/contents/locale/$lang/LC_MESSAGES/$DOMAIN.mo"
+            shipped_mo="tozhax.aptupdate.plasmoid/contents/locale/$lang/LC_MESSAGES/$DOMAIN.mo"
             if ! cmp -s "$tmp_mo" "$shipped_mo"; then
               rm -f "$tmp_mo"
               echo "ERROR: Shipped $shipped_mo is out of sync with $po (run ./translate/build.sh)" >&2

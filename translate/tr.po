@@ -1,15 +1,15 @@
-# Turkish translation for hadbilen.aptupdate.plasmoid
-# Copyright (C) 2026 hadbilen
-# This file is distributed under the same license as the hadbilen.aptupdate.plasmoid package.
-# hadbilen <temroa@gmail.com>, 2026.
+# Turkish translation for tozhax.aptupdate.plasmoid
+# Copyright (C) 2026 tozhax
+# This file is distributed under the same license as the tozhax.aptupdate.plasmoid package.
+# tozhax <temroa@gmail.com>, 2026.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: hadbilen.aptupdate.plasmoid 1.3.2\n"
+"Project-Id-Version: tozhax.aptupdate.plasmoid 1.3.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 10:54+0300\n"
-"PO-Revision-Date: 2026-11-29 15:38+0300\n"
-"Last-Translator: hadbilen <temroa@gmail.com>\n"
+"POT-Creation-Date: 2026-12-02 11:48+0300\n"
+"PO-Revision-Date: 2026-12-02 11:48+0300\n"
+"Last-Translator: tozhax <temroa@gmail.com>\n"
 "Language-Team: Turkish <kde-i18n-doc@kde.org>\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
@@ -17,118 +17,118 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:40
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:905
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:40
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:905
 msgid "Firmware"
 msgstr "Donanım Yazılımı"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:80
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:33
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:80
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:33
 msgid "Update check failed for this source. Refresh to retry."
 msgstr ""
 "Bu kaynak için güncelleme denetimi başarısız oldu. Yeniden denemek için "
 "yenileyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:88
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:514
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:156
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:88
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:514
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:156
 #, qt-format
 msgid "Firmware: %1"
 msgstr "Donanım Yazılımı: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:347
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:347
 msgid "Unavailable"
 msgstr "Kullanılamıyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:365
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:365
 msgid "Repository Home"
 msgstr "Depo Ana Sayfası"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:384
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:168
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:384
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:168
 msgid "Offline: cannot install updates."
 msgstr "Çevrimdışı: güncellemeler kurulamaz."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:386
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:386
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Checking for updates…"
 msgstr "Güncellemeler denetleniyor…"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:388
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:606
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:736
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:170
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:388
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:606
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:736
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:170
 msgid "Package manager is currently in use by another process."
 msgstr "Paket yöneticisi şu anda başka bir işlem tarafından kullanılıyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:389
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:608
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:172
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:389
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:608
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:172
 msgid "An update is already in progress."
 msgstr "Zaten bir güncelleme devam ediyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:397
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:397
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
 msgid "Open in Discover"
 msgstr "Discover ile Aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:402
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:402
 msgid "Open KDE Discover to install firmware updates (falls back to terminal)"
 msgstr ""
 "Donanım yazılımı güncellemelerini kurmak için KDE Discover'ı aç (yoksa "
 "uçbirime geçer)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:410
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:693
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:410
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:693
 msgid "Open in Terminal"
 msgstr "Terminalde Aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:415
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:415
 msgid "Show firmware update details in terminal"
 msgstr "Donanım yazılımı güncelleme ayrıntılarını uçbirimde göster"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:537
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:555
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:537
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:555
 #, qt-format
 msgid "Last online check: %1"
 msgstr "Son çevrimiçi denetim: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:537
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:556
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:537
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:556
 #, qt-format
 msgid "Last check: %1"
 msgstr "Son denetim: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:572
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:572
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Installing updates…"
 msgstr "Güncellemeler kuruluyor…"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:581
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:581
 msgid "Cancel update"
 msgstr "Güncellemeyi iptal et"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:591
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:591
 msgid "Cancel terminal update (confirmation required)"
 msgstr "Uçbirim güncellemesini iptal et (onay gerekir)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:591
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:591
 msgid "Abort running update process"
 msgstr "Çalışan güncelleme sürecini iptal et"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:600
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:600
 msgid "Install all updates"
 msgstr "Tüm güncellemeleri kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:609
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:609
 msgid "Install available updates (failed sources skipped)"
 msgstr "Mevcut güncellemeleri kur (hatalı kaynaklar atlanır)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:623
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:623
 msgid "Refresh list"
 msgstr "Listeyi yenile"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:657
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:657
 msgid ""
 "Close the active update terminal and abort tracking? Interrupting an ongoing "
 "package transaction can leave packages half-configured."
@@ -136,15 +136,15 @@ msgstr ""
 "Etkin güncelleme uçbirimi kapatılıp izleme iptal edilsin mi? Devam eden bir "
 "paket işlemini kesmek paketleri yarı yapılandırılmış bırakabilir."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:660
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:660
 msgid "Terminate Terminal"
 msgstr "Uçbirimi Sonlandır"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:668
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:668
 msgid "Keep Running"
 msgstr "Çalışmaya Devam Et"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:681
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:681
 msgid ""
 "Background update is still running (over 10 minutes). Wait for it to finish "
 "before restarting or closing."
@@ -152,262 +152,262 @@ msgstr ""
 "Arka plan güncellemesi hâlâ sürüyor (10 dakikayı aştı). Yeniden başlatmadan "
 "veya kapatmadan önce tamamlanmasını bekleyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:690
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:690
 #, qt-format
 msgid "Upgrade Available: Ubuntu %1"
 msgstr "Yükseltme Mevcut: Ubuntu %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:690
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:690
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
 msgid "Distribution upgrade available"
 msgstr "Dağıtım sürümü yükseltmesi mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:698
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:401
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:434
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:440
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:467
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:502
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:508
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:526
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:532
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:547
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:698
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:401
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:434
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:440
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:467
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:502
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:508
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:526
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:532
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:547
 msgid "Update Error"
 msgstr "Güncelleme Hatası"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:698
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:401
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:467
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:547
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:698
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:401
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:467
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:547
 msgid "No terminal command is configured."
 msgstr "Yapılandırılmış bir uçbirim komutu yok."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:701
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:288
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:701
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:288
 msgid "Press Enter to close..."
 msgstr "Kapatmak için Enter'a basın..."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:720
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1422
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:720
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1422
 msgid "A system restart is required to complete updates."
 msgstr ""
 "Güncellemelerin tamamlanması için sistemin yeniden başlatılması gerekiyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:723
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:723
 msgid "Restart..."
 msgstr "Yeniden Başlat..."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:745
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:745
 msgid ""
 "Offline: displaying cached updates without verifying remote repositories."
 msgstr ""
 "Çevrimdışı: Uzak depolar doğrulanmadan önbelleğe alınmış güncellemeler "
 "gösteriliyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:754
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:754
 #, qt-format
 msgid "Local APT package index is %1 days old. Run a refresh when online."
 msgstr "Yerel APT paket dizini %1 günlük. Çevrimiçi olduğunuzda yenileyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:781
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:781
 msgid "One or more package sources failed to update."
 msgstr "Bir veya daha fazla paket kaynağı güncellenemedi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:834
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:946
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:834
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:946
 #, qt-format
 msgid "Unavailable: %1"
 msgstr "Kullanılamıyor: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:856
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:856
 #, qt-format
 msgid "APT (%1)"
 msgstr "APT (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:859
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:859
 msgid "Open APT repository website"
 msgstr "APT depo web sitesini aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:860
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:860
 msgid "Install APT updates"
 msgstr "APT güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:861
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:861
 msgid "Install all APT updates"
 msgstr "Tüm APT güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:872
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:872
 #, qt-format
 msgid "Snap (%1)"
 msgstr "Snap (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:875
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:875
 msgid "Open Snapcraft store"
 msgstr "Snapcraft mağazasını aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:876
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:876
 msgid "Install Snap updates"
 msgstr "Snap güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:877
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:877
 msgid "Install all Snap updates"
 msgstr "Tüm Snap güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:888
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:888
 #, qt-format
 msgid "Flatpak (%1)"
 msgstr "Flatpak (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:891
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:891
 msgid "Open Flathub website"
 msgstr "Flathub web sitesini aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:892
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:892
 msgid "Install Flatpak updates"
 msgstr "Flatpak güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:893
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:893
 msgid "Install all Flatpak updates"
 msgstr "Tüm Flatpak güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:904
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:904
 #, qt-format
 msgid "Firmware (%1)"
 msgstr "Donanım Yazılımı (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:908
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:908
 msgid "Open LVFS firmware website"
 msgstr "LVFS donanım yazılımı web sitesini aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:910
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:910
 msgid "Read-only: install firmware via KDE Discover or terminal (fwupdmgr)."
 msgstr ""
 "Salt-okunur: donanım yazılımını KDE Discover veya uçbirim (fwupdmgr) ile "
 "kurun."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:919
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:919
 msgid "Waiting for update check…"
 msgstr "Güncelleme denetimi bekleniyor…"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:927
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:927
 msgid "Offline — unable to check for updates"
 msgstr "Çevrimdışı — güncellemeler denetlenemiyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:936
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:936
 msgid "Unable to check for updates"
 msgstr "Güncellemeler denetlenemedi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:937
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:937
 msgid "Refresh to try again."
 msgstr "Yeniden denemek için yenileyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:945
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:945
 msgid "Other sources are up-to-date"
 msgstr "Diğer kaynaklar güncel"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:945
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:945
 msgid "You're up-to-date !"
 msgstr "Sisteminiz güncel!"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
+#: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Retrying failed check…"
 msgstr "Başarısız denetim yeniden deneniyor…"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:157
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:157
 msgid "Connectivity check timed out or failed."
 msgstr "Bağlantı denetimi zaman aşımına uğradı veya başarısız oldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:356
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:356
 msgid "Update Aborted"
 msgstr "Güncelleme İptal Edildi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:356
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:356
 msgid "Update operation was cancelled."
 msgstr "Güncelleme işlemi iptal edildi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:752
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:752
 #, qt-format
 msgid "Authorization or elevation helper failed (pkexec exit code %1)."
 msgstr ""
 "Yetkilendirme veya yetki yükseltme yardımcısı başarısız oldu (pkexec çıkış "
 "kodu: %1)."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:755
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:771
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:755
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:771
 #, qt-format
 msgid "Update failed for: %1"
 msgstr "Güncelleme başarısız oldu: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:762
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:781
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1513
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1531
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1538
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1706
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1713
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:762
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:781
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1513
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1531
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1538
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1706
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1713
 msgid "Update Failed"
 msgstr "Güncelleme Başarısız Oldu"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:772
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1744
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:772
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1744
 msgid "An error occurred during the background update."
 msgstr "Arka plan güncellemesi sırasında bir hata oluştu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:800
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:800
 #, qt-format
 msgid "Today %1"
 msgstr "Bugün %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:803
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:803
 #, qt-format
 msgid "Yesterday %1"
 msgstr "Dün %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1098
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1098
 #, qt-format
 msgid "%1 Firmware"
 msgstr "%1 Donanım Yazılımı"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1103
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1103
 #, qt-format
 msgid "%1 update available: %2"
 msgid_plural "%1 updates available: %2"
 msgstr[0] "%1 güncelleme mevcut: %2"
 msgstr[1] "%1 güncelleme mevcut: %2"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1105
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1105
 #, qt-format
 msgid "%1 update available"
 msgid_plural "%1 updates available"
 msgstr[0] "%1 güncelleme mevcut"
 msgstr[1] "%1 güncelleme mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1109
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1109
 msgid "Critical System Updates"
 msgstr "Kritik Sistem Güncellemeleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1111
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1733
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1736
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1738
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1111
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1733
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1736
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1738
 msgid "System Updates"
 msgstr "Sistem Güncellemeleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1140
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1140
 msgid "Update check interrupted by installation."
 msgstr "Güncelleme denetimi kurulum tarafından kesildi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1212
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1657
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1212
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1657
 msgid "Update check timed out."
 msgstr "Güncelleme denetimi zaman aşımına uğradı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1242
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1242
 msgid "Update Still Running"
 msgstr "Güncelleme Hâlâ Sürüyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1242
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1242
 msgid ""
 "Background update has been running for over 10 minutes and is still in "
 "progress."
@@ -415,166 +415,166 @@ msgstr ""
 "Arka plan güncellemesi 10 dakikadan uzun süredir çalışıyor ve hâlâ devam "
 "ediyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1422
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1422
 msgid "System Restart Required"
 msgstr "Sistem Yeniden Başlatma Gerekli"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1434
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1434
 msgid "Distribution Upgrade Available"
 msgstr "Dağıtım Sürümü Yükseltmesi Mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1434
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1434
 #, qt-format
 msgid "Ubuntu %1 is now available for upgrade."
 msgstr "Ubuntu %1 sürümüne yükseltme mevcut."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1452
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1704
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1452
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1704
 #, qt-format
 msgid "Failed to launch terminal (command not found: %1)."
 msgstr "Uçbirim başlatılamadı (komut bulunamadı: %1)."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1453
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1453
 #, qt-format
 msgid "Distribution upgrade launcher failed with exit code %1."
 msgstr "Dağıtım yükseltme başlatıcısı %1 çıkış koduyla başarısız oldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1455
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1455
 msgid "Upgrade Error"
 msgstr "Yükseltme Hatası"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1461
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1461
 msgid "Could not open the KDE logout prompt via session D-Bus."
 msgstr "Oturum D-Bus üzerinden KDE oturum kapatma penceresi açılamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1463
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1463
 msgid "Restart Failed"
 msgstr "Yeniden Başlatma Başarısız Oldu"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1470
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1470
 #, qt-format
 msgid "Could not launch terminal (%1) for firmware updates."
 msgstr "Donanım yazılımı güncellemeleri için uçbirim (%1) başlatılamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1471
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1471
 #, qt-format
 msgid "Could not launch KDE Discover or terminal (%1) for firmware updates."
 msgstr ""
 "Donanım yazılımı güncellemeleri için KDE Discover veya uçbirim (%1) "
 "başlatılamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1473
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1473
 msgid "Firmware Update"
 msgstr "Donanım Yazılımı Güncellemesi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1511
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1529
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1711
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1511
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1529
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1711
 #, qt-format
 msgid "Update failed with exit code %1."
 msgstr "Güncelleme %1 çıkış koduyla başarısız oldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1536
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1536
 msgid "Could not read terminal update exit status."
 msgstr "Uçbirim güncelleme çıkış durumu okunamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1650
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1650
 msgid "Invalid firmware metadata returned by fwupdmgr."
 msgstr "fwupdmgr geçersiz donanım yazılımı üst verisi döndürdü."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1657
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1657
 #, qt-format
 msgid "Command failed with exit code %1"
 msgstr "Komut %1 çıkış koduyla başarısız oldu"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1733
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1733
 msgid "All system updates were installed successfully."
 msgstr "Tüm sistem güncellemeleri başarıyla kuruldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1736
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1736
 #, qt-format
 msgid "%1 updates were installed successfully."
 msgstr "%1 güncellemeleri başarıyla kuruldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1738
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1738
 #, qt-format
 msgid "%1 was updated successfully."
 msgstr "%1 başarıyla güncellendi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1867
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1867
 msgid "Update"
 msgstr "Güncelle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1875
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:244
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1875
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:244
 msgid "Refresh"
 msgstr "Yenile"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1894
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1894
 msgctxt "@action:button set keyboard shortcut for"
 msgid "Activate widget as if clicked:"
 msgstr "Gereci tıklanmış gibi etkinleştir:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:341
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:341
 msgid "Offline"
 msgstr "Çevrimdışı"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "Upgrade Available"
 msgstr "Yükseltme Mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "No updates available"
 msgstr "Kullanılabilir güncelleme yok"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "Updates are available"
 msgstr "Güncellemeler mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:62
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:62
 msgid "Check log for details."
 msgstr "Ayrıntılar için günlüğü kontrol edin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:80
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:80
 msgid "Offline — cached update information"
 msgstr "Çevrimdışı — önbellekteki güncelleme bilgileri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:94
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:94
 msgid "System restart required"
 msgstr "Sistemin yeniden başlatılması gerekiyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
 #, qt-format
 msgid "Distribution upgrade available: Ubuntu %1"
 msgstr "Dağıtım sürümü yükseltmesi mevcut: Ubuntu %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:124
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:124
 msgid "APT:"
 msgstr "APT:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:138
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:138
 msgid "Snap:"
 msgstr "Snap:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:152
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:152
 msgid "Flatpak:"
 msgstr "Flatpak:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:166
+#: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:166
 msgid "Firmware:"
 msgstr "Donanım Yazılımı:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/DismissButton.qml:8
+#: tozhax.aptupdate.plasmoid/contents/ui/components/DismissButton.qml:8
 msgid "Dismiss"
 msgstr "Kapat"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:75
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:75
 #, qt-format
 msgid "from %1"
 msgstr "%1 kaynağından"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:125
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:125
 #, qt-format
 msgid ""
 "OSTree commit %1 updates installed %2 (remote AppStream metadata still "
@@ -583,88 +583,88 @@ msgstr ""
 "%1 OSTree işlemesi kurulu %2 sürümünü günceller (uzak AppStream üst verisi "
 "hâlâ %3 bildiriyor)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:147
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:147
 msgid "See repository"
 msgstr "Depoyu gör"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
 #, qt-format
 msgid "Update %1"
 msgstr "%1 paketini güncelle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:166
+#: tozhax.aptupdate.plasmoid/contents/ui/components/ListItem.qml:166
 msgid "Open KDE Discover (or terminal) to review and install firmware updates"
 msgstr ""
 "Donanım yazılımı güncellemelerini incelemek ve kurmak için KDE Discover'ı "
 "(veya uçbirimi) aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:219
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:219
 msgid "General"
 msgstr "Genel"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:229
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:229
 msgid "Update every: "
 msgstr "Denetleme sıklığı: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Minute(s)"
 msgstr "Dakika"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Hour(s)"
 msgstr "Saat"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Day(s)"
 msgstr "Gün"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:250
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:250
 msgid "Startup check: "
 msgstr "Başlangıç denetimi: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:256
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:256
 msgid "Do not check on startup"
 msgstr "Başlangıçta denetleme"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:257
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:257
 msgid "Check immediately"
 msgstr "Hemen denetle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:258
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:258
 msgid "Check after delay"
 msgstr "Gecikmeli denetle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:269
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:269
 msgid "Startup delay: "
 msgstr "Başlangıç gecikmesi: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:281
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:281
 msgid "seconds"
 msgstr "saniye"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:288
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:288
 msgid "Do not close the terminal at the end of the upgrade action"
 msgstr "Yükseltme işlemi bittiğinde uçbirimi kapatma"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:295
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:295
 msgid "Debug"
 msgstr "Hata ayıklama"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:302
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:302
 msgid "This option enables logs for each command executed by the plugin."
 msgstr ""
 "Bu seçenek, eklentinin çalıştırdığı her komut için günlük kaydını "
 "etkinleştirir."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:309
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:309
 msgid "Retry \"Search & count\" cmd if they are in error"
 msgstr "Hata durumunda \"Ara ve say\" komutunu yeniden dene"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:326
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:326
 msgid "Search & count"
 msgstr "Arama ve sayım"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:332
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:332
 msgid ""
 "Pre-configured for Kubuntu / Ubuntu / Debian with APT, Snap, Flatpak, and "
 "read-only Firmware (fwupd) support."
@@ -672,35 +672,35 @@ msgstr ""
 "Kubuntu / Ubuntu / Debian için APT, Snap, Flatpak ve salt-okunur Donanım "
 "Yazılımı (fwupd) desteğiyle önceden yapılandırılmıştır."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:340
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:340
 msgid "Enable Snap updates"
 msgstr "Snap güncellemelerini etkinleştir"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:341
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:341
 msgid "Enable Snap updates (not installed)"
 msgstr "Snap güncellemelerini etkinleştir (kurulu değil)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:349
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:349
 msgid "Enable Flatpak updates"
 msgstr "Flatpak güncellemelerini etkinleştir"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:350
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:350
 msgid "Enable Flatpak updates (not installed)"
 msgstr "Flatpak güncellemelerini etkinleştir (kurulu değil)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:358
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:358
 msgid "Enable Firmware (fwupd) updates (read-only)"
 msgstr "Donanım Yazılımı (fwupd) güncellemelerini etkinleştir (salt-okunur)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:359
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:359
 msgid "Enable Firmware (fwupd) updates (not installed)"
 msgstr "Donanım Yazılımı (fwupd) güncellemelerini etkinleştir (kurulu değil)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:365
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:365
 msgid "Include phased (staged) updates"
 msgstr "Aşamalı (kademeli) güncellemeleri dahil et"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:373
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:373
 msgid ""
 "Search and count commands are managed internally to match the backend "
 "parser's expected output format and are provided as read-only preview."
@@ -709,35 +709,35 @@ msgstr ""
 "eşleşmesi için dahili olarak yönetilir ve salt-okunur önizleme olarak "
 "sunulur."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:383
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:383
 msgid "Count APT command (preview): "
 msgstr "APT sayma komutu (önizleme): "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:393
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:393
 msgid "List APT command (preview): "
 msgstr "APT listeleme komutu (önizleme): "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:404
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:404
 msgid "Check Firmware command (preview): "
 msgstr "Donanım yazılımı denetim komutu (önizleme): "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:410
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:410
 msgid "Update package"
 msgstr "Paket güncelleme"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:415
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:415
 msgid "Run updates in background silently (pkexec)"
 msgstr "Güncellemeleri arka planda sessizce çalıştır (pkexec)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:421
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:421
 msgid "Use Nala for APT upgrades (terminal mode only)"
 msgstr "APT yükseltmeleri için Nala kullan (yalnızca uçbirim kipinde)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:429
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:429
 msgid "Nala was not found on this system (sudo apt install nala)."
 msgstr "Bu sistemde Nala bulunamadı (sudo apt install nala)."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:431
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:431
 msgid ""
 "Silent background updates (pkexec) always use apt-get; Nala is only used in "
 "terminal mode."
@@ -745,7 +745,7 @@ msgstr ""
 "Sessiz arka plan güncellemeleri (pkexec) her zaman apt-get kullanır; Nala "
 "yalnızca uçbirim kipinde kullanılır."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:432
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:432
 msgid ""
 "Uses 'nala upgrade --no-autoremove' in terminal mode. Checks and pending "
 "lists use 'apt-get --with-new-pkgs', so Nala may defer new-package "
@@ -755,11 +755,11 @@ msgstr ""
 "bekleyen listeler 'apt-get --with-new-pkgs' kullandığından Nala yeni paket "
 "geçişlerini erteleyebilir ve listelenenden daha az paket güncelleyebilir."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:442
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:442
 msgid "Final update command preview: "
 msgstr "Çalıştırılacak nihai komut önizlemesi: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:449
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:449
 msgid ""
 "At runtime, silent background updates are automatically wrapped with systemd-"
 "inhibit, secure error logging, and process isolation (systemd-run / setsid)."
@@ -768,27 +768,27 @@ msgstr ""
 "inhibit, güvenli hata günlüğü ve süreç izolasyonu (systemd-run / setsid) ile "
 "sarmalanır."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:459
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:459
 msgid "Update one package command: "
 msgstr "Tek paketi güncelleme komutu: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:467
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:467
 msgid "Command for the update action: "
 msgstr "Güncelleme işlemi komutu: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:475
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:475
 msgid "Command for the update action with do not close: "
 msgstr "Kapanmayan güncelleme işlemi komutu: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configCommand.qml:483
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:483
 msgid "Command that run after the \"do not close\" command: "
 msgstr "\"Kapatma\" komutundan sonra çalışacak komut: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:159
 msgid "Icon"
 msgstr "Simge"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:167
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:167
 msgid ""
 "You may need to refresh the widget to see any change if you choose another "
 "icon.\n"
@@ -798,23 +798,23 @@ msgstr ""
 "gerekebilir.\n"
 "Bunu yapmanın hızlı bir yolu gereç menüsünden 'Yenile' seçeneğine basmaktır."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:181
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:181
 msgid "Main icon: "
 msgstr "Ana simge: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:198
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:198
 msgid "Refresh icon: "
 msgstr "Yenileme simgesi: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:216
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:216
 msgid "Custom icon color"
 msgstr "Özel simge rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:235
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:235
 msgid "Display"
 msgstr "Görünüm"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:243
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:243
 msgid ""
 "The dot is shown only if update is needed.\n"
 "This is the recommended option if you want to use the widget in your system "
@@ -824,96 +824,96 @@ msgstr ""
 "Gereci sistem tepsisinde kullanmak istiyorsanız veya etiketin sığamayacağı "
 "kadar çok güncellemeniz oluyorsa önerilen seçenek budur."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:253
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:253
 msgid "Show a dot in place of the label"
 msgstr "Etiket yerine nokta göster"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:263
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:263
 msgid "Custom main dot color"
 msgstr "Özel ana nokta rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Top Right"
 msgstr "Sağ Üst"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Top Left"
 msgstr "Sol Üst"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Bottom Right"
 msgstr "Sağ Alt"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
 msgid "Bottom Left"
 msgstr "Sol Alt"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:282
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:282
 msgid "Separate the dot between the two commands"
 msgstr "İki komut için noktayı ayır"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:293
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:293
 msgid "Custom second dot color"
 msgstr "Özel ikinci nokta rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:320
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:320
 msgid "Count Display Format"
 msgstr "Güncelleme Sayısı Görünümü"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:328
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:328
 msgid "Choose how the pending update count is displayed on the panel icon."
 msgstr "Panel simgesinde bekleyen güncellemelerin nasıl gösterileceğini seçin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:343
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:343
 msgid "Merged (single total count, e.g. 45)"
 msgstr "Birleşik (tek bir toplam sayı, örn: 45)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:355
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:355
 msgid "Separated (split by package source, e.g. 41 ~ 0 ~ 4)"
 msgstr "Ayrık (paket yöneticisine göre, örn: 41 ~ 0 ~ 4)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:370
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:269
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:370
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:269
 msgid "Separator: "
 msgstr "Ayırıcı: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:381
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:381
 msgid "Hide label when 0 updates"
 msgstr "0 güncellemede etiketi gizle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:152
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:152
 msgid "Mouse action"
 msgstr "Fare eylemleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:161
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:161
 msgid "Left click to open popup, middle click to update"
 msgstr "Açılır pencereyi açmak için sol tık, güncellemek için orta tık"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:173
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:173
 msgid "Middle click to open popup, left click to update"
 msgstr "Açılır pencereyi açmak için orta tık, güncellemek için sol tık"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:186
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:186
 msgid "Main action behavior"
 msgstr "Ana eylem davranışı"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:192
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:192
 msgid "Doing both at the same time is prone to bug so it's not possible"
 msgstr "İkisini aynı anda yapmak hataya meyillidir, bu yüzden mümkün değildir"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configMouse.qml:198
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:198
 msgid "Do a refresh in place of opening the popup"
 msgstr "Açılır pencereyi açmak yerine yerinde yenileme yap"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:151
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:151
 msgid "Desktop Notifications"
 msgstr "Masaüstü Bildirimleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:157
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:157
 msgid ""
 "Critical update failures are always notified regardless of these settings to "
 "ensure system stability.\n"
@@ -931,112 +931,112 @@ msgstr ""
 "Masaüstü bildirimleri kapatılsa dahi sistem yeniden başlatma gereksinimi "
 "eklenti açılır penceresinde durum uyarısı olarak gösterilmeye devam eder."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:164
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:164
 msgid "Notify when new updates are found"
 msgstr "Yeni güncellemeler bulunduğunda bildir"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:174
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:174
 msgid "Minimum pending updates required to notify: "
 msgstr "Bildirim için gereken en az bekleyen güncelleme sayısı: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:186
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:186
 msgid "updates"
 msgstr "güncelleme"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:192
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:192
 msgid "Notify if updates exceed threshold on session login"
 msgstr "Oturum açılışında güncellemeler eşiği aşıyorsa bildir"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:199
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:199
 msgid "Send desktop notification when system restart is required"
 msgstr "Sistem yeniden başlatması gerektiğinde masaüstü bildirimi gönder"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:205
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:205
 msgid "Notify when a new distribution release is available"
 msgstr "Yeni bir dağıtım sürümü yükseltmesi mevcut olduğunda bildir"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configNotification.qml:211
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:211
 msgid "Notify on silent update completion"
 msgstr "Sessiz güncelleme tamamlandığında bildir"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
 msgid "PackageName"
 msgstr "PaketAdı"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
 msgid "from source"
 msgstr "kaynaktan"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:182
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:182
 msgid "Popup color"
 msgstr "Açılır pencere renkleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:208
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:208
 msgid "Custom name color"
 msgstr "Özel ad rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:224
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:224
 msgid "Custom source color"
 msgstr "Özel kaynak rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:240
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:240
 msgid "Custom 'from version' color"
 msgstr "Özel 'eski sürüm' rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:256
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:256
 msgid "Custom separator color"
 msgstr "Özel ayırıcı rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:278
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:278
 msgid "Custom 'to version' color"
 msgstr "Özel 'yeni sürüm' rengi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:290
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:290
 msgid "Grouping"
 msgstr "Gruplama"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:295
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:295
 msgid "Group updates by repository"
 msgstr "Güncellemeleri depoya göre grupla"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:302
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:302
 msgid "Adaptive accordion (auto-expand groups with few updates)"
 msgstr "Adaptif akordiyon (az güncellemeli grupları otomatik aç)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:314
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:314
 msgid "Auto-expand threshold: "
 msgstr "Otomatik açma eşiği: "
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/configPopup.qml:326
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:326
 msgid "packages"
 msgstr "paket"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:228
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:228
 msgid "Debug log"
 msgstr "Hata ayıklama günlüğü"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:235
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:235
 #, qt-format
 msgid "Stored in cache file: %1"
 msgstr "Önbellek dosyasında saklanır: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:251
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:251
 msgid "Copy"
 msgstr "Kopyala"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:262
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:262
 msgid "Clear log data"
 msgstr "Günlük verilerini temizle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:276
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:276
 msgid "No debug log entries recorded yet."
 msgstr "Henüz kaydedilmiş hata ayıklama günlüğü girdisi yok."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:99
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:99
 msgid "An error occurred during update. Press Enter to close..."
 msgstr "Güncelleme sırasında bir hata oluştu. Kapatmak için Enter'a basın..."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:287
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:287
 msgid ""
 "Review available firmware updates above. To install interactively, run: sudo "
 "fwupdmgr update"
@@ -1044,25 +1044,25 @@ msgstr ""
 "Yukarıdaki kullanılabilir donanım yazılımı güncellemelerini inceleyin. "
 "Etkileşimli olarak kurmak için şu komutu çalıştırın: sudo fwupdmgr update"
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:341
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:341
 msgid "An active internet connection is required to install updates."
 msgstr "Güncellemeleri yüklemek için etkin bir internet bağlantısı gereklidir."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:343
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:343
 msgid "Source Unavailable"
 msgstr "Kaynak Kullanılamıyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:343
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:343
 msgid "This package source failed its last check. Refresh before updating."
 msgstr ""
 "Bu paket kaynağının son denetimi başarısız oldu. Güncellemeden önce "
 "yenileyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:346
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:346
 msgid "Package Manager Busy"
 msgstr "Paket Yöneticisi Meşgul"
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:346
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:346
 msgid ""
 "Another package management process is currently running. Please wait for it "
 "to complete."
@@ -1070,52 +1070,52 @@ msgstr ""
 "Şu anda başka bir paket yönetimi işlemi çalışıyor. Lütfen tamamlanmasını "
 "bekleyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:348
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "Update Unavailable"
 msgstr "Güncelleme Kullanılamıyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:348
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "Please wait for the current check or update to finish."
 msgstr "Lütfen geçerli denetimin veya güncellemenin bitmesini bekleyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:434
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:508
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:526
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:434
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:508
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:526
 msgid "Snap is not installed on this system."
 msgstr "Snap bu sistemde kurulu değil."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:440
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:502
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:532
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:440
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:502
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:532
 msgid "Flatpak is not installed on this system."
 msgstr "Flatpak bu sistemde kurulu değil."
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:6
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:6
 msgctxt "@title"
 msgid "Command & debug"
 msgstr "Komut ve hata ayıklama"
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:11
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:11
 msgctxt "@title"
 msgid "Display"
 msgstr "Görünüm"
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:16
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:16
 msgctxt "@title"
 msgid "Notifications"
 msgstr "Bildirimler"
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:21
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:21
 msgctxt "@title"
 msgid "Popup"
 msgstr "Açılır pencere"
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:26
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:26
 msgctxt "@title"
 msgid "Mouse action"
 msgstr "Fare eylemleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/config/config.qml:31
+#: tozhax.aptupdate.plasmoid/contents/config/config.qml:31
 msgctxt "@title"
 msgid "Debug log"
 msgstr "Hata ayıklama günlüğü"

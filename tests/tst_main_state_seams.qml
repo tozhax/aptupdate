@@ -3,7 +3,7 @@ import QtTest
 import org.kde.plasma.plasmoid as PlasmoidMod
 import org.kde.plasma.plasma5support as P5S
 import "mocks/org/kde/plasma/plasmoid" as MockCfg
-import "../hadbilen.aptupdate.plasmoid/contents/service/CommandBuilder.js" as CmdBuilder
+import "../tozhax.aptupdate.plasmoid/contents/service/CommandBuilder.js" as CmdBuilder
 
 Item {
     id: harness
@@ -82,7 +82,7 @@ Item {
             if (handlerFn) {
                 P5S.DataSourceRegistry.handler = handlerFn
             }
-            var comp = Qt.createComponent(Qt.resolvedUrl("../hadbilen.aptupdate.plasmoid/contents/ui/main.qml"))
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/main.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
             var m = comp.createObject(harness)
             verify(m !== null)

@@ -141,7 +141,7 @@ Kirigami.ScrollablePage {
             var home = StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace(/^file:\/\//, "")
             base = home ? (home + "/.cache") : ""
         }
-        return base ? (base + "/hadbilen.aptupdate.plasmoid") : ""
+        return base ? (base + "/tozhax.aptupdate.plasmoid") : ""
     }
     readonly property string logFilePath: cacheDir ? (cacheDir + "/debug.log") : ""
 

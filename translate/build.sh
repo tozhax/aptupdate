@@ -3,7 +3,7 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$DIR")"
-DOMAIN="plasma_applet_hadbilen.aptupdate.plasmoid"
+DOMAIN="plasma_applet_tozhax.aptupdate.plasmoid"
 
 cd "$ROOT_DIR"
 
@@ -13,11 +13,11 @@ xgettext --from-code=UTF-8 -C --qt \
     --keyword=i18nc:1c,2 \
     --keyword=i18np:1,2 \
     -o "translate/template.pot" \
-    hadbilen.aptupdate.plasmoid/contents/ui/*.qml \
-    hadbilen.aptupdate.plasmoid/contents/ui/components/*.qml \
-    hadbilen.aptupdate.plasmoid/contents/ui/config/*.qml \
-    hadbilen.aptupdate.plasmoid/contents/service/*.qml \
-    hadbilen.aptupdate.plasmoid/contents/config/*.qml
+    tozhax.aptupdate.plasmoid/contents/ui/*.qml \
+    tozhax.aptupdate.plasmoid/contents/ui/components/*.qml \
+    tozhax.aptupdate.plasmoid/contents/ui/config/*.qml \
+    tozhax.aptupdate.plasmoid/contents/service/*.qml \
+    tozhax.aptupdate.plasmoid/contents/config/*.qml
 
 for po in translate/*.po; do
     [ -f "$po" ] || continue
@@ -28,7 +28,7 @@ for po in translate/*.po; do
     fi
     echo "Updating $po..."
     msgmerge -U --backup=none "$po" "translate/template.pot"
-    out_dir="hadbilen.aptupdate.plasmoid/contents/locale/$lang/LC_MESSAGES"
+    out_dir="tozhax.aptupdate.plasmoid/contents/locale/$lang/LC_MESSAGES"
     mkdir -p "$out_dir"
     echo "Compiling $po -> $out_dir/$DOMAIN.mo..."
     msgfmt --check -o "$out_dir/$DOMAIN.mo" "$po"

@@ -101,7 +101,7 @@ cat >"$TMP_ROOT/bin3/pkexec" <<'EOF'
 exit 127
 EOF
 chmod +x "$TMP_ROOT/bin3/pkexec"
-rm -rf /tmp/aptupdate-export-logdir "$XDG_RUNTIME_DIR/aptupdate" "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs"
+rm -rf /tmp/aptupdate-export-logdir "$XDG_RUNTIME_DIR/aptupdate" "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs"
 SILENT_BOTH_CMD="$(get_cmd silent_apt_snap)"
 set +e
 PATH="$TMP_ROOT/bin3:/usr/bin:/bin" bash -c "$SILENT_BOTH_CMD" >/dev/null 2>&1
@@ -110,10 +110,10 @@ set -e
 LOG_PATH=""
 for candidate in \
     "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" \
-    "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error_all.log" \
+    "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_last_error_all.log" \
     "/tmp/aptupdate-export-logdir/aptupdate_last_error_all.log" \
     "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error.log" \
-    "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error.log" \
+    "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_last_error.log" \
     "/tmp/aptupdate-export-logdir/aptupdate_last_error.log"; do
     if [[ -f "$candidate" ]]; then
         LOG_PATH="$candidate"
@@ -319,7 +319,7 @@ Item {
         name: "DebugDisk"
         when: windowShown
         function test_200_line_cap_and_permissions() {
-            var comp = Qt.createComponent("file://__ROOT_DIR__/hadbilen.aptupdate.plasmoid/contents/service/Debug.qml")
+            var comp = Qt.createComponent("file://__ROOT_DIR__/tozhax.aptupdate.plasmoid/contents/service/Debug.qml")
             compare(comp.status, Component.Ready, comp.errorString())
             var d = comp.createObject(parent)
             verify(d !== null)
@@ -346,11 +346,11 @@ txt = open(p, "r", encoding="utf-8").read().replace("__ROOT_DIR__", root)
 open(p, "w", encoding="utf-8").write(txt)
 PY
 
-rm -rf "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid"
+rm -rf "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid"
 if ! QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import "$MOCKS_DIR" -input "$TMP_ROOT/tst_debug_disk.qml" >"$TMP_ROOT/debug_test.out" 2>&1; then
     fail "AC-4 Debug.qml disk flush test runner failed: $(cat "$TMP_ROOT/debug_test.out")"
 else
-    DBG_DIR="$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid"
+    DBG_DIR="$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid"
     DBG_FILE="$DBG_DIR/debug.log"
     if [[ ! -f "$DBG_FILE" ]]; then
         fail "AC-4 Debug.qml did not create $DBG_FILE"
@@ -455,13 +455,13 @@ cat >"$TMP_ROOT/bin13/apt-get" <<'EOF'
 exit 100
 EOF
 chmod +x "$TMP_ROOT/bin13/pkexec" "$TMP_ROOT/bin13/apt-get"
-rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
 set +e
 PATH="$TMP_ROOT/bin13:/usr/bin:/bin" bash -c "$SILENT_APT_CMD" >/dev/null 2>&1
 APT100_RC=$?
 set -e
 LOG13="$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
-[[ -f "$LOG13" ]] || LOG13="$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
+[[ -f "$LOG13" ]] || LOG13="$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
 if [[ "$APT100_RC" -eq 0 ]] || ! grep -q '\[FAILED\] apt' "$LOG13" 2>/dev/null || grep -q '\[PKEXEC_FAILED\]' "$LOG13" 2>/dev/null; then
     fail "AC-2 apt-get exit 100 misclassified (rc=$APT100_RC log=$(cat "$LOG13" 2>/dev/null || true))"
 else
@@ -481,13 +481,13 @@ cat >"$TMP_ROOT/bin14/flatpak" <<'EOF'
 exit 1
 EOF
 chmod +x "$TMP_ROOT/bin14/pkexec" "$TMP_ROOT/bin14/flatpak"
-rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log" "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_all_pk_fp.log"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log" "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_all_pk_fp.log"
 set +e
 PATH="$TMP_ROOT/bin14:/usr/bin:/bin" bash -c "$SILENT_ALL_THREE_CMD" >/dev/null 2>&1
 PKFP_RC=$?
 set -e
 LOG14="$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log"
-[[ -f "$LOG14" ]] || LOG14="$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_all_pk_fp.log"
+[[ -f "$LOG14" ]] || LOG14="$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_all_pk_fp.log"
 if [[ "$PKFP_RC" -eq 0 ]] || ! grep -q '\[PKEXEC_FAILED\]' "$LOG14" 2>/dev/null || ! grep -q '\[FAILED\] flatpak' "$LOG14" 2>/dev/null; then
     fail "AC-2 multi-repo pkexec=127 + flatpak fail lost [FAILED] flatpak (rc=$PKFP_RC log=$(cat "$LOG14" 2>/dev/null || true))"
 else
@@ -520,7 +520,7 @@ SHELL=/bin/true PATH="$TMP_ROOT/bin15:/usr/bin:/bin" bash -c "$TERM_EXEC_SHELL_C
 EXEC_SHELL_OUTER_RC=$?
 set -e
 RC_EXEC_FILE="$XDG_RUNTIME_DIR/aptupdate/term_rc_exec"
-[[ -f "$RC_EXEC_FILE" ]] || RC_EXEC_FILE="$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/term_rc_exec"
+[[ -f "$RC_EXEC_FILE" ]] || RC_EXEC_FILE="$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/term_rc_exec"
 RC_VAL="$(cat "$RC_EXEC_FILE" 2>/dev/null | tr -d '[:space:]' || true)"
 set +e
 printf '\n' | PATH="$TMP_ROOT/bin15:/usr/bin:/bin" bash -c "$TERM_PAUSE_FAIL_CMD" >/dev/null 2>&1
@@ -575,9 +575,9 @@ else
     pass "AC-4 buildTerminalCommand refuses symlinked logDir cleanly"
 fi
 
-mkdir -p "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid"
-rm -f "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/debug.log" "$TMP_ROOT/victim_canary"
-ln -s "$TMP_ROOT/victim_canary" "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/debug.log"
+mkdir -p "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid"
+rm -f "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/debug.log" "$TMP_ROOT/victim_canary"
+ln -s "$TMP_ROOT/victim_canary" "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/debug.log"
 cat >"$TMP_ROOT/tst_debug_sym_clear.qml" <<'EOF'
 import QtQuick
 import QtTest
@@ -594,7 +594,7 @@ Item {
         name: "DebugSymClear"
         when: windowShown
         function test_dangling_symlink_and_clear() {
-            var comp = Qt.createComponent("file://__ROOT_DIR__/hadbilen.aptupdate.plasmoid/contents/service/Debug.qml")
+            var comp = Qt.createComponent("file://__ROOT_DIR__/tozhax.aptupdate.plasmoid/contents/service/Debug.qml")
             compare(comp.status, Component.Ready, comp.errorString())
             var d = comp.createObject(parent)
             verify(d !== null)
@@ -621,7 +621,7 @@ else
     pass "AC-4 Debug.qml refuses dangling debug.log symlink cleanly"
 fi
 
-rm -f "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/debug.log"
+rm -f "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/debug.log"
 cat >"$TMP_ROOT/tst_debug_clear.qml" <<'EOF'
 import QtQuick
 import QtTest
@@ -638,7 +638,7 @@ Item {
         name: "DebugClear"
         when: windowShown
         function test_write_then_clear() {
-            var comp = Qt.createComponent("file://__ROOT_DIR__/hadbilen.aptupdate.plasmoid/contents/service/Debug.qml")
+            var comp = Qt.createComponent("file://__ROOT_DIR__/tozhax.aptupdate.plasmoid/contents/service/Debug.qml")
             compare(comp.status, Component.Ready, comp.errorString())
             var d = comp.createObject(parent)
             verify(d !== null)
@@ -662,7 +662,7 @@ p, root = sys.argv[1], sys.argv[2]
 txt = open(p, "r", encoding="utf-8").read().replace("__ROOT_DIR__", root)
 open(p, "w", encoding="utf-8").write(txt)
 PY
-if ! QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import "$MOCKS_DIR" -input "$TMP_ROOT/tst_debug_clear.qml" >"$TMP_ROOT/dbg_clr.out" 2>&1 || [[ ! -f "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/debug.log" ]] || [[ -s "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/debug.log" ]]; then
+if ! QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import "$MOCKS_DIR" -input "$TMP_ROOT/tst_debug_clear.qml" >"$TMP_ROOT/dbg_clr.out" 2>&1 || [[ ! -f "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/debug.log" ]] || [[ -s "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/debug.log" ]]; then
     fail "AC-4 Debug.qml.clear() did not truncate debug.log to 0 bytes ($(cat "$TMP_ROOT/dbg_clr.out" 2>/dev/null || true))"
 else
     pass "AC-4 Debug.qml.clear() empties debug.log with atomic rewrite"
@@ -841,9 +841,9 @@ fi
 # Test 23 (Packaging): scripts/package.sh with relative ./rel_out and __pycache__ pruning
 mkdir -p "$TMP_ROOT/pkg_repo"
 cp -a "$ROOT_DIR/scripts" "$TMP_ROOT/pkg_repo/"
-cp -a "$ROOT_DIR/hadbilen.aptupdate.plasmoid" "$TMP_ROOT/pkg_repo/"
-mkdir -p "$TMP_ROOT/pkg_repo/hadbilen.aptupdate.plasmoid/contents/__pycache__"
-touch "$TMP_ROOT/pkg_repo/hadbilen.aptupdate.plasmoid/contents/__pycache__/junk.pyc"
+cp -a "$ROOT_DIR/tozhax.aptupdate.plasmoid" "$TMP_ROOT/pkg_repo/"
+mkdir -p "$TMP_ROOT/pkg_repo/tozhax.aptupdate.plasmoid/contents/__pycache__"
+touch "$TMP_ROOT/pkg_repo/tozhax.aptupdate.plasmoid/contents/__pycache__/junk.pyc"
 (cd "$TMP_ROOT" && "$TMP_ROOT/pkg_repo/scripts/package.sh" ./rel_out >/dev/null 2>&1)
 PKG_OUT_FILE="$(ls "$TMP_ROOT/rel_out"/*.plasmoid 2>/dev/null | head -n1 || true)"
 if [[ -z "$PKG_OUT_FILE" ]] || ! unzip -tq "$PKG_OUT_FILE" >/dev/null 2>&1 || unzip -Z1 "$PKG_OUT_FILE" | grep -q "__pycache__"; then
@@ -897,13 +897,13 @@ echo "E: Unable to locate package broken-demo-pkg" >&2
 exit 100
 EOF
 chmod +x "$TMP_ROOT/bin25/apt-get"
-rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" "$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" "$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
 set +e
 STDERR25="$(PATH="$TMP_ROOT/bin25:/usr/bin:/bin" bash -c "$SILENT_APT_CMD" 2>&1 >/dev/null)"
 RC25=$?
 set -e
 LOG25="$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
-[[ -f "$LOG25" ]] || LOG25="$XDG_CACHE_HOME/hadbilen.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
+[[ -f "$LOG25" ]] || LOG25="$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs/aptupdate_last_error_all.log"
 if [[ "$RC25" -ne 1 ]] || ! grep -q '\[FAILED\] apt' "$LOG25" 2>/dev/null || ! grep -q '\[STDERR\]' "$LOG25" 2>/dev/null || ! grep -q 'Unable to locate package broken-demo-pkg' "$LOG25" 2>/dev/null || [[ "$STDERR25" != *"Unable to locate package broken-demo-pkg"* ]]; then
     fail "Milestone 57 AC-2 silent stderr capture failed (rc=$RC25 stderr='$STDERR25' log='$(cat "$LOG25" 2>/dev/null || true)')"
 else
@@ -1020,7 +1020,7 @@ import json, os, re, sys, xml.etree.ElementTree as ET
 
 root = sys.argv[1]
 ns = {"k": "http://www.kde.org/standards/kcfg/1.0"}
-tree = ET.parse(os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/config/main.xml"))
+tree = ET.parse(os.path.join(root, "tozhax.aptupdate.plasmoid/contents/config/main.xml"))
 xml_entries = {}
 for entry in tree.findall(".//k:entry", ns):
     name = entry.attrib["name"]
@@ -1039,9 +1039,9 @@ qml_text = open(os.path.join(root, "tests/mocks/org/kde/plasma/plasmoid/ConfigDe
 qml_entries = {m.group(2): m.group(3).strip() for m in re.finditer(r"property\s+(\w+)\s+(\w+)\s*:\s*(.+)", qml_text)}
 assert xml_entries == qml_entries, f"ConfigDefaults parity drift: xml_only={set(xml_entries)-set(qml_entries)} qml_only={set(qml_entries)-set(xml_entries)}"
 
-meta = json.load(open(os.path.join(root, "hadbilen.aptupdate.plasmoid/metadata.json"), "r", encoding="utf-8"))
+meta = json.load(open(os.path.join(root, "tozhax.aptupdate.plasmoid/metadata.json"), "r", encoding="utf-8"))
 kp = meta.get("KPlugin") or {}
-assert kp.get("Id") == "hadbilen.aptupdate.plasmoid", f"KPlugin.Id changed: {kp.get('Id')}"
+assert kp.get("Id") == "tozhax.aptupdate.plasmoid", f"KPlugin.Id changed: {kp.get('Id')}"
 assert "Depends" not in kp, "metadata.json must not declare Depends"
 print(f"PARITY_OK:{len(xml_entries)}")
 PY
@@ -1232,13 +1232,13 @@ python3 - "$ROOT_DIR" <<'PY' >"$TMP_ROOT/cfg6_parity.out" 2>&1
 import os, re, sys, xml.etree.ElementTree as ET
 root = sys.argv[1]
 ns = {"k": "http://www.kde.org/standards/kcfg/1.0"}
-tree = ET.parse(os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/config/main.xml"))
+tree = ET.parse(os.path.join(root, "tozhax.aptupdate.plasmoid/contents/config/main.xml"))
 keys = {e.attrib["name"] for e in tree.findall(".//k:entry", ns)}
-cfg_qml = open(os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/config/config.qml"), "r", encoding="utf-8").read()
+cfg_qml = open(os.path.join(root, "tozhax.aptupdate.plasmoid/contents/config/config.qml"), "r", encoding="utf-8").read()
 sources = re.findall(r'source:\s*"([^"]+)"', cfg_qml)
 assert len(sources) == 6, f"Expected 6 ConfigCategory pages, got {len(sources)}: {sources}"
 for rel in sources:
-    p = os.path.join(root, "hadbilen.aptupdate.plasmoid/contents/ui", rel)
+    p = os.path.join(root, "tozhax.aptupdate.plasmoid/contents/ui", rel)
     txt = open(p, "r", encoding="utf-8").read()
     for k in sorted(keys):
         assert re.search(rf'\bproperty\s+\w+\s+cfg_{re.escape(k)}\b', txt), f"{os.path.basename(p)} missing cfg_{k}"
