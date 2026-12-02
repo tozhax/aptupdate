@@ -1420,7 +1420,8 @@ Item {
                 verify(!envC.main.isChecking, "Check cycle must finalize once retries and probes finish")
                 verify(!envC.main.isRetrying)
                 verify(envC.main.checkErrors.flatpak, "Exhausted Flatpak retries must set checkErrors.flatpak")
-                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "!anyCheckErr guard must skip saveCache() when any check source failed")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX") >= 1, "Partial-success cycle (healthy APT + failed Flatpak) must persist healthy cache and advance lastCheckIso")
+                verify(envC.main.hasCheckedOnce, "Partial-success cycle must mark hasCheckedOnce=true")
                 verify(P5S.DataSourceRegistry.countHistoryMatching("Critical System Updates") >= 1, "APT security alert must still fire after Flatpak exhausts retries")
             } finally {
                 envC.main.destroy()
@@ -1625,6 +1626,373 @@ Item {
             } finally {
                 envG.main.destroy()
                 envG.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_19_m59_partial_check_degradation_and_cache_progression() {
+            // A. Partial check failure isolates failed Snap, keeps APT actionable, skips Snap in Update All (silent + terminal),
+            //    keeps updateErrors retryable, and allows Flatpak Update All when APT is both locked and check-failed.
+            var failSnap = true
+            var failApt = false
+            var failFlatpak = false
+            var holdSnap = false
+            var aptCountStr = "2\n"
+            var aptListStr = "bash 5.2 -> 5.3 Ubuntu/noble\ncurl 8.0 -> 8.1 Ubuntu/noble\n"
+            var flatpakListStr = ""
+            var env = createMain({
+                startupCheckMode: 0,
+                hasSnap: true,
+                enableSnapUpdates: true,
+                hasFlatpak: true,
+                enableFlatpakUpdates: true,
+                hasFwupd: false,
+                enableFwupdUpdates: false,
+                silentUpdate: true,
+                termCmd: "konsole -e bash -c"
+            }, function(src) {
+                if (src.indexOf("command -v snap") !== -1) return { exitCode: 0, stdout: "1\n" }
+                if (src.indexOf("command -v flatpak") !== -1) return { exitCode: 0, stdout: "1\n" }
+                if (src.indexOf("command -v fwupdmgr") !== -1) return { exitCode: 0, stdout: "0\n" }
+                if (src.indexOf("apt-get -s") !== -1 && src.indexOf("END {print c+0}") !== -1) {
+                    if (failApt) return { exitCode: 100, stdout: "", stderr: "E: dpkg broken" }
+                    return { exitCode: 0, stdout: aptCountStr }
+                }
+                if (src.indexOf("apt-get -s") !== -1) {
+                    if (failApt) return { exitCode: 100, stdout: "", stderr: "E: list failed" }
+                    return { exitCode: 0, stdout: aptListStr }
+                }
+                if (src.indexOf("snap refresh --list") !== -1) {
+                    if (holdSnap) return { hold: true }
+                    if (failSnap) return { exitCode: 124, stdout: "", stderr: "" }
+                    return { exitCode: 0, stdout: "" }
+                }
+                if (src.indexOf("flatpak remote-ls") !== -1) {
+                    if (failFlatpak) return { exitCode: 1, stdout: "", stderr: "flathub error" }
+                    return { exitCode: 0, stdout: flatpakListStr }
+                }
+                if (src.indexOf("pkexec") !== -1 || src.indexOf("aptupdate-job") !== -1 || src.indexOf("konsole") !== -1) {
+                    return { hold: true }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                // Seed cached Snap package before Snap times out
+                env.main.tSnap = "1"
+                env.main.listSnap = "firefox\tfirefox\tsnap\t130\t131"
+                env.main.hasCheckedOnce = false
+                env.main.lastCheckIso = ""
+                P5S.DataSourceRegistry.history = []
+
+                env.main.refreshAll()
+                wait(80)
+
+                verify(env.main.isRepoCheckFailed("snap"), "Timed-out Snap must be marked check-failed")
+                verify(!env.main.isRepoCheckFailed("apt"), "Healthy APT must not be marked check-failed")
+                verify(!env.main.allEnabledReposCheckFailed(), "Partial failure must keep allEnabledReposCheckFailed()=false")
+                verify(env.main.hasCheckedOnce, "Partial-success cycle must set hasCheckedOnce=true")
+                verify(env.main.lastCheckIso !== "", "Partial-success cycle must advance lastCheckIso")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX") >= 1, "Partial-success cycle must persist cache.json")
+
+                // Per-repo & Update All guards
+                verify(!env.main.canUpdate("snap"), "Check-failed Snap must disable canUpdate('snap')")
+                verify(!env.main.canUpdatePackage("snap", "firefox", "firefox"), "Check-failed Snap must disable canUpdatePackage")
+                verify(env.main.canUpdate("apt"), "Healthy APT must stay actionable")
+                verify(env.main.canUpdateAll(), "Healthy APT must keep canUpdateAll() enabled despite check-failed Snap")
+
+                // Silent Update All must skip check-failed Snap and preserve checkErrors.snap until post-update rescan
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(40)
+                var silentExecs = P5S.DataSourceRegistry.history.filter(function(h) { return h && String(h.source).indexOf("pkexec") !== -1 })
+                compare(silentExecs.length, 1, "Silent Update All must launch for healthy APT")
+                compare(String(silentExecs[0].source).indexOf("snap refresh"), -1, "Silent Update All must exclude check-failed Snap")
+                verify(env.main.isRepoCheckFailed("snap"), "launchUpdate() must not wipe checkErrors.snap before post-update rescan")
+                env.main.abortUpdate()
+                wait(40)
+
+                // Terminal Update All must also exclude check-failed Snap
+                env.cfg.silentUpdate = false
+                env.main.setCheckError("snap", true, "Update check timed out.")
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(40)
+                var termExecs = P5S.DataSourceRegistry.history.filter(function(h) { return h && String(h.source).indexOf("konsole") !== -1 })
+                compare(termExecs.length, 1, "Terminal Update All must launch for healthy APT")
+                compare(String(termExecs[0].source).indexOf("snap refresh"), -1, "Terminal Update All must exclude check-failed Snap")
+                env.main.abortUpdate()
+                wait(40)
+
+                // When ONLY check-failed Snap has cached updates, canUpdateAll() is false and launchUpdate() notifies Source Unavailable
+                env.main.tApt = "0"
+                env.main.listApt = ""
+                env.main.tSnap = "1"
+                env.main.setCheckError("snap", true, "Update check timed out.")
+                verify(!env.main.hasHealthyInstallableUpdate(), "No healthy installable updates remain when only check-failed Snap has cached items")
+                verify(!env.main.canUpdateAll(), "canUpdateAll() must be false when only check-failed repos have cached updates")
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(30)
+                verify(P5S.DataSourceRegistry.countHistoryMatching("Source Unavailable") >= 1, "Blocked launchUpdate must emit Source Unavailable notification")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("konsole"), 0, "Blocked launchUpdate must not launch terminal")
+
+                // updateErrors (install failure with healthy check) must remain retryable
+                env.main.setCheckError("snap", false, "")
+                env.main.setUpdateErrorState(true, "Snap refresh failed once", ["snap"])
+                verify(env.main.updateErrors.snap)
+                verify(!env.main.isRepoCheckFailed("snap"))
+                verify(env.main.canUpdate("snap"), "updateErrors.snap must NEVER disable retrying Snap install")
+                verify(env.main.canUpdatePackage("snap", "firefox", "firefox"), "updateErrors.snap must keep single package retryable")
+                env.main.setUpdateErrorState(false, "")
+
+                // APT locked + APT check-failed must NOT block Update All for healthy Flatpak;
+                // launchUpdate (silent + terminal) must run ONLY Flatpak without apt-get/sudo apt/pkexec
+                // and preserve unrelated updateErrors.apt on the skipped check-failed repo.
+                env.main.tApt = "2"
+                env.main.tSnap = "0"
+                env.main.tFlatpak = "1"
+                env.main.isPkgManagerBusy = true
+                env.main.setCheckError("apt", true, "APT check failed")
+                env.main.setUpdateErrorState(true, "Earlier APT update failure", ["apt"])
+                verify(env.main.canUpdateAll(), "Locked+check-failed APT must not block healthy Flatpak Update All")
+                env.cfg.silentUpdate = true
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(40)
+                var fpSilentExecs = P5S.DataSourceRegistry.history.filter(function(h) { return h && String(h.source).indexOf("flatpak update -y") !== -1 })
+                compare(fpSilentExecs.length, 1, "Silent Update All must launch Flatpak when APT is locked and check-failed")
+                compare(String(fpSilentExecs[0].source).indexOf("apt-get"), -1, "Silent Update All must exclude check-failed APT")
+                compare(String(fpSilentExecs[0].source).indexOf("pkexec"), -1, "Flatpak-only silent Update All must not invoke pkexec")
+                verify(env.main.updateErrors.apt, "Skipping check-failed APT must preserve its unretried updateErrors.apt")
+                env.main.abortUpdate()
+                wait(40)
+                env.cfg.silentUpdate = false
+                env.main.setCheckError("apt", true, "APT check failed")
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(40)
+                var fpTermExecs = P5S.DataSourceRegistry.history.filter(function(h) { return h && String(h.source).indexOf("konsole") !== -1 })
+                compare(fpTermExecs.length, 1, "Terminal Update All must launch Flatpak when APT is locked and check-failed")
+                verify(String(fpTermExecs[0].source).indexOf("flatpak update -y") !== -1, "Terminal Update All must run flatpak update -y")
+                compare(String(fpTermExecs[0].source).indexOf("sudo apt"), -1, "Terminal Update All must exclude check-failed APT")
+                env.main.abortUpdate()
+                wait(40)
+
+                // Locked + check-failed APT with NO other healthy updates -> Source Unavailable (not Package Manager Busy)
+                env.main.tFlatpak = "0"
+                env.main.lockBlockedUpdate = false
+                env.main.setCheckError("apt", true, "APT check failed")
+                compare(env.main.updaterService.getEffectiveUpdateCommand(), "", "getEffectiveUpdateCommand must return '' when APT failed check and no healthy Snap/Flatpak exist")
+                compare(env.main.updaterService.getEffectiveSilentUpdateCommand(), "", "getEffectiveSilentUpdateCommand must return '' when APT failed check and no healthy Snap/Flatpak exist")
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(30)
+                env.main.updaterService.launchGroupUpdate("apt")
+                wait(30)
+                verify(P5S.DataSourceRegistry.countHistoryMatching("Source Unavailable") >= 2, "Locked+check-failed APT must report Source Unavailable")
+                verify(!env.main.lockBlockedUpdate, "Check-failed APT must not falsely latch lockBlockedUpdate")
+                env.main.isPkgManagerBusy = false
+                env.main.setCheckError("apt", false, "")
+                env.main.setUpdateErrorState(false, "")
+
+                // Flatpak-only check-failed cached update -> hasHealthyInstallableUpdate=false, canUpdateAll=false, launchGroup/launchOne notify Source Unavailable
+                env.main.tApt = "0"
+                env.main.tSnap = "0"
+                env.main.tFlatpak = "1"
+                env.main.setCheckError("flatpak", true, "Flathub timeout")
+                verify(!env.main.hasHealthyInstallableUpdate(), "Check-failed Flatpak must not count as healthy installable update")
+                verify(!env.main.canUpdateAll(), "Check-failed Flatpak-only must disable canUpdateAll()")
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchUpdate()
+                wait(30)
+                env.main.updaterService.launchGroupUpdate("flatpak")
+                wait(30)
+                env.main.updaterService.launchOneUpdate("App", "flatpak", "org.example.App", "stable")
+                wait(30)
+                verify(P5S.DataSourceRegistry.countHistoryMatching("Source Unavailable") >= 3, "launchUpdate/launchGroup/launchOne on check-failed Flatpak must emit Source Unavailable")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("flatpak update"), 0, "Check-failed Flatpak must never dispatch flatpak update")
+                env.main.setCheckError("flatpak", false, "")
+                env.main.tFlatpak = "0"
+
+                // checkNotification() must exclude check-failed APT cached security updates when Snap is healthy
+                env.cfg.notifyOnUpdates = true
+                env.cfg.notifyOnStartup = true
+                env.cfg.notificationThreshold = 1
+                env.main.previousTotal = 0
+                env.main.lastNotifiedTotal = 0
+                env.main.lastNotifiedHasSecurity = false
+                env.main.tApt = "1"
+                env.main.listApt = "openssl 3.0 -> 3.1 Ubuntu:24.04/noble-security amd64"
+                env.main.tSnap = "0"
+                env.main.setCheckError("apt", true, "APT failed")
+                P5S.DataSourceRegistry.history = []
+                env.main.checkNotification()
+                wait(30)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("Critical System Updates"), 0, "checkNotification() must suppress stale security listApt when APT is check-failed")
+                env.main.setCheckError("apt", false, "")
+                env.main.tApt = "0"
+                env.main.listApt = ""
+                env.cfg.notifyOnUpdates = false
+
+                // dismissedErrorMsg re-arming: repeated identical helper error re-arms; clearing unrelated check error does NOT re-arm dismissed updateError
+                env.main.clearRepoErrors()
+                env.main.setHelperError(true, "Could not open the KDE logout prompt via session D-Bus.")
+                env.main.dismissedErrorMsg = true
+                env.main.setHelperError(true, "Could not open the KDE logout prompt via session D-Bus.")
+                verify(!env.main.dismissedErrorMsg, "Repeated identical helper failure must re-arm dismissedErrorMsg")
+                env.main.clearRepoErrors()
+                env.main.setUpdateErrorState(true, "Earlier snap error", ["snap"])
+                env.main.setCheckError("flatpak", true, "Transient flatpak error")
+                env.main.dismissedErrorMsg = true
+                env.main.setCheckError("flatpak", false, "")
+                verify(env.main.dismissedErrorMsg, "Clearing an unrelated check error must not spuriously re-open a dismissed updateError")
+                env.main.clearRepoErrors()
+
+                // Watchdog timeout on hung Snap while APT succeeded still persists cache & advances lastCheckIso
+                aptCountStr = "0\n"
+                aptListStr = ""
+                holdSnap = true
+                failSnap = false
+                failFlatpak = false
+                var beforeWdIso = "2025-01-01T00:00:00.000Z"
+                env.main.lastCheckIso = beforeWdIso
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(40)
+                var wd = findWatchdogTimer(env.main)
+                verify(wd !== null)
+                wd.triggered()
+                wait(40)
+                verify(env.main.isRepoCheckFailed("snap"), "Watchdog timeout must mark Snap check-failed")
+                verify(env.main.lastCheckIso !== beforeWdIso, "Partial-success watchdog timeout must advance lastCheckIso")
+                verify(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX") >= 1, "Partial-success watchdog timeout must call saveCache()")
+
+                // Total check failure (all enabled sources fail) must SKIP saveCache() and NOT advance lastCheckIso
+                holdSnap = false
+                failApt = true
+                failSnap = true
+                failFlatpak = true
+                var frozenIso = env.main.lastCheckIso
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(80)
+                verify(env.main.allEnabledReposCheckFailed(), "All enabled sources failing must set allEnabledReposCheckFailed()=true")
+                compare(env.main.lastCheckIso, frozenIso, "Total check failure must NOT advance lastCheckIso")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "Total check failure must skip saveCache()")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // B. Single-source APT where countArch() succeeds ("2") but listArch() fails or hangs ->
+            //    allEnabledReposCheckFailed()=true -> skips saveCache() and never corrupts tApt
+            var holdListArchB = false
+            var envB = createMain({
+                startupCheckMode: 0,
+                hasSnap: false,
+                enableSnapUpdates: false,
+                hasFlatpak: false,
+                enableFlatpakUpdates: false,
+                hasFwupd: false,
+                enableFwupdUpdates: false
+            }, function(src) {
+                if (src.indexOf("command -v snap") !== -1) return { exitCode: 0, stdout: "0\n" }
+                if (src.indexOf("command -v flatpak") !== -1) return { exitCode: 0, stdout: "0\n" }
+                if (src.indexOf("command -v fwupdmgr") !== -1) return { exitCode: 0, stdout: "0\n" }
+                if (src.indexOf("apt-get -s") !== -1 && src.indexOf("END {print c+0}") !== -1) {
+                    return { exitCode: 0, stdout: "2\n" }
+                }
+                if (src.indexOf("apt-get -s") !== -1) {
+                    if (holdListArchB) return { hold: true }
+                    return { exitCode: 100, stdout: "", stderr: "E: listArch failed" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                envB.main.tApt = "0"
+                envB.main.listApt = ""
+                envB.main.lastCheckIso = "2025-01-01T00:00:00.000Z"
+                P5S.DataSourceRegistry.history = []
+                envB.main.refreshAll()
+                wait(80)
+                verify(envB.main.isRepoCheckFailed("apt"), "Failed listArch must mark APT check-failed")
+                verify(envB.main.allEnabledReposCheckFailed(), "APT-only listArch failure must mark allEnabledReposCheckFailed()=true")
+                compare(envB.main.tApt, "0", "Failed listArch must not commit split-brain tApt='2' while listApt is empty")
+                compare(envB.main.lastCheckIso, "2025-01-01T00:00:00.000Z", "APT-only listArch failure must not advance lastCheckIso")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "APT-only listArch failure must skip saveCache()")
+
+                // Watchdog timeout on hung listArch after countArch("2") -> skips saveCache() and keeps lastCheckIso frozen
+                holdListArchB = true
+                P5S.DataSourceRegistry.history = []
+                envB.main.refreshAll()
+                wait(40)
+                var wdB = findWatchdogTimer(envB.main)
+                verify(wdB !== null)
+                wdB.triggered()
+                wait(40)
+                verify(envB.main.isRepoCheckFailed("apt"), "Hung listArch watchdog timeout must mark APT check-failed")
+                compare(envB.main.tApt, "0", "Hung listArch watchdog timeout must not commit split-brain tApt")
+                compare(envB.main.lastCheckIso, "2025-01-01T00:00:00.000Z", "Hung listArch watchdog timeout must not advance lastCheckIso")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "Hung listArch watchdog timeout must skip saveCache()")
+            } finally {
+                envB.main.destroy()
+                envB.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+
+            // C. Watchdog connectivity timeout (while APT succeeded & preserved updateError dismissed) skips saveCache(),
+            //    surfaces connectivity error message, re-arms dismissedErrorMsg; hung provider-snap probe marks Snap check-failed.
+            var holdConnC = true
+            var holdSnapProbeC = false
+            var envC2 = createMain({
+                startupCheckMode: 0,
+                hasSnap: true,
+                enableSnapUpdates: true,
+                hasFlatpak: false,
+                enableFlatpakUpdates: false,
+                hasFwupd: false,
+                enableFwupdUpdates: false
+            }, function(src) {
+                if (src.indexOf("ip -o route get") !== -1) {
+                    return holdConnC ? { hold: true } : { exitCode: 0, stdout: "1\n" }
+                }
+                if (src.indexOf("command -v snap") !== -1) {
+                    return holdSnapProbeC ? { hold: true } : { exitCode: 0, stdout: "1\n" }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                envC2.main.setUpdateErrorState(true, "Earlier apt update error", ["apt"])
+                envC2.main.dismissedErrorMsg = true
+                envC2.main.lastCheckIso = "2025-02-02T00:00:00.000Z"
+                P5S.DataSourceRegistry.history = []
+                envC2.main.refreshAll(true)
+                wait(40)
+                var wdC2 = findWatchdogTimer(envC2.main)
+                verify(wdC2 !== null)
+                wdC2.triggered()
+                wait(40)
+                verify(envC2.main.connectivityError, "Held connectivity watchdog must set connectivityError")
+                verify(!envC2.main.dismissedErrorMsg, "Connectivity timeout must re-arm dismissedErrorMsg even with preserved updateError")
+                verify(envC2.main.lastErrorMessage.indexOf("Connectivity check timed out or failed.") !== -1, "Connectivity timeout message must append even when preserved updateError exists")
+                compare(envC2.main.lastCheckIso, "2025-02-02T00:00:00.000Z", "Connectivity timeout must not advance lastCheckIso even though APT succeeded")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "Connectivity timeout must skip saveCache() even though APT succeeded")
+
+                // Hung provider-snap probe -> watchdog marks checkErrors.snap = true
+                holdConnC = false
+                holdSnapProbeC = true
+                envC2.main.refreshAll()
+                wait(40)
+                wdC2.triggered()
+                wait(40)
+                verify(envC2.main.isRepoCheckFailed("snap"), "Hung provider-snap probe must mark checkErrors.snap = true on watchdog timeout")
+            } finally {
+                envC2.main.destroy()
+                envC2.cfg.destroy()
                 P5S.DataSourceRegistry.reset()
             }
         }

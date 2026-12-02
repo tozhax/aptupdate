@@ -2468,5 +2468,495 @@ Item {
                 cfg.silentUpdate = origSilent
             }
         }
+
+        function test_m59_nonblocking_error_banners_degraded_sources_and_compact_tooltip() {
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            var origHasSnap = cfg.hasSnap
+            var origHasFlatpak = cfg.hasFlatpak
+            var origHasFwupd = cfg.hasFwupd
+            var origEnSnap = cfg.enableSnapUpdates
+            var origEnFlatpak = cfg.enableFlatpakUpdates
+            var origEnFwupd = cfg.enableFwupdUpdates
+            var origGroup = cfg.groupUpdates
+            var origSep = cfg.separateResult
+            var origDot = cfg.mainDot
+            try {
+                cfg.hasSnap = true
+                cfg.hasFlatpak = true
+                cfg.hasFwupd = true
+                cfg.enableSnapUpdates = true
+                cfg.enableFlatpakUpdates = true
+                cfg.enableFwupdUpdates = true
+                cfg.groupUpdates = true
+                cfg.separateResult = false
+                cfg.mainDot = false
+
+                var u = createUpdater()
+                var wrapperQml =
+                    'import QtQuick\n' +
+                    'import "../hadbilen.aptupdate.plasmoid/contents/ui" as UI\n' +
+                    'Item {\n' +
+                    '    width: 440; height: 520\n' +
+                    '    property var plasmoid: harness.plasmoid\n' +
+                    '    property var updater: harness.updater\n' +
+                    '    property var cmd: harness.cmd\n' +
+                    '    property var main: QtObject {\n' +
+                    '        property string osId: "ubuntu"\n' +
+                    '        property string osIdLike: "debian"\n' +
+                    '        property string tApt: "0"\n' +
+                    '        property string tSnap: "0"\n' +
+                    '        property string tFlatpak: "0"\n' +
+                    '        property string tFwupd: "0"\n' +
+                    '        property string listApt: ""\n' +
+                    '        property string listSnap: ""\n' +
+                    '        property string listFlatpak: ""\n' +
+                    '        property string listFwupd: ""\n' +
+                    '        property string lastCheckTime: "Today 18:42"\n' +
+                    '        property string lastCheckIso: ""\n' +
+                    '        property bool lastCheckOffline: false\n' +
+                    '        property bool aptIndexStale: false\n' +
+                    '        property int aptIndexAgeDays: 0\n' +
+                    '        property bool isChecking: false\n' +
+                    '        property bool isRetrying: false\n' +
+                    '        property bool isInstalling: false\n' +
+                    '        property bool isOnUpdate: false\n' +
+                    '        property bool isUpdatingAll: false\n' +
+                    '        property bool hasActiveSilentUpdate: false\n' +
+                    '        property bool hasActiveTerminalUpdate: false\n' +
+                    '        property bool silentUpdateLongRunning: false\n' +
+                    '        property bool hasError: false\n' +
+                    '        property bool updateError: false\n' +
+                    '        property bool connectivityError: false\n' +
+                    '        property bool hasCheckedOnce: true\n' +
+                    '        property bool isStartupDelaying: false\n' +
+                    '        property bool isPkgManagerBusy: false\n' +
+                    '        property bool lockBlockedUpdate: false\n' +
+                    '        property bool expanded: true\n' +
+                    '        property bool isPrewarmed: true\n' +
+                    '        property bool rebootRequired: false\n' +
+                    '        property bool releaseUpgradeAvailable: false\n' +
+                    '        property string releaseUpgradeVersion: ""\n' +
+                    '        property bool dismissedRebootMsg: false\n' +
+                    '        property bool dismissedReleaseUpgradeMsg: false\n' +
+                    '        property bool dismissedBusyLockMsg: false\n' +
+                    '        property bool dismissedOfflineMsg: false\n' +
+                    '        property bool dismissedStaleIndexMsg: false\n' +
+                    '        property bool dismissedErrorMsg: false\n' +
+                    '        property bool dismissedLongRunningMsg: false\n' +
+                    '        property string lastErrorMessage: ""\n' +
+                    '        property var repoErrors: ({ apt: false, snap: false, flatpak: false, fwupd: false })\n' +
+                    '        property var checkErrors: ({ apt: false, snap: false, flatpak: false, fwupd: false })\n' +
+                    '        property var checkErrorMessages: ({ apt: "", snap: "", flatpak: "", fwupd: "" })\n' +
+                    '        property var updateErrors: ({ apt: false, snap: false, flatpak: false })\n' +
+                    '        property var updatingRepos: ({ apt: false, snap: false, flatpak: false })\n' +
+                    '        property bool enableSnapUpdates: plasmoid.configuration.enableSnapUpdates\n' +
+                    '        property bool enableFlatpakUpdates: plasmoid.configuration.enableFlatpakUpdates\n' +
+                    '        property bool enableFwupdUpdates: plasmoid.configuration.enableFwupdUpdates\n' +
+                    '        property bool hasSnap: plasmoid.configuration.hasSnap\n' +
+                    '        property bool hasFlatpak: plasmoid.configuration.hasFlatpak\n' +
+                    '        property bool hasFwupd: plasmoid.configuration.hasFwupd\n' +
+                    '        function isRepoCheckFailed(r) { return Boolean(checkErrors && checkErrors[r]) }\n' +
+                    '        function isRepoBusy(r) { return Boolean(updatingRepos[r]) }\n' +
+                    '        function isPackageBusy(r, p, a) { return false }\n' +
+                    '        function canUpdate(r) { return r !== "fwupd" && !isChecking && !isUpdatingAll && !lastCheckOffline && !connectivityError && !isRepoCheckFailed(r) && !isRepoBusy(r) && (r !== "apt" || !isPkgManagerBusy) }\n' +
+                    '        function canUpdatePackage(r, p, a) { return canUpdate(r) }\n' +
+                    '        function hasHealthyInstallableUpdate() {\n' +
+                    '            return ((!isRepoCheckFailed("apt") ? (parseInt(tApt, 10) || 0) : 0) +\n' +
+                    '                ((enableSnapUpdates && hasSnap && !isRepoCheckFailed("snap")) ? (parseInt(tSnap, 10) || 0) : 0) +\n' +
+                    '                ((enableFlatpakUpdates && hasFlatpak && !isRepoCheckFailed("flatpak")) ? (parseInt(tFlatpak, 10) || 0) : 0)) > 0\n' +
+                    '        }\n' +
+                    '        function hasInstallableUpdate() { return ((parseInt(tApt, 10) || 0) + (parseInt(tSnap, 10) || 0) + (parseInt(tFlatpak, 10) || 0)) > 0 }\n' +
+                    '        function hasUpdate() { return hasInstallableUpdate() || (parseInt(tFwupd, 10) || 0) > 0 }\n' +
+                    '        function canUpdateAll() { return hasHealthyInstallableUpdate() && !isChecking && !isInstalling && !lastCheckOffline && !connectivityError }\n' +
+                    '        property int clearRepoErrorsCalls: 0\n' +
+                    '        function refreshAll() {}\n' +
+                    '        function abortUpdate() {}\n' +
+                    '        function clearPendingRetries() {}\n' +
+                    '        function clearRepoErrors() { clearRepoErrorsCalls += 1 }\n' +
+                    '    }\n' +
+                    '    property alias fullView: fullComp\n' +
+                    '    property alias compactView: compactComp\n' +
+                    '    property alias tooltipView: tooltipComp\n' +
+                    '    UI.Full { id: fullComp; width: 440; height: 500 }\n' +
+                    '    UI.Compact { id: compactComp; width: 48; height: 48; visible: false }\n' +
+                    '    UI.Tooltip { id: tooltipComp; width: 320; height: 220; visible: false }\n' +
+                    '}\n'
+
+                var wrap = Qt.createQmlObject(wrapperQml, harness, "m59Harness")
+                verify(wrap !== null)
+                try {
+                    // 1. Screenshot scenario: 0 updates everywhere, Snap check timed out
+                    wrap.main.hasError = true
+                    wrap.main.lastErrorMessage = "Snap: Update check timed out."
+                    wrap.main.checkErrors = { apt: false, snap: true, flatpak: false, fwupd: false }
+                    wrap.main.checkErrorMessages = { apt: "", snap: "Update check timed out.", flatpak: "", fwupd: "" }
+                    wait(30)
+
+                    // Top dismissible banner visible with PlainText, NO full-body "Something went wrong" blocker
+                    var errBannerHits = walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Snap: Update check timed out."
+                    })
+                    verify(errBannerHits.length >= 1, "Top error banner must show Snap timeout when count === 0")
+                    compare(errBannerHits[0].textFormat, Text.PlainText)
+                    var blockingErrHits = walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text && String(it.text).indexOf("Something went wrong") !== -1
+                    })
+                    compare(blockingErrHits.length, 0, "Full-body blocking errorLabel must no longer exist")
+
+                    // Header shows muted StyledText '<font color=...>Snap: !</font>' and plain-text tooltip
+                    var headerHits = walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text && String(it.text).indexOf("APT: 0") !== -1 && String(it.text).indexOf("Snap: !") !== -1
+                    })
+                    verify(headerHits.length >= 1, "Header summary must show muted 'Snap: !' for check-failed Snap")
+                    compare(headerHits[0].textFormat, Text.StyledText, "Header summary must use Text.StyledText for muted degraded count")
+                    verify(String(headerHits[0].text).indexOf("<font color=") !== -1, "Header summary must style failed Snap slot with muted font color")
+                    compare(wrap.fullView.headerCheckErrorTooltip, "Snap: Update check timed out.", "Header check-error tooltip must expose plain-text Snap failure")
+
+                    // Body shows honest partial up-to-date state + Unavailable: Snap
+                    var partialUpHits = walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Other sources are up-to-date"
+                    })
+                    verify(partialUpHits.length >= 1, "Body must show 'Other sources are up-to-date' on partial check failure")
+                    verify(String(partialUpHits[0].explanation).indexOf("Unavailable: Snap") !== -1, "Partial up-to-date explanation must name Snap")
+
+                    // Visual grab before & after clicking Dismiss
+                    waitForRendering(wrap.fullView)
+                    var beforeDismissImg = grabImage(wrap.fullView)
+
+                    var dismissBtns = walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Dismiss" && typeof it.clicked === "function"
+                    })
+                    verify(dismissBtns.length >= 1, "Top error banner must have a Dismiss button when count === 0")
+                    dismissBtns[0].clicked()
+                    wait(30)
+                    verify(wrap.main.dismissedErrorMsg, "Clicking Dismiss must set main.dismissedErrorMsg = true")
+                    compare(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Snap: Update check timed out."
+                    }).length, 0, "Dismissing must hide the top error banner")
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Other sources are up-to-date"
+                    }).length >= 1, "Dismissing banner keeps honest partial status visible")
+
+                    waitForRendering(wrap.fullView)
+                    var afterDismissImg = grabImage(wrap.fullView)
+                    verify(!beforeDismissImg.equals(afterDismissImg), "Rendered Full.qml must visibly change after dismissing top error banner")
+
+                    // 2. Total check failure: (a) connectivityError=true, (b) all enabled repos failing with connectivityError=false and hasCheckedOnce=false
+                    wrap.main.dismissedErrorMsg = false
+                    wrap.main.connectivityError = true
+                    wait(20)
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Unable to check for updates"
+                    }).length >= 1, "connectivityError with 0 items must show 'Unable to check for updates'")
+                    compare(walkItems(wrap.fullView, function(it) {
+                        return it.visible && (it.text === "You're up-to-date !" || it.text === "Other sources are up-to-date")
+                    }).length, 0, "Total check failure must never show up-to-date placeholder")
+                    wrap.main.connectivityError = false
+
+                    wrap.main.hasCheckedOnce = false
+                    wrap.main.checkErrors = { apt: true, snap: true, flatpak: true, fwupd: true }
+                    wait(20)
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Unable to check for updates"
+                    }).length >= 1, "All 4 enabled repos failing (connectivityError=false) must show 'Unable to check for updates'")
+                    compare(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Waiting for update check…"
+                    }).length, 0, "All enabled repos failing on first boot must hide waitingCheckLabel")
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.source !== undefined && String(it.source) === "dialog-error"
+                    }).length >= 1, "Total check failure banner must use dialog-error icon")
+
+                    // With fwupd disabled and remaining 3 repos failing -> still total check failure
+                    cfg.enableFwupdUpdates = false
+                    wrap.main.checkErrors = { apt: true, snap: true, flatpak: true, fwupd: false }
+                    wait(20)
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Unable to check for updates"
+                    }).length >= 1, "All enabled repos failing (fwupd disabled) must still set allSourcesCheckFailed")
+                    cfg.enableFwupdUpdates = true
+                    wrap.main.hasCheckedOnce = true
+
+                    // 3. Helper/update error (no checkErrors) with 0 updates -> shows You're up-to-date ! below dismissible banner
+                    wrap.main.checkErrors = { apt: false, snap: false, flatpak: false, fwupd: false }
+                    wrap.main.checkErrorMessages = { apt: "", snap: "", flatpak: "", fwupd: "" }
+                    wrap.main.hasError = true
+                    wrap.main.lastErrorMessage = "Could not open the KDE logout prompt"
+                    wait(20)
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "You're up-to-date !"
+                    }).length >= 1, "Helper error with healthy repos must keep 'You're up-to-date !' visible")
+
+                    // 4. Active checking/retrying during preserved error -> centralLoadingCol stays visible!
+                    wrap.main.isChecking = true
+                    wait(20)
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Checking for updates…"
+                    }).length >= 1, "centralLoadingCol must stay visible during active check even when hasError=true")
+                    wrap.main.isChecking = false
+
+                    // 5. Offline + secondary error -> offlinePlaceholderLabel stays visible
+                    wrap.main.lastCheckOffline = true
+                    wait(20)
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Offline — unable to check for updates"
+                    }).length >= 1, "Offline placeholder must stay visible even when secondary error banner is active")
+                    wrap.main.lastCheckOffline = false
+
+                    // 6. Edge case: tApt="5" with empty listApt and aptCheckFailed -> body is NOT blank
+                    wrap.main.tApt = "5"
+                    wrap.main.listApt = ""
+                    wrap.main.checkErrors = { apt: true, snap: false, flatpak: false, fwupd: false }
+                    wrap.main.checkErrorMessages = { apt: "listArch failed", snap: "", flatpak: "", fwupd: "" }
+                    wait(20)
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Other sources are up-to-date"
+                    }).length >= 1, "tApt>0 with empty listApt + aptCheckFailed must not leave body blank")
+                    wrap.main.tApt = "0"
+
+                    // 7. Grouped & flat degraded cards/items: APT healthy (2) + Snap failed (0 cached, then 1 cached) + fwupd failed (1 cached)
+                    wrap.main.tApt = "2"
+                    wrap.main.listApt = "bash 5.2 -> 5.3 Ubuntu/noble\ncurl 8.0 -> 8.1 Ubuntu/noble"
+                    wrap.main.tSnap = "0"
+                    wrap.main.listSnap = ""
+                    wrap.main.tFwupd = "1"
+                    wrap.main.listFwupd = "dev-1\tBIOS\tfwupd\t1.0\t1.1\t"
+                    wrap.main.checkErrors = { apt: false, snap: true, flatpak: false, fwupd: true }
+                    wrap.main.checkErrorMessages = { apt: "", snap: "Snap timeout", flatpak: "", fwupd: "fwupd error" }
+                    wrap.main.lastErrorMessage = "Snap: Snap timeout"
+                    wrap.fullView.reloadPackages()
+                    wait(30)
+
+                    // Snap disabled card (0 cached) is visible with "Snap" + "Unavailable" and disabled install button
+                    verify(walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Snap" }).length >= 1, "Zero-count check-failed Snap card must appear alongside healthy updates")
+                    verify(walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Unavailable" }).length >= 2, "Check-failed Snap and Firmware cards must show Unavailable tag")
+                    var snapInstallBtns = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Install Snap updates" })
+                    verify(snapInstallBtns.length >= 1 && !snapInstallBtns[0].enabled, "Snap install button must be disabled when check-failed")
+                    var aptInstallBtns = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Install APT updates" })
+                    verify(aptInstallBtns.length >= 1 && aptInstallBtns[0].enabled, "Healthy APT install button must stay enabled")
+                    var fwDiscBtns = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Open in Discover" })
+                    verify(fwDiscBtns.length >= 1 && !fwDiscBtns[0].enabled, "Check-failed Firmware Discover button must be disabled")
+                    var fwTermBtns = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Open in Terminal" })
+                    verify(fwTermBtns.length >= 1 && !fwTermBtns[0].enabled, "Check-failed Firmware Terminal button must be disabled")
+                    // Check-failed Firmware card (1 item <= threshold) must stay collapsed (BIOS row hidden)
+                    compare(walkItems(wrap.fullView, function(it) { return it.visible && it.repo === "fwupd" && it.name === "BIOS" }).length, 0, "Check-failed Firmware card must remain collapsed by default")
+                    // Clicking 0-item check-failed Snap card header must not expand it
+                    var snapCards = walkItems(wrap.fullView, function(it) { return it.repo === "snap" && it.isExpanded !== undefined })
+                    verify(snapCards.length >= 1 && !snapCards[0].isExpanded, "0-item check-failed Snap card must start collapsed")
+                    var snapAreas = walkItems(snapCards[0], function(it) { return it.cursorShape !== undefined && typeof it.clicked === "function" })
+                    verify(snapAreas.length >= 1)
+                    compare(snapAreas[0].cursorShape, Qt.ArrowCursor, "0-item check-failed card must use ArrowCursor")
+                    snapAreas[0].clicked(null)
+                    wait(10)
+                    verify(!snapCards[0].isExpanded, "Clicking 0-item check-failed Snap card must not expand it")
+                    // Toggling aptCheckFailed=true collapses an already-expanded APT card
+                    var aptCards = walkItems(wrap.fullView, function(it) { return it.repo === "apt" && it.isExpanded !== undefined })
+                    verify(aptCards.length >= 1 && aptCards[0].isExpanded, "Healthy APT card (2 <= threshold) must start expanded")
+                    wrap.main.checkErrors = { apt: true, snap: true, flatpak: false, fwupd: true }
+                    wait(20)
+                    verify(!aptCards[0].isExpanded, "Transitioning aptCheckFailed=true must collapse APT card")
+                    wrap.main.checkErrors = { apt: false, snap: true, flatpak: false, fwupd: true }
+                    wrap.fullView.reloadPackages()
+                    wait(20)
+                    var installAllBtn = walkItems(wrap.fullView, function(it) { return it.visible && it.text === "Install all updates" })
+                    verify(installAllBtn.length >= 1 && installAllBtn[0].enabled, "Install all updates must stay enabled for healthy APT")
+
+                    // Now give Snap 1 cached item -> flat view grays out Snap & Firmware ListItems, disables action buttons + tooltips, and shows flatUnavailableLabel
+                    wrap.main.tSnap = "1"
+                    wrap.main.listSnap = "firefox\tfirefox\tsnap\t130\t131"
+                    wrap.fullView.reloadPackages()
+                    cfg.groupUpdates = false
+                    wait(30)
+                    var snapItems = walkItems(wrap.fullView, function(it) { return it.repo === "snap" && it.name === "firefox" })
+                    verify(snapItems.length >= 1, "Flat view must render cached Snap ListItem")
+                    verify(snapItems[0].sourceCheckFailed, "Cached Snap ListItem must report sourceCheckFailed=true")
+                    var mutedCols = walkItems(snapItems[0], function(it) { return Math.abs(it.opacity - 0.55) < 0.01 })
+                    verify(mutedCols.length >= 1, "Check-failed ListItem text column must use 0.55 muted opacity")
+                    var snapRowBtns = walkItems(snapItems[0], function(it) { return it.visible && it.icon && String(it.icon.name) === "system-run-symbolic" })
+                    verify(snapRowBtns.length >= 1 && !snapRowBtns[0].enabled, "Check-failed Snap ListItem action button must be disabled")
+                    var walkAll = function(node, pred, seen) {
+                        var out = []
+                        if (!node) return out
+                        seen = seen || []
+                        if (seen.indexOf(node) !== -1) return out
+                        seen.push(node)
+                        if (pred(node)) out.push(node)
+                        var lists = []
+                        if (node.children) lists.push(node.children)
+                        if (node.contentData) lists.push(node.contentData)
+                        if (node.resources) lists.push(node.resources)
+                        for (var l = 0; l < lists.length; l++) {
+                            var arr = lists[l]
+                            for (var i = 0; i < arr.length; i++) {
+                                var sub = walkAll(arr[i], pred, seen)
+                                for (var k = 0; k < sub.length; k++) out.push(sub[k])
+                            }
+                        }
+                        return out
+                    }
+                    var snapRowTips = walkAll(snapRowBtns[0], function(it) { return it.text !== undefined && String(it.text).indexOf("Snap timeout") !== -1 })
+                    verify(snapRowTips.length >= 1, "Check-failed ListItem action tooltip must expose Snap timeout message")
+                    var fwItemsFlat = walkItems(wrap.fullView, function(it) { return it.repo === "fwupd" && it.name === "BIOS" })
+                    verify(fwItemsFlat.length >= 1)
+                    var fwFlatBtns = walkItems(fwItemsFlat[0], function(it) { return it.visible && it.icon && String(it.icon.name) === "system-software-update" })
+                    verify(fwFlatBtns.length >= 1 && !fwFlatBtns[0].enabled, "Flat view check-failed Firmware ListItem Discover button must be disabled")
+                    // Offline tooltip on healthy APT ListItem
+                    wrap.main.lastCheckOffline = true
+                    wait(20)
+                    var aptItemsFlat = walkItems(wrap.fullView, function(it) { return it.repo === "apt" && it.name === "bash" })
+                    verify(aptItemsFlat.length >= 1)
+                    var aptRowTips = walkAll(aptItemsFlat[0], function(it) { return it.text !== undefined && String(it.text).indexOf("Offline: cannot install updates.") !== -1 })
+                    verify(aptRowTips.length >= 1, "Offline healthy ListItem action tooltip must explain offline state")
+                    wrap.main.lastCheckOffline = false
+                    verify(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text && String(it.text).indexOf("Unavailable:") !== -1 && String(it.text).indexOf("Snap") !== -1
+                    }).length >= 1, "Flat view must show Unavailable sources footer")
+
+                    // When ONLY check-failed Snap has cached updates (APT=0), Install all updates is hidden
+                    wrap.main.tApt = "0"
+                    wrap.main.listApt = ""
+                    wrap.fullView.reloadPackages()
+                    wait(20)
+                    compare(walkItems(wrap.fullView, function(it) {
+                        return it.visible && it.text === "Install all updates"
+                    }).length, 0, "Install all updates must hide when only check-failed repos have cached items")
+
+                    // 8. Compact.qml & Tooltip.qml partial-error clarity + dismissed state
+                    wrap.fullView.visible = false
+                    wrap.compactView.visible = true
+                    wrap.main.tApt = "3"
+                    wrap.main.tSnap = "1"
+                    wrap.main.tFlatpak = "0"
+                    wrap.main.tFwupd = "0"
+                    wrap.main.checkErrors = { apt: false, snap: true, flatpak: false, fwupd: false }
+                    wrap.main.hasError = true
+                    wrap.main.dismissedErrorMsg = false
+                    wait(20)
+
+                    // Merged partial error with healthy APT=3 -> "3!" (shows healthy count + error cue!)
+                    compare(wrap.compactView.generateResult(), "3!", "Merged panel badge must preserve healthy count as '3!' during partial error")
+                    waitForRendering(wrap.compactView)
+                    var compactAlertImg = grabImage(wrap.compactView)
+                    // Separated partial error -> "3 | ! | 0 | 0" (resetConfig uses " | " separator)
+                    cfg.separateResult = true
+                    wait(10)
+                    compare(wrap.compactView.generateResult(), "3 | ! | 0 | 0", "Separated panel badge must mark only failed Snap slot as '!'")
+                    cfg.separateResult = false
+                    // Active refresh takes precedence over preserved error: refresh icon visible and not red error badge
+                    wrap.main.isChecking = true
+                    wait(20)
+                    compare(wrap.compactView.generateResult(), "", "Refresh icon must not be suppressed by hasError")
+                    var refreshIcons = walkItems(wrap.compactView, function(it) { return it.visible && it.source !== undefined && String(it.source) === "view-refresh-symbolic" })
+                    verify(refreshIcons.length >= 1, "Refresh badge icon must be visible while checking even when hasError=true")
+                    var badgeObjs = walkItems(wrap.compactView, function(it) { return it.isErrorBadge !== undefined && it.isRefreshBadge !== undefined })
+                    verify(badgeObjs.length >= 1 && badgeObjs[0].isRefreshBadge && !badgeObjs[0].isErrorBadge, "Badge must switch to non-error refresh mode while checking")
+                    wrap.main.isChecking = false
+
+                    // Middle click launches update WITHOUT prematurely calling main.clearRepoErrors()
+                    wrap.main.clearRepoErrorsCalls = 0
+                    wrap.compactView.onMClick()
+                    wait(20)
+                    compare(wrap.main.clearRepoErrorsCalls, 0, "Compact onMClick must NOT wipe checkErrors before Updater.launchUpdate()")
+
+                    // After dismissing popup banner, panel badge calms to healthy count "3" and loses red error badge
+                    wrap.main.dismissedErrorMsg = true
+                    wait(20)
+                    compare(wrap.compactView.generateResult(), "3", "Dismissed error banner must calm panel badge to healthy count '3'")
+                    waitForRendering(wrap.compactView)
+                    var compactCalmImg = grabImage(wrap.compactView)
+                    verify(!compactAlertImg.equals(compactCalmImg), "Compact badge must visually calm down after dismissing error banner")
+                    verify(hasRedAccentPixel(compactCalmImg, compactAlertImg), "Active partial-error badge must render red alert accent compared to dismissed state")
+
+                    // Check-failed cached Snap alone (tApt="0", tSnap="1", snapCheckFailed=true) must NOT count as healthy update
+                    wrap.main.tApt = "0"
+                    wrap.main.dismissedErrorMsg = false
+                    wait(10)
+                    verify(!wrap.compactView.isUpdateNeeded(), "Check-failed cached Snap must not count in isUpdateNeeded()")
+                    verify(!wrap.compactView.isAptUpdateNeeded())
+                    verify(!wrap.compactView.isSecondaryUpdateNeeded(), "Check-failed cached Snap must not count in isSecondaryUpdateNeeded()")
+                    compare(wrap.compactView.generateResult(), "!", "Zero healthy updates + active error must show '!'")
+                    wrap.main.dismissedErrorMsg = true
+                    cfg.hideOnZero = true
+                    wait(20)
+                    compare(wrap.compactView.generateResult(), "0", "Dismissed zero-update error must calm panel badge to '0'")
+                    compare(badgeObjs[0].visible, false, "hideOnZero=true must hide badge when dismissed and only check-failed cached counts exist")
+                    cfg.hideOnZero = false
+
+                    // separateResult with non-repo connectivity error & 0 updates: "!" before dismiss, "0 | 0 | 0 | 0" after dismiss
+                    wrap.main.tSnap = "0"
+                    wrap.main.checkErrors = { apt: false, snap: false, flatpak: false, fwupd: false }
+                    wrap.main.connectivityError = true
+                    wrap.main.hasError = true
+                    wrap.main.dismissedErrorMsg = false
+                    cfg.separateResult = true
+                    wait(10)
+                    compare(wrap.compactView.generateResult(), "!", "Separated mode with 0 updates + connectivityError must show '!' before dismiss")
+                    wrap.main.dismissedErrorMsg = true
+                    wait(10)
+                    compare(wrap.compactView.generateResult(), "0 | 0 | 0 | 0", "Separated mode with dismissed connectivityError must calm to '0 | 0 | 0 | 0'")
+                    cfg.separateResult = false
+                    wrap.main.connectivityError = false
+
+                    // mainDot + secondDot at colliding position: red error dot before dismiss, normal secondary dot after dismiss
+                    wrap.main.checkErrors = { apt: false, snap: true, flatpak: false, fwupd: false }
+                    wrap.main.tApt = "0"
+                    wrap.main.tFlatpak = "2"
+                    wrap.main.hasError = true
+                    wrap.main.dismissedErrorMsg = false
+                    cfg.mainDot = true
+                    cfg.secondDot = true
+                    cfg.mainDotPosition = 2
+                    cfg.secondDotPosition = 2
+                    wait(20)
+                    verify(wrap.compactView.isSecondaryUpdateNeeded(), "Healthy Flatpak=2 must keep isSecondaryUpdateNeeded()=true")
+                    waitForRendering(wrap.compactView)
+                    var dotAlertImg = grabImage(wrap.compactView)
+                    wrap.main.dismissedErrorMsg = true
+                    wait(20)
+                    waitForRendering(wrap.compactView)
+                    var dotCalmImg = grabImage(wrap.compactView)
+                    verify(!dotAlertImg.equals(dotCalmImg), "mainDot error visual must calm down after dismissing error banner")
+                    verify(hasRedAccentPixel(dotCalmImg, dotAlertImg), "Active error mainDot must render red compared to dismissed state")
+                    cfg.mainDot = false
+                    cfg.secondDot = false
+                    wrap.main.tFlatpak = "0"
+
+                    // Tooltip with APT=3 + Snap check-failed: heading "Updates are available", APT: 3 and Snap: ! visible
+                    wrap.compactView.visible = false
+                    wrap.tooltipView.visible = true
+                    wrap.main.tApt = "3"
+                    wrap.main.dismissedErrorMsg = false
+                    wait(20)
+                    verify(walkItems(wrap.tooltipView, function(it) { return it.visible && it.text === "Updates are available" }).length >= 1, "Tooltip heading must stay 'Updates are available' when healthy updates exist alongside partial error")
+                    verify(walkItems(wrap.tooltipView, function(it) { return it.visible && it.text === "Snap:" }).length >= 1, "Tooltip must display check-failed Snap row")
+                    verify(walkItems(wrap.tooltipView, function(it) { return it.visible && it.text === "!" }).length >= 1, "Tooltip must mark check-failed Snap count as '!'")
+
+                    // Tooltip with APT=0 + Snap check-failed: heading "Update Error" AND Snap: ! row remain visible
+                    wrap.main.tApt = "0"
+                    wait(20)
+                    verify(walkItems(wrap.tooltipView, function(it) { return it.visible && it.text === "Update Error" }).length >= 1, "Tooltip heading must show 'Update Error' when no healthy updates exist")
+                    verify(walkItems(wrap.tooltipView, function(it) { return it.visible && it.text === "Snap:" }).length >= 1, "Tooltip must keep Snap: row visible at 0 healthy updates when Snap failed")
+                    verify(walkItems(wrap.tooltipView, function(it) { return it.visible && it.text === "!" }).length >= 1, "Tooltip must keep '!' visible at 0 healthy updates when Snap failed")
+
+                    // Tooltip with lastCheckOffline=true AND hasError=true keeps offline notice visible
+                    wrap.main.lastCheckOffline = true
+                    wait(20)
+                    verify(walkItems(wrap.tooltipView, function(it) { return it.visible && it.text && String(it.text).indexOf("Offline — cached update information") !== -1 }).length >= 1, "Tooltip must keep offline row visible even when hasError=true")
+                    wrap.main.lastCheckOffline = false
+                } finally {
+                    wrap.destroy()
+                    u.destroy()
+                }
+            } finally {
+                cfg.hasSnap = origHasSnap
+                cfg.hasFlatpak = origHasFlatpak
+                cfg.hasFwupd = origHasFwupd
+                cfg.enableSnapUpdates = origEnSnap
+                cfg.enableFlatpakUpdates = origEnFlatpak
+                cfg.enableFwupdUpdates = origEnFwupd
+                cfg.groupUpdates = origGroup
+                cfg.separateResult = origSep
+                cfg.mainDot = origDot
+            }
+        }
     }
 }
