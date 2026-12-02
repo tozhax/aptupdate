@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: hadbilen.aptupdate.plasmoid 1.3.1\n"
+"Project-Id-Version: hadbilen.aptupdate.plasmoid 1.3.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 15:57+0300\n"
+"POT-Creation-Date: 2026-12-02 10:54+0300\n"
 "PO-Revision-Date: 2026-11-29 15:38+0300\n"
 "Last-Translator: hadbilen <temroa@gmail.com>\n"
 "Language-Team: Turkish <kde-i18n-doc@kde.org>\n"
@@ -17,65 +17,118 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:281
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:158
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:40
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:905
+msgid "Firmware"
+msgstr "Donanım Yazılımı"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:80
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:33
+msgid "Update check failed for this source. Refresh to retry."
+msgstr ""
+"Bu kaynak için güncelleme denetimi başarısız oldu. Yeniden denemek için "
+"yenileyin."
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:88
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:514
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:156
 #, qt-format
 msgid "Firmware: %1"
 msgstr "Donanım Yazılımı: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:290
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:308
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:347
+msgid "Unavailable"
+msgstr "Kullanılamıyor"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:365
+msgid "Repository Home"
+msgstr "Depo Ana Sayfası"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:384
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:168
+msgid "Offline: cannot install updates."
+msgstr "Çevrimdışı: güncellemeler kurulamaz."
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:386
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
+msgid "Checking for updates…"
+msgstr "Güncellemeler denetleniyor…"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:388
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:606
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:736
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:170
+msgid "Package manager is currently in use by another process."
+msgstr "Paket yöneticisi şu anda başka bir işlem tarafından kullanılıyor."
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:389
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:608
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:172
+msgid "An update is already in progress."
+msgstr "Zaten bir güncelleme devam ediyor."
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:397
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
+msgid "Open in Discover"
+msgstr "Discover ile Aç"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:402
+msgid "Open KDE Discover to install firmware updates (falls back to terminal)"
+msgstr ""
+"Donanım yazılımı güncellemelerini kurmak için KDE Discover'ı aç (yoksa "
+"uçbirime geçer)"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:410
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:693
+msgid "Open in Terminal"
+msgstr "Terminalde Aç"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:415
+msgid "Show firmware update details in terminal"
+msgstr "Donanım yazılımı güncelleme ayrıntılarını uçbirimde göster"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:537
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:555
 #, qt-format
 msgid "Last online check: %1"
 msgstr "Son çevrimiçi denetim: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:290
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:309
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:537
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:556
 #, qt-format
 msgid "Last check: %1"
 msgstr "Son denetim: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:325
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1028
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:572
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Installing updates…"
 msgstr "Güncellemeler kuruluyor…"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:334
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:581
 msgid "Cancel update"
 msgstr "Güncellemeyi iptal et"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:344
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:591
 msgid "Cancel terminal update (confirmation required)"
 msgstr "Uçbirim güncellemesini iptal et (onay gerekir)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:344
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:591
 msgid "Abort running update process"
 msgstr "Çalışan güncelleme sürecini iptal et"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:353
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:600
 msgid "Install all updates"
 msgstr "Tüm güncellemeleri kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:358
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:485
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:661
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:148
-msgid "Package manager is currently in use by another process."
-msgstr "Paket yöneticisi şu anda başka bir işlem tarafından kullanılıyor."
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:609
+msgid "Install available updates (failed sources skipped)"
+msgstr "Mevcut güncellemeleri kur (hatalı kaynaklar atlanır)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:358
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:661
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:756
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:851
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:150
-msgid "An update is already in progress."
-msgstr "Zaten bir güncelleme devam ediyor."
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:372
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:623
 msgid "Refresh list"
 msgstr "Listeyi yenile"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:406
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:657
 msgid ""
 "Close the active update terminal and abort tracking? Interrupting an ongoing "
 "package transaction can leave packages half-configured."
@@ -83,15 +136,15 @@ msgstr ""
 "Etkin güncelleme uçbirimi kapatılıp izleme iptal edilsin mi? Devam eden bir "
 "paket işlemini kesmek paketleri yarı yapılandırılmış bırakabilir."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:409
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:660
 msgid "Terminate Terminal"
 msgstr "Uçbirimi Sonlandır"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:417
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:668
 msgid "Keep Running"
 msgstr "Çalışmaya Devam Et"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:430
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:681
 msgid ""
 "Background update is still running (over 10 minutes). Wait for it to finish "
 "before restarting or closing."
@@ -99,289 +152,262 @@ msgstr ""
 "Arka plan güncellemesi hâlâ sürüyor (10 dakikayı aştı). Yeniden başlatmadan "
 "veya kapatmadan önce tamamlanmasını bekleyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:439
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:690
 #, qt-format
 msgid "Upgrade Available: Ubuntu %1"
 msgstr "Yükseltme Mevcut: Ubuntu %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:439
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:103
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:690
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
 msgid "Distribution upgrade available"
 msgstr "Dağıtım sürümü yükseltmesi mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:442
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:946
-msgid "Open in Terminal"
-msgstr "Terminalde Aç"
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:447
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:334
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:358
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:364
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:391
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:426
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:432
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:450
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:456
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:471
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:698
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:401
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:434
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:440
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:467
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:502
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:508
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:526
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:532
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:547
 msgid "Update Error"
 msgstr "Güncelleme Hatası"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:447
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:334
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:391
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:471
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:698
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:401
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:467
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:547
 msgid "No terminal command is configured."
 msgstr "Yapılandırılmış bir uçbirim komutu yok."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:450
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:231
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:701
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:288
 msgid "Press Enter to close..."
 msgstr "Kapatmak için Enter'a basın..."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:469
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1370
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:720
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1422
 msgid "A system restart is required to complete updates."
 msgstr ""
 "Güncellemelerin tamamlanması için sistemin yeniden başlatılması gerekiyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:472
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:723
 msgid "Restart..."
 msgstr "Yeniden Başlat..."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:494
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:745
 msgid ""
 "Offline: displaying cached updates without verifying remote repositories."
 msgstr ""
 "Çevrimdışı: Uzak depolar doğrulanmadan önbelleğe alınmış güncellemeler "
 "gösteriliyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:503
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:754
 #, qt-format
 msgid "Local APT package index is %1 days old. Run a refresh when online."
 msgstr "Yerel APT paket dizini %1 günlük. Çevrimiçi olduğunuzda yenileyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:530
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:781
 msgid "One or more package sources failed to update."
 msgstr "Bir veya daha fazla paket kaynağı güncellenemedi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:630
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:834
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:946
+#, qt-format
+msgid "Unavailable: %1"
+msgstr "Kullanılamıyor: %1"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:856
 #, qt-format
 msgid "APT (%1)"
 msgstr "APT (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:647
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:742
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:837
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:924
-msgid "Repository Home"
-msgstr "Depo Ana Sayfası"
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:650
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:859
 msgid "Open APT repository website"
 msgstr "APT depo web sitesini aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:657
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:860
 msgid "Install APT updates"
 msgstr "APT güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:661
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:861
 msgid "Install all APT updates"
 msgstr "Tüm APT güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:725
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:872
 #, qt-format
 msgid "Snap (%1)"
 msgstr "Snap (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:745
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:875
 msgid "Open Snapcraft store"
 msgstr "Snapcraft mağazasını aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:752
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:876
 msgid "Install Snap updates"
 msgstr "Snap güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:756
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:877
 msgid "Install all Snap updates"
 msgstr "Tüm Snap güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:820
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:888
 #, qt-format
 msgid "Flatpak (%1)"
 msgstr "Flatpak (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:840
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:891
 msgid "Open Flathub website"
 msgstr "Flathub web sitesini aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:847
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:892
 msgid "Install Flatpak updates"
 msgstr "Flatpak güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:851
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:893
 msgid "Install all Flatpak updates"
 msgstr "Tüm Flatpak güncellemelerini kur"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:915
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:904
 #, qt-format
 msgid "Firmware (%1)"
 msgstr "Donanım Yazılımı (%1)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:927
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:908
 msgid "Open LVFS firmware website"
 msgstr "LVFS donanım yazılımı web sitesini aç"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:935
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:140
-msgid "Open in Discover"
-msgstr "Discover ile Aç"
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:938
-msgid "Open KDE Discover to install firmware updates (falls back to terminal)"
-msgstr ""
-"Donanım yazılımı güncellemelerini kurmak için KDE Discover'ı aç (yoksa "
-"uçbirime geçer)"
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:949
-msgid "Show firmware update details in terminal"
-msgstr "Donanım yazılımı güncelleme ayrıntılarını uçbirimde göster"
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:965
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:910
 msgid "Read-only: install firmware via KDE Discover or terminal (fwupdmgr)."
 msgstr ""
 "Salt-okunur: donanım yazılımını KDE Discover veya uçbirim (fwupdmgr) ile "
 "kurun."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:985
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:919
 msgid "Waiting for update check…"
 msgstr "Güncelleme denetimi bekleniyor…"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:992
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:927
 msgid "Offline — unable to check for updates"
 msgstr "Çevrimdışı — güncellemeler denetlenemiyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:999
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:936
+msgid "Unable to check for updates"
+msgstr "Güncellemeler denetlenemedi"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:937
+msgid "Refresh to try again."
+msgstr "Yeniden denemek için yenileyin."
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:945
+msgid "Other sources are up-to-date"
+msgstr "Diğer kaynaklar güncel"
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:945
 msgid "You're up-to-date !"
 msgstr "Sisteminiz güncel!"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1007
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:57
-msgid "Check log for details."
-msgstr "Ayrıntılar için günlüğü kontrol edin."
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1007
-#, qt-format
-msgid ""
-"Something went wrong:\n"
-"%1"
-msgstr ""
-"Bir sorun oluştu:\n"
-"%1"
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1028
+#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:964
 msgid "Retrying failed check…"
 msgstr "Başarısız denetim yeniden deneniyor…"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Full.qml:1028
-msgid "Checking for updates…"
-msgstr "Güncellemeler denetleniyor…"
-
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:159
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:157
 msgid "Connectivity check timed out or failed."
 msgstr "Bağlantı denetimi zaman aşımına uğradı veya başarısız oldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:347
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:356
 msgid "Update Aborted"
 msgstr "Güncelleme İptal Edildi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:347
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:356
 msgid "Update operation was cancelled."
 msgstr "Güncelleme işlemi iptal edildi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:719
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:752
 #, qt-format
 msgid "Authorization or elevation helper failed (pkexec exit code %1)."
 msgstr ""
 "Yetkilendirme veya yetki yükseltme yardımcısı başarısız oldu (pkexec çıkış "
 "kodu: %1)."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:722
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:738
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:755
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:771
 #, qt-format
 msgid "Update failed for: %1"
 msgstr "Güncelleme başarısız oldu: %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:729
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:748
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1461
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1475
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1482
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1641
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1648
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:762
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:781
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1513
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1531
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1538
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1706
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1713
 msgid "Update Failed"
 msgstr "Güncelleme Başarısız Oldu"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:739
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1671
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:772
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1744
 msgid "An error occurred during the background update."
 msgstr "Arka plan güncellemesi sırasında bir hata oluştu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:767
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:800
 #, qt-format
 msgid "Today %1"
 msgstr "Bugün %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:770
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:803
 #, qt-format
 msgid "Yesterday %1"
 msgstr "Dün %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1057
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1098
 #, qt-format
 msgid "%1 Firmware"
 msgstr "%1 Donanım Yazılımı"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1062
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1103
 #, qt-format
 msgid "%1 update available: %2"
 msgid_plural "%1 updates available: %2"
 msgstr[0] "%1 güncelleme mevcut: %2"
 msgstr[1] "%1 güncelleme mevcut: %2"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1064
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1105
 #, qt-format
 msgid "%1 update available"
 msgid_plural "%1 updates available"
 msgstr[0] "%1 güncelleme mevcut"
 msgstr[1] "%1 güncelleme mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1068
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1109
 msgid "Critical System Updates"
 msgstr "Kritik Sistem Güncellemeleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1070
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1660
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1663
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1665
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1111
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1733
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1736
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1738
 msgid "System Updates"
 msgstr "Sistem Güncellemeleri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1099
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1140
 msgid "Update check interrupted by installation."
 msgstr "Güncelleme denetimi kurulum tarafından kesildi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1167
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1592
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1212
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1657
 msgid "Update check timed out."
 msgstr "Güncelleme denetimi zaman aşımına uğradı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1195
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1242
 msgid "Update Still Running"
 msgstr "Güncelleme Hâlâ Sürüyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1195
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1242
 msgid ""
 "Background update has been running for over 10 minutes and is still in "
 "progress."
@@ -389,149 +415,153 @@ msgstr ""
 "Arka plan güncellemesi 10 dakikadan uzun süredir çalışıyor ve hâlâ devam "
 "ediyor."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1370
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1422
 msgid "System Restart Required"
 msgstr "Sistem Yeniden Başlatma Gerekli"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1382
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1434
 msgid "Distribution Upgrade Available"
 msgstr "Dağıtım Sürümü Yükseltmesi Mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1382
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1434
 #, qt-format
 msgid "Ubuntu %1 is now available for upgrade."
 msgstr "Ubuntu %1 sürümüne yükseltme mevcut."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1400
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1639
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1452
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1704
 #, qt-format
 msgid "Failed to launch terminal (command not found: %1)."
 msgstr "Uçbirim başlatılamadı (komut bulunamadı: %1)."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1401
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1453
 #, qt-format
 msgid "Distribution upgrade launcher failed with exit code %1."
 msgstr "Dağıtım yükseltme başlatıcısı %1 çıkış koduyla başarısız oldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1403
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1455
 msgid "Upgrade Error"
 msgstr "Yükseltme Hatası"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1409
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1461
 msgid "Could not open the KDE logout prompt via session D-Bus."
 msgstr "Oturum D-Bus üzerinden KDE oturum kapatma penceresi açılamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1411
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1463
 msgid "Restart Failed"
 msgstr "Yeniden Başlatma Başarısız Oldu"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1418
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1470
 #, qt-format
 msgid "Could not launch terminal (%1) for firmware updates."
 msgstr "Donanım yazılımı güncellemeleri için uçbirim (%1) başlatılamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1419
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1471
 #, qt-format
 msgid "Could not launch KDE Discover or terminal (%1) for firmware updates."
 msgstr ""
 "Donanım yazılımı güncellemeleri için KDE Discover veya uçbirim (%1) "
 "başlatılamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1421
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1473
 msgid "Firmware Update"
 msgstr "Donanım Yazılımı Güncellemesi"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1459
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1473
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1646
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1511
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1529
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1711
 #, qt-format
 msgid "Update failed with exit code %1."
 msgstr "Güncelleme %1 çıkış koduyla başarısız oldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1480
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1536
 msgid "Could not read terminal update exit status."
 msgstr "Uçbirim güncelleme çıkış durumu okunamadı."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1585
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1650
 msgid "Invalid firmware metadata returned by fwupdmgr."
 msgstr "fwupdmgr geçersiz donanım yazılımı üst verisi döndürdü."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1592
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1657
 #, qt-format
 msgid "Command failed with exit code %1"
 msgstr "Komut %1 çıkış koduyla başarısız oldu"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1660
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1733
 msgid "All system updates were installed successfully."
 msgstr "Tüm sistem güncellemeleri başarıyla kuruldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1663
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1736
 #, qt-format
 msgid "%1 updates were installed successfully."
 msgstr "%1 güncellemeleri başarıyla kuruldu."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1665
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1738
 #, qt-format
 msgid "%1 was updated successfully."
 msgstr "%1 başarıyla güncellendi."
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1787
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1867
 msgid "Update"
 msgstr "Güncelle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1795
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1875
 #: hadbilen.aptupdate.plasmoid/contents/ui/config/showLog.qml:244
 msgid "Refresh"
 msgstr "Yenile"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1814
+#: hadbilen.aptupdate.plasmoid/contents/ui/main.qml:1894
 msgctxt "@action:button set keyboard shortcut for"
 msgid "Activate widget as if clicked:"
 msgstr "Gereci tıklanmış gibi etkinleştir:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:287
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:341
 msgid "Offline"
 msgstr "Çevrimdışı"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "Upgrade Available"
 msgstr "Yükseltme Mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "No updates available"
 msgstr "Kullanılabilir güncelleme yok"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:44
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
 msgid "Updates are available"
 msgstr "Güncellemeler mevcut"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:75
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:62
+msgid "Check log for details."
+msgstr "Ayrıntılar için günlüğü kontrol edin."
+
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:80
 msgid "Offline — cached update information"
 msgstr "Çevrimdışı — önbellekteki güncelleme bilgileri"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:89
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:94
 msgid "System restart required"
 msgstr "Sistemin yeniden başlatılması gerekiyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:103
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:108
 #, qt-format
 msgid "Distribution upgrade available: Ubuntu %1"
 msgstr "Dağıtım sürümü yükseltmesi mevcut: Ubuntu %1"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:118
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:124
 msgid "APT:"
 msgstr "APT:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:131
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:138
 msgid "Snap:"
 msgstr "Snap:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:144
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:152
 msgid "Flatpak:"
 msgstr "Flatpak:"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:157
+#: hadbilen.aptupdate.plasmoid/contents/ui/Tooltip.qml:166
 msgid "Firmware:"
 msgstr "Donanım Yazılımı:"
 
@@ -539,12 +569,12 @@ msgstr "Donanım Yazılımı:"
 msgid "Dismiss"
 msgstr "Kapat"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:58
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:75
 #, qt-format
 msgid "from %1"
 msgstr "%1 kaynağından"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:107
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:125
 #, qt-format
 msgid ""
 "OSTree commit %1 updates installed %2 (remote AppStream metadata still "
@@ -553,16 +583,16 @@ msgstr ""
 "%1 OSTree işlemesi kurulu %2 sürümünü günceller (uzak AppStream üst verisi "
 "hâlâ %3 bildiriyor)"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:129
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:147
 msgid "See repository"
 msgstr "Depoyu gör"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:140
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:158
 #, qt-format
 msgid "Update %1"
 msgstr "%1 paketini güncelle"
 
-#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:146
+#: hadbilen.aptupdate.plasmoid/contents/ui/components/ListItem.qml:166
 msgid "Open KDE Discover (or terminal) to review and install firmware updates"
 msgstr ""
 "Donanım yazılımı güncellemelerini incelemek ve kurmak için KDE Discover'ı "
@@ -1006,7 +1036,7 @@ msgstr "Henüz kaydedilmiş hata ayıklama günlüğü girdisi yok."
 msgid "An error occurred during update. Press Enter to close..."
 msgstr "Güncelleme sırasında bir hata oluştu. Kapatmak için Enter'a basın..."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:230
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:287
 msgid ""
 "Review available firmware updates above. To install interactively, run: sudo "
 "fwupdmgr update"
@@ -1014,11 +1044,25 @@ msgstr ""
 "Yukarıdaki kullanılabilir donanım yazılımı güncellemelerini inceleyin. "
 "Etkileşimli olarak kurmak için şu komutu çalıştırın: sudo fwupdmgr update"
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:285
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:341
+msgid "An active internet connection is required to install updates."
+msgstr "Güncellemeleri yüklemek için etkin bir internet bağlantısı gereklidir."
+
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:343
+msgid "Source Unavailable"
+msgstr "Kaynak Kullanılamıyor"
+
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:343
+msgid "This package source failed its last check. Refresh before updating."
+msgstr ""
+"Bu paket kaynağının son denetimi başarısız oldu. Güncellemeden önce "
+"yenileyin."
+
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:346
 msgid "Package Manager Busy"
 msgstr "Paket Yöneticisi Meşgul"
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:285
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:346
 msgid ""
 "Another package management process is currently running. Please wait for it "
 "to complete."
@@ -1026,27 +1070,23 @@ msgstr ""
 "Şu anda başka bir paket yönetimi işlemi çalışıyor. Lütfen tamamlanmasını "
 "bekleyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:287
-msgid "An active internet connection is required to install updates."
-msgstr "Güncellemeleri yüklemek için etkin bir internet bağlantısı gereklidir."
-
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:289
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "Update Unavailable"
 msgstr "Güncelleme Kullanılamıyor"
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:289
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "Please wait for the current check or update to finish."
 msgstr "Lütfen geçerli denetimin veya güncellemenin bitmesini bekleyin."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:358
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:432
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:450
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:434
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:508
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:526
 msgid "Snap is not installed on this system."
 msgstr "Snap bu sistemde kurulu değil."
 
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:364
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:426
-#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:456
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:440
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:502
+#: hadbilen.aptupdate.plasmoid/contents/service/Updater.qml:532
 msgid "Flatpak is not installed on this system."
 msgstr "Flatpak bu sistemde kurulu değil."
 
@@ -1079,6 +1119,14 @@ msgstr "Fare eylemleri"
 msgctxt "@title"
 msgid "Debug log"
 msgstr "Hata ayıklama günlüğü"
+
+#, qt-format
+#~ msgid ""
+#~ "Something went wrong:\n"
+#~ "%1"
+#~ msgstr ""
+#~ "Bir sorun oluştu:\n"
+#~ "%1"
 
 #~ msgid "Background update timed out after 10 minutes."
 #~ msgstr "Arka plan güncellemesi 10 dakika sonra zaman aşımına uğradı."

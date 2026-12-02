@@ -27,6 +27,23 @@ PlasmaComponents.ItemDelegate {
     required property string appId
 
     readonly property var staleMetaInfo: (listItem.repo === "flatpak") ? CmdBuilder.parseFlatpakStaleMetadata(listItem.fv, listItem.tv) : null
+    readonly property bool sourceCheckFailed: Boolean(main.checkErrors && main.checkErrors[listItem.repo])
+    readonly property string sourceCheckErrorText: (main.checkErrorMessages && main.checkErrorMessages[listItem.repo])
+        ? String(main.checkErrorMessages[listItem.repo])
+        : i18n("Update check failed for this source. Refresh to retry.")
+
+    HoverHandler {
+        id: sourceCheckErrorHover
+        enabled: listItem.sourceCheckFailed
+    }
+
+    PlasmaComponents.ToolTip {
+        parent: listItem
+        y: listItem.height
+        visible: sourceCheckErrorHover.hovered && listItem.sourceCheckFailed
+        textFormat: Text.PlainText
+        text: listItem.sourceCheckErrorText
+    }
 
     width: ListView.view ? ListView.view.width : (parent ? parent.width : implicitWidth)
 
@@ -74,6 +91,7 @@ PlasmaComponents.ItemDelegate {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
+            opacity: listItem.sourceCheckFailed ? 0.55 : 1.0
 
             Kirigami.Heading {
                 id: itemHeading
@@ -138,17 +156,21 @@ PlasmaComponents.ItemDelegate {
                 icon.name: listItem.repo === "fwupd" ? "system-software-update" : "system-run-symbolic"
                 display: PlasmaComponents.AbstractButton.IconOnly
                 text: listItem.repo === "fwupd" ? i18n("Open in Discover") : i18n("Update %1", listItem.name)
-                enabled: listItem.repo === "fwupd" ? true : main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
+                enabled: listItem.repo === "fwupd" ? !listItem.sourceCheckFailed : main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
                 onClicked: listItem.repo === "fwupd" ? updater.launchFwupdGuidance(false) : listItem.updateOne()
                 PlasmaComponents.ToolTip {
                     textFormat: Text.PlainText
-                    text: listItem.repo === "fwupd"
-                        ? i18n("Open KDE Discover (or terminal) to review and install firmware updates")
-                        : ((listItem.repo === "apt" && main.isPkgManagerBusy)
-                            ? i18n("Package manager is currently in use by another process.")
-                            : (!main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
-                                ? i18n("An update is already in progress.")
-                                : actionToolButton.text))
+                    text: listItem.sourceCheckFailed
+                        ? listItem.sourceCheckErrorText
+                        : (listItem.repo === "fwupd"
+                            ? i18n("Open KDE Discover (or terminal) to review and install firmware updates")
+                            : ((main.lastCheckOffline || main.connectivityError)
+                                ? i18n("Offline: cannot install updates.")
+                                : ((listItem.repo === "apt" && main.isPkgManagerBusy)
+                                    ? i18n("Package manager is currently in use by another process.")
+                                    : (!main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
+                                        ? i18n("An update is already in progress.")
+                                        : actionToolButton.text))))
                 }
             }
         }

@@ -41,7 +41,15 @@ Item {
 
   readonly property bool onUpdate: Boolean(main.isInstalling || main.isOnUpdate)
   readonly property bool onRefresh: Boolean(main.isChecking)
-  readonly property bool hasError: main.hasError
+  readonly property bool hasActiveErrorAlert: Boolean(main.hasError && !main.dismissedErrorMsg)
+  readonly property bool aptCheckFailed: Boolean(main.checkErrors && main.checkErrors["apt"])
+  readonly property bool snapCheckFailed: Boolean(main.enableSnapUpdates && main.hasSnap && main.checkErrors && main.checkErrors["snap"])
+  readonly property bool flatpakCheckFailed: Boolean(main.enableFlatpakUpdates && main.hasFlatpak && main.checkErrors && main.checkErrors["flatpak"])
+  readonly property bool fwupdCheckFailed: Boolean(row.fwupdEnabled && main.checkErrors && main.checkErrors["fwupd"])
+  readonly property int healthyApt: row.aptCheckFailed ? 0 : Math.max(0, parseInt(row.totalApt, 10) || 0)
+  readonly property int healthySnap: (main.enableSnapUpdates && main.hasSnap && !row.snapCheckFailed) ? Math.max(0, parseInt(row.totalSnap, 10) || 0) : 0
+  readonly property int healthyFlatpak: (main.enableFlatpakUpdates && main.hasFlatpak && !row.flatpakCheckFailed) ? Math.max(0, parseInt(row.totalFlatpak, 10) || 0) : 0
+  readonly property int healthyFwupd: (row.fwupdEnabled && !row.fwupdCheckFailed) ? Math.max(0, parseInt(row.totalFwupd, 10) || 0) : 0
 
   property bool isPanelVertical: plasmoid.formFactor === PlasmaCore.Types.Vertical
 
@@ -58,53 +66,46 @@ Item {
 
   function onMClick() {
     if (!onRefresh && !onUpdate) {
-      if (main.canUpdateAll()) {
-        main.clearRepoErrors()
-      }
       updater.launchUpdate()
     }
   }
 
   function generateResult() {
-    if (row.hasError) return "!"
     if (onRefresh) return ""
-    const apt = Math.max(0, parseInt(row.totalApt, 10) || 0)
-    const snap = (main.enableSnapUpdates && main.hasSnap) ? Math.max(0, parseInt(row.totalSnap, 10) || 0) : 0
-    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? Math.max(0, parseInt(row.totalFlatpak, 10) || 0) : 0
-    const fwupd = row.fwupdEnabled ? Math.max(0, parseInt(row.totalFwupd, 10) || 0) : 0
+    const healthyTotal = row.healthyApt + row.healthySnap + row.healthyFlatpak + row.healthyFwupd
     if (separateResult && !isPanelVertical) {
-      let parts = [String(apt)]
+      const anySlotFailed = row.aptCheckFailed || row.snapCheckFailed || row.flatpakCheckFailed || row.fwupdCheckFailed
+      if (row.hasActiveErrorAlert && !anySlotFailed && healthyTotal === 0) {
+        return "!"
+      }
+      let parts = [row.aptCheckFailed ? "!" : String(row.healthyApt)]
       if (main.enableSnapUpdates && main.hasSnap) {
-        parts.push(String(snap))
+        parts.push(row.snapCheckFailed ? "!" : String(row.healthySnap))
       }
       if (main.enableFlatpakUpdates && main.hasFlatpak) {
-        parts.push(String(flatpak))
+        parts.push(row.flatpakCheckFailed ? "!" : String(row.healthyFlatpak))
       }
       if (row.fwupdEnabled) {
-        parts.push(String(fwupd))
+        parts.push(row.fwupdCheckFailed ? "!" : String(row.healthyFwupd))
       }
       return parts.join(separator)
     }
-    return `${apt + snap + flatpak + fwupd}`
+    if (row.hasActiveErrorAlert) {
+      return healthyTotal > 0 ? `${healthyTotal}!` : "!"
+    }
+    return `${healthyTotal}`
   }
 
   function isUpdateNeeded() {
-    const apt = Math.max(0, parseInt(row.totalApt, 10) || 0)
-    const snap = (main.enableSnapUpdates && main.hasSnap) ? Math.max(0, parseInt(row.totalSnap, 10) || 0) : 0
-    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? Math.max(0, parseInt(row.totalFlatpak, 10) || 0) : 0
-    const fwupd = row.fwupdEnabled ? Math.max(0, parseInt(row.totalFwupd, 10) || 0) : 0
-    return (apt + snap + flatpak + fwupd) > 0
+    return isAptUpdateNeeded() || isSecondaryUpdateNeeded()
   }
 
   function isAptUpdateNeeded() {
-    return (parseInt(row.totalApt, 10) > 0)
+    return row.healthyApt > 0
   }
 
   function isSecondaryUpdateNeeded() {
-    const snap = (main.enableSnapUpdates && main.hasSnap) ? Math.max(0, parseInt(row.totalSnap, 10) || 0) : 0
-    const flatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? Math.max(0, parseInt(row.totalFlatpak, 10) || 0) : 0
-    const fwupd = row.fwupdEnabled ? Math.max(0, parseInt(row.totalFwupd, 10) || 0) : 0
-    return (snap + flatpak + fwupd) > 0
+    return (row.healthySnap + row.healthyFlatpak + row.healthyFwupd) > 0
   }
 
   Item {
@@ -140,11 +141,11 @@ Item {
     // Primary status / error dot
     Rectangle {
       id: mainDotIndicator
-      visible: mainDot && (row.hasError || (secondDot ? isAptUpdateNeeded() : isUpdateNeeded()))
+      visible: mainDot && (row.hasActiveErrorAlert || (secondDot ? isAptUpdateNeeded() : isUpdateNeeded()))
       height: Math.max(6, Math.round(container.height * 0.175) * 2)
       width: height
       radius: height / 2
-      color: row.hasError ? Kirigami.Theme.negativeTextColor : (mainDotUseCustomColor ? mainDotColor : Kirigami.Theme.textColor)
+      color: row.hasActiveErrorAlert ? Kirigami.Theme.negativeTextColor : (mainDotUseCustomColor ? mainDotColor : Kirigami.Theme.textColor)
       x: (mainDotPosition === 0 || mainDotPosition === 2) ? (container.width - width) : 0
       y: (mainDotPosition === 2 || mainDotPosition === 3) ? (container.height - height) : 0
     }
@@ -152,7 +153,7 @@ Item {
     // Secondary repository indicator dot (Snap / Flatpak)
     Rectangle {
       id: secondDotIndicator
-      visible: secondDot && mainDot && isSecondaryUpdateNeeded() && !(row.hasError && secondDotPosition === mainDotPosition)
+      visible: secondDot && mainDot && isSecondaryUpdateNeeded() && !(row.hasActiveErrorAlert && secondDotPosition === mainDotPosition)
       height: Math.max(6, Math.round(container.height * 0.175) * 2)
       width: height
       radius: height / 2
@@ -163,14 +164,15 @@ Item {
 
     Rectangle {
       id: countBadge
-      readonly property bool isRefreshBadge: row.onRefresh && !row.hasError
-      readonly property bool isSeparateBadge: !row.hasError && !row.onRefresh && row.separateResult && !row.isPanelVertical
+      readonly property bool isRefreshBadge: row.onRefresh
+      readonly property bool isErrorBadge: row.hasActiveErrorAlert && !row.onRefresh
+      readonly property bool isSeparateBadge: !row.onRefresh && row.separateResult && !row.isPanelVertical && !(isErrorBadge && countBadge.text === "!")
       readonly property int verticalPad: isRefreshBadge ? 2 : 1
       readonly property int horizontalPad: isSeparateBadge
         ? Kirigami.Units.smallSpacing
         : (isRefreshBadge ? 2 : Math.max(3, Math.round(Kirigami.Units.smallSpacing / 2)))
-      property color customColor: row.hasError ? Kirigami.Theme.negativeTextColor : Qt.alpha(Kirigami.Theme.backgroundColor, 0.9)
-      property color customTextColor: row.hasError ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+      property color customColor: isErrorBadge ? Kirigami.Theme.negativeTextColor : Qt.alpha(Kirigami.Theme.backgroundColor, 0.9)
+      property color customTextColor: isErrorBadge ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
       property string text: generateResult()
 
       anchors {
@@ -183,9 +185,9 @@ Item {
       width: row.isPanelVertical ? Math.min(implicitWidth, container.width) : implicitWidth
       radius: height / 2
       color: customColor
-      border.width: row.hasError ? 0 : 1
+      border.width: isErrorBadge ? 0 : 1
       border.color: Qt.alpha(Kirigami.Theme.textColor, 0.25)
-      visible: !mainDot && (row.hasError || !(hideOnZero && !isUpdateNeeded() && !onRefresh))
+      visible: !mainDot && (isErrorBadge || !(hideOnZero && !isUpdateNeeded() && !onRefresh))
 
       RowLayout {
         id: badgeContent
@@ -210,7 +212,7 @@ Item {
           text: countBadge.text
           textFormat: Text.PlainText
           color: countBadge.customTextColor
-          font.bold: row.hasError
+          font.bold: countBadge.isErrorBadge
           font.pointSize: Math.max(6, Kirigami.Theme.smallFont.pointSize - 1)
           horizontalAlignment: Text.AlignHCenter
           verticalAlignment: Text.AlignVCenter

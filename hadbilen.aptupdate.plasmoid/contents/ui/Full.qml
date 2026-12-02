@@ -19,7 +19,31 @@ PlasmaExtras.Representation {
   property string totalFwupd: (main.tFwupd !== undefined) ? main.tFwupd : "0"
   readonly property bool fwupdEnabled: Boolean(main.enableFwupdUpdates !== undefined ? (main.enableFwupdUpdates && main.hasFwupd) : (plasmoid.configuration.enableFwupdUpdates && plasmoid.configuration.hasFwupd))
   readonly property string rawListFwupd: (typeof main.listFwupd === "string") ? main.listFwupd : ""
-  readonly property bool hasInstallablePackages: (aptListModel.count + snapListModel.count + flatpakListModel.count) > 0
+  readonly property bool aptCheckFailed: Boolean(main.checkErrors && main.checkErrors["apt"])
+  readonly property bool snapCheckFailed: Boolean(main.enableSnapUpdates && main.hasSnap && main.checkErrors && main.checkErrors["snap"])
+  readonly property bool flatpakCheckFailed: Boolean(main.enableFlatpakUpdates && main.hasFlatpak && main.checkErrors && main.checkErrors["flatpak"])
+  readonly property bool fwupdCheckFailed: Boolean(full.fwupdEnabled && main.checkErrors && main.checkErrors["fwupd"])
+  readonly property bool hasAnyRepoCheckError: Boolean(aptCheckFailed || snapCheckFailed || flatpakCheckFailed || fwupdCheckFailed)
+  readonly property bool allSourcesCheckFailed: {
+    if (main.connectivityError) return true
+    if (!aptCheckFailed) return false
+    if (main.enableSnapUpdates && main.hasSnap && !snapCheckFailed) return false
+    if (main.enableFlatpakUpdates && main.hasFlatpak && !flatpakCheckFailed) return false
+    if (full.fwupdEnabled && !fwupdCheckFailed) return false
+    return true
+  }
+  readonly property var failedCheckSourceNames: {
+    var names = []
+    if (full.aptCheckFailed) names.push("APT")
+    if (full.snapCheckFailed) names.push("Snap")
+    if (full.flatpakCheckFailed) names.push("Flatpak")
+    if (full.fwupdCheckFailed) names.push(i18n("Firmware"))
+    return names
+  }
+  readonly property bool hasHealthyInstallablePackages:
+    ((!full.aptCheckFailed ? aptListModel.count : 0) +
+     (!full.snapCheckFailed ? snapListModel.count : 0) +
+     (!full.flatpakCheckFailed ? flatpakListModel.count : 0)) > 0
   property bool _ready: false
   onRawListFwupdChanged: if (_ready) reloadPackages()
   onFwupdEnabledChanged: if (_ready) reloadPackages()
@@ -33,6 +57,7 @@ PlasmaExtras.Representation {
     return main.lastCheckTime
   }
   property bool onRefresh: Boolean(main.isChecking || main.isInstalling || main.isOnUpdate)
+  readonly property bool isLoadingEmptyBody: Boolean(main.isChecking || main.isInstalling || Boolean(main.isRetrying))
   property bool pendingTerminalCancelConfirm: false
   readonly property bool hasActiveTerminalUpdate: (main.hasActiveTerminalUpdate !== undefined)
     ? Boolean(main.hasActiveTerminalUpdate)
@@ -46,8 +71,23 @@ PlasmaExtras.Representation {
   readonly property string localErrorMessage: ""
   readonly property string errorMessage: main.lastErrorMessage
   readonly property bool hasAnyError: main.hasError
-  readonly property bool isBlockingUpdateError: Boolean(main.connectivityError || main.lastCheckOffline || (main.hasError && packageListModel.count === 0))
   property bool rebootRequired: main.rebootRequired
+
+  function repoCheckErrorMessage(repo) {
+    if (main.checkErrorMessages && main.checkErrorMessages[repo]) {
+      return String(main.checkErrorMessages[repo])
+    }
+    return i18n("Update check failed for this source. Refresh to retry.")
+  }
+
+  readonly property string headerCheckErrorTooltip: {
+    var lines = []
+    if (full.aptCheckFailed) lines.push("APT: " + full.repoCheckErrorMessage("apt"))
+    if (full.snapCheckFailed) lines.push("Snap: " + full.repoCheckErrorMessage("snap"))
+    if (full.flatpakCheckFailed) lines.push("Flatpak: " + full.repoCheckErrorMessage("flatpak"))
+    if (full.fwupdCheckFailed) lines.push(i18n("Firmware: %1", full.repoCheckErrorMessage("fwupd")))
+    return lines.join("\n")
+  }
 
   focus: true
   anchors.fill: parent
@@ -76,10 +116,10 @@ PlasmaExtras.Representation {
       : (full.adaptiveGroupingThreshold !== undefined ? full.adaptiveGroupingThreshold : 5)
 
     if (adaptive) {
-      aptGroupCard.isExpanded = (aptListModel.count > 0 && aptListModel.count <= threshold)
-      snapGroupCard.isExpanded = (snapListModel.count > 0 && snapListModel.count <= threshold)
-      flatpakGroupCard.isExpanded = (flatpakListModel.count > 0 && flatpakListModel.count <= threshold)
-      fwupdGroupCard.isExpanded = (fwupdListModel.count > 0 && fwupdListModel.count <= threshold)
+      aptGroupCard.isExpanded = (!full.aptCheckFailed && aptListModel.count > 0 && aptListModel.count <= threshold)
+      snapGroupCard.isExpanded = (!full.snapCheckFailed && snapListModel.count > 0 && snapListModel.count <= threshold)
+      flatpakGroupCard.isExpanded = (!full.flatpakCheckFailed && flatpakListModel.count > 0 && flatpakListModel.count <= threshold)
+      fwupdGroupCard.isExpanded = (!full.fwupdCheckFailed && fwupdListModel.count > 0 && fwupdListModel.count <= threshold)
     } else {
       aptGroupCard.isExpanded = false
       snapGroupCard.isExpanded = false
@@ -218,6 +258,192 @@ PlasmaExtras.Representation {
   ListModel { id: flatpakListModel }
   ListModel { id: fwupdListModel }
 
+  component RepoGroupCard : ColumnLayout {
+    id: card
+
+    required property string repo
+    property var listModel: null
+    property bool checkFailed: false
+    property string errorText: ""
+    property var repoIcon: ""
+    property string titleText: ""
+    property string emptyTitleText: ""
+    property color headerTint: Kirigami.Theme.highlightColor
+    property string repoUrl: ""
+    property string repoUrlTooltip: ""
+    property string installButtonText: ""
+    property string installButtonTooltip: ""
+    property bool isFwupd: false
+    property string subtitleText: ""
+    property bool isExpanded: false
+
+    readonly property int itemCount: card.listModel ? card.listModel.count : 0
+
+    onCheckFailedChanged: if (checkFailed) isExpanded = false
+
+    Layout.fillWidth: true
+    spacing: Kirigami.Units.smallSpacing
+
+    Item {
+      id: cardHeader
+      Layout.fillWidth: true
+      implicitHeight: headerRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+
+      Rectangle {
+        anchors.fill: parent
+        radius: Kirigami.Units.smallSpacing
+        color: card.checkFailed ? Kirigami.Theme.disabledTextColor : card.headerTint
+        opacity: 0.15
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: card.itemCount > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: if (card.itemCount > 0) card.isExpanded = !card.isExpanded
+      }
+
+      HoverHandler {
+        id: cardHover
+        enabled: card.checkFailed
+      }
+
+      PlasmaComponents.ToolTip {
+        parent: cardHeader
+        y: cardHeader.height + Kirigami.Units.smallSpacing
+        visible: cardHover.hovered && card.checkFailed
+        textFormat: Text.PlainText
+        text: card.errorText
+      }
+
+      RowLayout {
+        id: headerRow
+        anchors.fill: parent
+        anchors.leftMargin: Kirigami.Units.smallSpacing
+        anchors.rightMargin: Kirigami.Units.smallSpacing
+        spacing: 8
+
+        Kirigami.Icon {
+          source: (card.checkFailed && card.itemCount === 0) ? "dialog-warning" : (card.isExpanded ? "arrow-down" : "arrow-right")
+          implicitWidth: Kirigami.Units.iconSizes.small
+          implicitHeight: implicitWidth
+          opacity: card.checkFailed ? 0.65 : 1.0
+        }
+
+        Kirigami.Icon {
+          source: card.repoIcon
+          implicitWidth: Kirigami.Units.iconSizes.smallMedium
+          implicitHeight: implicitWidth
+          opacity: card.checkFailed ? 0.55 : 1.0
+        }
+
+        Controls.Label {
+          text: (card.checkFailed && card.itemCount === 0) ? card.emptyTitleText : card.titleText
+          font.bold: true
+          opacity: card.checkFailed ? 0.55 : 1.0
+        }
+
+        Controls.Label {
+          visible: card.checkFailed
+          text: i18n("Unavailable")
+          textFormat: Text.PlainText
+          color: Kirigami.Theme.disabledTextColor
+          font.pointSize: Kirigami.Theme.smallFont.pointSize
+        }
+
+        Item { Layout.fillWidth: true }
+
+        PlasmaComponents.BusyIndicator {
+          Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+          Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+          visible: !card.isFwupd && !main.isUpdatingAll && main.isRepoBusy(card.repo)
+          running: visible
+        }
+
+        PlasmaComponents.ToolButton {
+          icon.name: "internet-services-symbolic"
+          display: PlasmaComponents.AbstractButton.IconOnly
+          text: i18n("Repository Home")
+          onClicked: Qt.openUrlExternally(card.repoUrl)
+          PlasmaComponents.ToolTip {
+            text: card.repoUrlTooltip
+          }
+        }
+
+        PlasmaComponents.ToolButton {
+          visible: !card.isFwupd
+          icon.name: "install-symbolic"
+          display: PlasmaComponents.AbstractButton.IconOnly
+          text: card.installButtonText
+          enabled: main.canUpdate(card.repo)
+          onClicked: updater.launchGroupUpdate(card.repo)
+          PlasmaComponents.ToolTip {
+            textFormat: Text.PlainText
+            text: card.checkFailed
+              ? card.errorText
+              : ((main.lastCheckOffline || main.connectivityError)
+                  ? i18n("Offline: cannot install updates.")
+                  : (main.isChecking
+                      ? i18n("Checking for updates…")
+                      : ((card.repo === "apt" && main.isPkgManagerBusy)
+                          ? i18n("Package manager is currently in use by another process.")
+                          : (main.isRepoBusy(card.repo) ? i18n("An update is already in progress.") : card.installButtonTooltip))))
+          }
+        }
+
+        PlasmaComponents.ToolButton {
+          visible: card.isFwupd
+          icon.name: "system-software-update"
+          display: PlasmaComponents.AbstractButton.IconOnly
+          text: i18n("Open in Discover")
+          enabled: !card.checkFailed
+          onClicked: updater.launchFwupdGuidance(false)
+          PlasmaComponents.ToolTip {
+            textFormat: Text.PlainText
+            text: card.checkFailed ? card.errorText : i18n("Open KDE Discover to install firmware updates (falls back to terminal)")
+          }
+        }
+
+        PlasmaComponents.ToolButton {
+          visible: card.isFwupd
+          icon.name: "utilities-terminal"
+          display: PlasmaComponents.AbstractButton.IconOnly
+          text: i18n("Open in Terminal")
+          enabled: !card.checkFailed
+          onClicked: updater.launchFwupdGuidance(true)
+          PlasmaComponents.ToolTip {
+            textFormat: Text.PlainText
+            text: card.checkFailed ? card.errorText : i18n("Show firmware update details in terminal")
+          }
+        }
+      }
+    }
+
+    ColumnLayout {
+      Layout.fillWidth: true
+      visible: card.isExpanded && card.itemCount > 0
+      spacing: 0
+
+      Controls.Label {
+        visible: card.subtitleText !== ""
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.smallSpacing
+        Layout.rightMargin: Kirigami.Units.smallSpacing
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+        text: card.subtitleText
+        color: Kirigami.Theme.disabledTextColor
+        font.pointSize: Kirigami.Theme.smallFont.pointSize
+        wrapMode: Text.Wrap
+      }
+
+      Repeater {
+        model: (card.isExpanded && full.isPrewarmed) ? card.listModel : null
+        delegate: Components.ListItem {
+          Layout.fillWidth: true
+        }
+      }
+    }
+  }
+
   readonly property bool shouldGroup: plasmoid.configuration.groupUpdates !== undefined ? plasmoid.configuration.groupUpdates : true
   readonly property bool adaptiveGrouping: plasmoid.configuration.adaptiveGrouping !== undefined ? plasmoid.configuration.adaptiveGrouping : true
   readonly property int adaptiveGroupingThreshold: plasmoid.configuration.adaptiveGroupingThreshold !== undefined ? plasmoid.configuration.adaptiveGroupingThreshold : 5
@@ -260,27 +486,48 @@ PlasmaExtras.Representation {
       spacing: 0
 
       Controls.Label {
+        id: headerSummaryLabel
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
+        textFormat: Text.StyledText
         text: {
           const apt = parseInt(full.totalApt, 10) || 0
           const snap = parseInt(full.totalSnap, 10) || 0
           const flatpak = parseInt(full.totalFlatpak, 10) || 0
           const fwupd = parseInt(full.totalFwupd, 10) || 0
+          const mutedColor = CmdBuilder.escapeNotifyHtml(Kirigami.Theme.disabledTextColor)
+          const fmt = function (label, failed) {
+            const safe = CmdBuilder.escapeNotifyHtml(label)
+            return failed ? ('<font color="' + mutedColor + '">' + safe + '</font>') : safe
+          }
           var parts = []
-          parts.push("APT: " + apt)
+          parts.push(fmt("APT: " + (full.aptCheckFailed ? "!" : apt), full.aptCheckFailed))
           if (main.enableSnapUpdates && main.hasSnap) {
-            parts.push("Snap: " + snap)
+            parts.push(fmt("Snap: " + (full.snapCheckFailed ? "!" : snap), full.snapCheckFailed))
           }
           if (main.enableFlatpakUpdates && main.hasFlatpak) {
-            parts.push("Flatpak: " + flatpak)
+            parts.push(fmt("Flatpak: " + (full.flatpakCheckFailed ? "!" : flatpak), full.flatpakCheckFailed))
           }
           if (full.fwupdEnabled) {
-            parts.push(i18n("Firmware: %1", fwupd))
+            parts.push(fmt(i18n("Firmware: %1", full.fwupdCheckFailed ? "!" : fwupd), full.fwupdCheckFailed))
           }
           return parts.join(" - ")
+        }
+
+        HoverHandler {
+          id: headerSummaryHover
+          enabled: full.hasAnyRepoCheckError
+        }
+
+        PlasmaComponents.ToolTip {
+          id: headerSummaryToolTip
+          parent: headerSummaryLabel
+          y: headerSummaryLabel.height + Kirigami.Units.smallSpacing
+          visible: headerSummaryHover.hovered && text.length > 0
+          textFormat: Text.PlainText
+          text: full.headerCheckErrorTooltip
         }
       }
 
@@ -353,9 +600,13 @@ PlasmaExtras.Representation {
         text: i18n("Install all updates")
         enabled: main.canUpdateAll()
         onClicked: updateAll()
-        visible: !main.isInstalling && !main.isUpdatingAll && full.hasInstallablePackages && !full.isBlockingUpdateError
+        visible: !main.isInstalling && !main.isUpdatingAll && full.hasHealthyInstallablePackages && !main.connectivityError && !main.lastCheckOffline
         PlasmaComponents.ToolTip {
-          text: (main.isPkgManagerBusy && (parseInt(main.tApt, 10) || 0) > 0) ? i18n("Package manager is currently in use by another process.") : (main.isInstalling ? i18n("An update is already in progress.") : parent.text)
+          text: (main.isPkgManagerBusy && !full.aptCheckFailed && (parseInt(main.tApt, 10) || 0) > 0)
+            ? i18n("Package manager is currently in use by another process.")
+            : (main.isInstalling
+                ? i18n("An update is already in progress.")
+                : (full.hasAnyRepoCheckError ? i18n("Install available updates (failed sources skipped)") : updateIcon.text))
         }
       }
 
@@ -506,7 +757,7 @@ PlasmaExtras.Representation {
     Rectangle {
       id: partialErrorBox
       width: parent.width
-      visible: full.hasAnyError && packageListModel.count > 0 && !main.dismissedErrorMsg
+      visible: full.hasAnyError && !main.dismissedErrorMsg
       implicitHeight: partialErrorRow.implicitHeight + Kirigami.Units.smallSpacing * 2
       color: Qt.alpha(Kirigami.Theme.negativeBackgroundColor, 0.35)
       border.width: 1
@@ -520,7 +771,7 @@ PlasmaExtras.Representation {
         spacing: Kirigami.Units.smallSpacing
 
         Kirigami.Icon {
-          source: "dialog-warning"
+          source: full.allSourcesCheckFailed ? "dialog-error" : "dialog-warning"
           Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
           Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
         }
@@ -549,7 +800,7 @@ PlasmaExtras.Representation {
 
   Kirigami.ScrollablePage {
     id: scrollView
-    visible: (packageList !== "" || (!main.isChecking && !main.isInstalling)) && packageListModel.count > 0
+    visible: packageListModel.count > 0
     background: Rectangle {
       anchors.fill: parent
       color: "transparent"
@@ -574,6 +825,18 @@ PlasmaExtras.Representation {
             Layout.fillWidth: true
           }
         }
+
+        Controls.Label {
+          id: flatUnavailableLabel
+          visible: full.hasAnyRepoCheckError
+          Layout.fillWidth: true
+          Layout.topMargin: Kirigami.Units.smallSpacing
+          text: i18n("Unavailable: %1", full.failedCheckSourceNames.join(", "))
+          textFormat: Text.PlainText
+          color: Kirigami.Theme.disabledTextColor
+          font.pointSize: Kirigami.Theme.smallFont.pointSize
+          wrapMode: Text.Wrap
+        }
       }
 
       ColumnLayout {
@@ -582,399 +845,69 @@ PlasmaExtras.Representation {
         Layout.fillWidth: true
         spacing: Kirigami.Units.largeSpacing
 
-        ColumnLayout {
+        RepoGroupCard {
           id: aptGroupCard
-          visible: aptListModel.count > 0
-          Layout.fillWidth: true
-          spacing: Kirigami.Units.smallSpacing
-
-          property bool isExpanded: false
-
-          Item {
-            Layout.fillWidth: true
-            implicitHeight: aptHeaderRow.implicitHeight + Kirigami.Units.smallSpacing * 2
-
-            Rectangle {
-              anchors.fill: parent
-              radius: Kirigami.Units.smallSpacing
-              color: Kirigami.Theme.highlightColor
-              opacity: 0.15
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: aptGroupCard.isExpanded = !aptGroupCard.isExpanded
-            }
-
-            RowLayout {
-              id: aptHeaderRow
-              anchors.fill: parent
-              anchors.leftMargin: Kirigami.Units.smallSpacing
-              anchors.rightMargin: Kirigami.Units.smallSpacing
-              spacing: 8
-
-              Kirigami.Icon {
-                source: aptGroupCard.isExpanded ? "arrow-down" : "arrow-right"
-                implicitWidth: Kirigami.Units.iconSizes.small
-                implicitHeight: implicitWidth
-              }
-
-              Kirigami.Icon {
-                source: Qt.resolvedUrl("../assets/apt.svg")
-                implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                implicitHeight: implicitWidth
-              }
-
-              Controls.Label {
-                text: i18n("APT (%1)", aptListModel.count)
-                font.bold: true
-              }
-
-              Item { Layout.fillWidth: true }
-
-              PlasmaComponents.BusyIndicator {
-                id: aptBusyIndicator
-                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                visible: !main.isUpdatingAll && main.isRepoBusy("apt")
-                running: visible
-              }
-
-              PlasmaComponents.ToolButton {
-                icon.name: "internet-services-symbolic"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Repository Home")
-                onClicked: Qt.openUrlExternally(CmdBuilder.isDebianFamilyNonUbuntu(main.osId, main.osIdLike) ? "https://packages.debian.org" : "https://packages.ubuntu.com")
-                PlasmaComponents.ToolTip {
-                  text: i18n("Open APT repository website")
-                }
-              }
-
-              PlasmaComponents.ToolButton {
-                icon.name: "install-symbolic"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Install APT updates")
-                enabled: main.canUpdate("apt")
-                onClicked: updater.launchGroupUpdate("apt")
-                PlasmaComponents.ToolTip {
-                  text: main.isPkgManagerBusy ? i18n("Package manager is currently in use by another process.") : (main.isRepoBusy("apt") ? i18n("An update is already in progress.") : i18n("Install all APT updates"))
-                }
-              }
-            }
-          }
-
-          ColumnLayout {
-            Layout.fillWidth: true
-            visible: aptGroupCard.isExpanded
-            spacing: 0
-            Repeater {
-              model: (aptGroupCard.isExpanded && full.isPrewarmed) ? aptListModel : null
-              delegate: Components.ListItem {
-                Layout.fillWidth: true
-              }
-            }
-          }
+          repo: "apt"
+          listModel: aptListModel
+          visible: aptListModel.count > 0 || full.aptCheckFailed
+          checkFailed: full.aptCheckFailed
+          errorText: full.repoCheckErrorMessage("apt")
+          repoIcon: Qt.resolvedUrl("../assets/apt.svg")
+          titleText: i18n("APT (%1)", aptListModel.count)
+          emptyTitleText: "APT"
+          repoUrl: CmdBuilder.isDebianFamilyNonUbuntu(main.osId, main.osIdLike) ? "https://packages.debian.org" : "https://packages.ubuntu.com"
+          repoUrlTooltip: i18n("Open APT repository website")
+          installButtonText: i18n("Install APT updates")
+          installButtonTooltip: i18n("Install all APT updates")
         }
 
-        ColumnLayout {
+        RepoGroupCard {
           id: snapGroupCard
-          visible: main.enableSnapUpdates && main.hasSnap && snapListModel.count > 0
-          Layout.fillWidth: true
-          spacing: Kirigami.Units.smallSpacing
-
-          property bool isExpanded: false
-
-          Item {
-            Layout.fillWidth: true
-            implicitHeight: snapHeaderRow.implicitHeight + Kirigami.Units.smallSpacing * 2
-
-            Rectangle {
-              anchors.fill: parent
-              radius: Kirigami.Units.smallSpacing
-              color: Kirigami.Theme.highlightColor
-              opacity: 0.15
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: snapGroupCard.isExpanded = !snapGroupCard.isExpanded
-            }
-
-            RowLayout {
-              id: snapHeaderRow
-              anchors.fill: parent
-              anchors.leftMargin: Kirigami.Units.smallSpacing
-              anchors.rightMargin: Kirigami.Units.smallSpacing
-              spacing: 8
-
-              Kirigami.Icon {
-                source: snapGroupCard.isExpanded ? "arrow-down" : "arrow-right"
-                implicitWidth: Kirigami.Units.iconSizes.small
-                implicitHeight: implicitWidth
-              }
-
-              Kirigami.Icon {
-                source: Qt.resolvedUrl("../assets/snap.svg")
-                implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                implicitHeight: implicitWidth
-              }
-
-              Controls.Label {
-                text: i18n("Snap (%1)", snapListModel.count)
-                font.bold: true
-              }
-
-              Item { Layout.fillWidth: true }
-
-              PlasmaComponents.BusyIndicator {
-                id: snapBusyIndicator
-                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                visible: !main.isUpdatingAll && main.isRepoBusy("snap")
-                running: visible
-              }
-
-              PlasmaComponents.ToolButton {
-                icon.name: "internet-services-symbolic"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Repository Home")
-                onClicked: Qt.openUrlExternally("https://snapcraft.io/store")
-                PlasmaComponents.ToolTip {
-                  text: i18n("Open Snapcraft store")
-                }
-              }
-
-              PlasmaComponents.ToolButton {
-                icon.name: "install-symbolic"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Install Snap updates")
-                enabled: main.canUpdate("snap")
-                onClicked: updater.launchGroupUpdate("snap")
-                PlasmaComponents.ToolTip {
-                  text: main.isRepoBusy("snap") ? i18n("An update is already in progress.") : i18n("Install all Snap updates")
-                }
-              }
-            }
-          }
-
-          ColumnLayout {
-            Layout.fillWidth: true
-            visible: snapGroupCard.isExpanded
-            spacing: 0
-            Repeater {
-              model: (snapGroupCard.isExpanded && full.isPrewarmed) ? snapListModel : null
-              delegate: Components.ListItem {
-                Layout.fillWidth: true
-              }
-            }
-          }
+          repo: "snap"
+          listModel: snapListModel
+          visible: main.enableSnapUpdates && main.hasSnap && (snapListModel.count > 0 || full.snapCheckFailed)
+          checkFailed: full.snapCheckFailed
+          errorText: full.repoCheckErrorMessage("snap")
+          repoIcon: Qt.resolvedUrl("../assets/snap.svg")
+          titleText: i18n("Snap (%1)", snapListModel.count)
+          emptyTitleText: "Snap"
+          repoUrl: "https://snapcraft.io/store"
+          repoUrlTooltip: i18n("Open Snapcraft store")
+          installButtonText: i18n("Install Snap updates")
+          installButtonTooltip: i18n("Install all Snap updates")
         }
 
-        ColumnLayout {
+        RepoGroupCard {
           id: flatpakGroupCard
-          visible: main.enableFlatpakUpdates && main.hasFlatpak && flatpakListModel.count > 0
-          Layout.fillWidth: true
-          spacing: Kirigami.Units.smallSpacing
-
-          property bool isExpanded: false
-
-          Item {
-            Layout.fillWidth: true
-            implicitHeight: flatpakHeaderRow.implicitHeight + Kirigami.Units.smallSpacing * 2
-
-            Rectangle {
-              anchors.fill: parent
-              radius: Kirigami.Units.smallSpacing
-              color: Kirigami.Theme.highlightColor
-              opacity: 0.15
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: flatpakGroupCard.isExpanded = !flatpakGroupCard.isExpanded
-            }
-
-            RowLayout {
-              id: flatpakHeaderRow
-              anchors.fill: parent
-              anchors.leftMargin: Kirigami.Units.smallSpacing
-              anchors.rightMargin: Kirigami.Units.smallSpacing
-              spacing: 8
-
-              Kirigami.Icon {
-                source: flatpakGroupCard.isExpanded ? "arrow-down" : "arrow-right"
-                implicitWidth: Kirigami.Units.iconSizes.small
-                implicitHeight: implicitWidth
-              }
-
-              Kirigami.Icon {
-                source: Qt.resolvedUrl("../assets/flatpak.svg")
-                implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                implicitHeight: implicitWidth
-              }
-
-              Controls.Label {
-                text: i18n("Flatpak (%1)", flatpakListModel.count)
-                font.bold: true
-              }
-
-              Item { Layout.fillWidth: true }
-
-              PlasmaComponents.BusyIndicator {
-                id: flatpakBusyIndicator
-                Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                visible: !main.isUpdatingAll && main.isRepoBusy("flatpak")
-                running: visible
-              }
-
-              PlasmaComponents.ToolButton {
-                icon.name: "internet-services-symbolic"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Repository Home")
-                onClicked: Qt.openUrlExternally("https://flathub.org")
-                PlasmaComponents.ToolTip {
-                  text: i18n("Open Flathub website")
-                }
-              }
-
-              PlasmaComponents.ToolButton {
-                icon.name: "install-symbolic"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Install Flatpak updates")
-                enabled: main.canUpdate("flatpak")
-                onClicked: updater.launchGroupUpdate("flatpak")
-                PlasmaComponents.ToolTip {
-                  text: main.isRepoBusy("flatpak") ? i18n("An update is already in progress.") : i18n("Install all Flatpak updates")
-                }
-              }
-            }
-          }
-
-          ColumnLayout {
-            Layout.fillWidth: true
-            visible: flatpakGroupCard.isExpanded
-            spacing: 0
-            Repeater {
-              model: (flatpakGroupCard.isExpanded && full.isPrewarmed) ? flatpakListModel : null
-              delegate: Components.ListItem {
-                Layout.fillWidth: true
-              }
-            }
-          }
+          repo: "flatpak"
+          listModel: flatpakListModel
+          visible: main.enableFlatpakUpdates && main.hasFlatpak && (flatpakListModel.count > 0 || full.flatpakCheckFailed)
+          checkFailed: full.flatpakCheckFailed
+          errorText: full.repoCheckErrorMessage("flatpak")
+          repoIcon: Qt.resolvedUrl("../assets/flatpak.svg")
+          titleText: i18n("Flatpak (%1)", flatpakListModel.count)
+          emptyTitleText: "Flatpak"
+          repoUrl: "https://flathub.org"
+          repoUrlTooltip: i18n("Open Flathub website")
+          installButtonText: i18n("Install Flatpak updates")
+          installButtonTooltip: i18n("Install all Flatpak updates")
         }
 
-        ColumnLayout {
+        RepoGroupCard {
           id: fwupdGroupCard
-          visible: full.fwupdEnabled && fwupdListModel.count > 0
-          Layout.fillWidth: true
-          spacing: Kirigami.Units.smallSpacing
-
-          property bool isExpanded: false
-
-          Item {
-            Layout.fillWidth: true
-            implicitHeight: fwupdHeaderRow.implicitHeight + Kirigami.Units.smallSpacing * 2
-
-            Rectangle {
-              anchors.fill: parent
-              radius: Kirigami.Units.smallSpacing
-              color: Kirigami.Theme.neutralTextColor
-              opacity: 0.15
-            }
-
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: fwupdGroupCard.isExpanded = !fwupdGroupCard.isExpanded
-            }
-
-            RowLayout {
-              id: fwupdHeaderRow
-              anchors.fill: parent
-              anchors.leftMargin: Kirigami.Units.smallSpacing
-              anchors.rightMargin: Kirigami.Units.smallSpacing
-              spacing: 8
-
-              Kirigami.Icon {
-                source: fwupdGroupCard.isExpanded ? "arrow-down" : "arrow-right"
-                implicitWidth: Kirigami.Units.iconSizes.small
-                implicitHeight: implicitWidth
-              }
-
-              Kirigami.Icon {
-                source: "cpu"
-                implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                implicitHeight: implicitWidth
-              }
-
-              Controls.Label {
-                text: i18n("Firmware (%1)", fwupdListModel.count)
-                font.bold: true
-              }
-
-              Item { Layout.fillWidth: true }
-
-              PlasmaComponents.ToolButton {
-                icon.name: "internet-services-symbolic"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Repository Home")
-                onClicked: Qt.openUrlExternally("https://fwupd.org")
-                PlasmaComponents.ToolTip {
-                  text: i18n("Open LVFS firmware website")
-                }
-              }
-
-              PlasmaComponents.ToolButton {
-                id: fwupdDiscoverButton
-                icon.name: "system-software-update"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Open in Discover")
-                onClicked: updater.launchFwupdGuidance(false)
-                PlasmaComponents.ToolTip {
-                  text: i18n("Open KDE Discover to install firmware updates (falls back to terminal)")
-                }
-              }
-
-              PlasmaComponents.ToolButton {
-                id: fwupdTerminalButton
-                icon.name: "utilities-terminal"
-                display: PlasmaComponents.AbstractButton.IconOnly
-                text: i18n("Open in Terminal")
-                onClicked: updater.launchFwupdGuidance(true)
-                PlasmaComponents.ToolTip {
-                  text: i18n("Show firmware update details in terminal")
-                }
-              }
-            }
-          }
-
-          ColumnLayout {
-            Layout.fillWidth: true
-            visible: fwupdGroupCard.isExpanded
-            spacing: 0
-
-            Controls.Label {
-              Layout.fillWidth: true
-              Layout.leftMargin: Kirigami.Units.smallSpacing
-              Layout.rightMargin: Kirigami.Units.smallSpacing
-              Layout.bottomMargin: Kirigami.Units.smallSpacing
-              text: i18n("Read-only: install firmware via KDE Discover or terminal (fwupdmgr).")
-              color: Kirigami.Theme.disabledTextColor
-              font.pointSize: Kirigami.Theme.smallFont.pointSize
-              wrapMode: Text.Wrap
-            }
-
-            Repeater {
-              model: (fwupdGroupCard.isExpanded && full.isPrewarmed) ? fwupdListModel : null
-              delegate: Components.ListItem {
-                Layout.fillWidth: true
-              }
-            }
-          }
+          repo: "fwupd"
+          listModel: fwupdListModel
+          visible: full.fwupdEnabled && (fwupdListModel.count > 0 || full.fwupdCheckFailed)
+          checkFailed: full.fwupdCheckFailed
+          errorText: full.repoCheckErrorMessage("fwupd")
+          repoIcon: "cpu"
+          titleText: i18n("Firmware (%1)", fwupdListModel.count)
+          emptyTitleText: i18n("Firmware")
+          headerTint: Kirigami.Theme.neutralTextColor
+          repoUrl: "https://fwupd.org"
+          repoUrlTooltip: i18n("Open LVFS firmware website")
+          isFwupd: true
+          subtitleText: i18n("Read-only: install firmware via KDE Discover or terminal (fwupdmgr).")
         }
       }
     }
@@ -982,41 +915,44 @@ PlasmaExtras.Representation {
 
   PlasmaExtras.PlaceholderMessage {
     id: waitingCheckLabel
+    width: Math.max(100, contentArea.width - (Kirigami.Units.largeSpacing * 4))
     text: i18n("Waiting for update check…")
     anchors.centerIn: contentArea
-    visible: (!main.hasCheckedOnce || main.isStartupDelaying) && !main.lastCheckOffline && !main.isChecking && !Boolean(main.isRetrying) && !main.isInstalling && !main.hasUpdate() && (packageList === "" || packageListModel.count === 0) && !full.hasAnyError
+    visible: packageListModel.count === 0 && !full.isLoadingEmptyBody && !main.lastCheckOffline && !full.allSourcesCheckFailed && (!main.hasCheckedOnce || main.isStartupDelaying)
   }
 
   PlasmaExtras.PlaceholderMessage {
     id: offlinePlaceholderLabel
+    width: Math.max(100, contentArea.width - (Kirigami.Units.largeSpacing * 4))
     text: i18n("Offline — unable to check for updates")
     anchors.centerIn: contentArea
-    visible: main.lastCheckOffline && !main.isChecking && !Boolean(main.isRetrying) && !main.isInstalling && !main.hasUpdate() && (packageList === "" || packageListModel.count === 0) && !full.hasAnyError
+    visible: packageListModel.count === 0 && !full.isLoadingEmptyBody && main.lastCheckOffline
+  }
+
+  PlasmaExtras.PlaceholderMessage {
+    id: unavailableCheckLabel
+    width: Math.max(100, contentArea.width - (Kirigami.Units.largeSpacing * 4))
+    iconName: "dialog-error"
+    text: i18n("Unable to check for updates")
+    explanation: i18n("Refresh to try again.")
+    anchors.centerIn: contentArea
+    visible: packageListModel.count === 0 && !full.isLoadingEmptyBody && !main.lastCheckOffline && full.allSourcesCheckFailed
   }
 
   PlasmaExtras.PlaceholderMessage {
     id: upToDateLabel
-    text: i18n("You're up-to-date !")
+    width: Math.max(100, contentArea.width - (Kirigami.Units.largeSpacing * 4))
+    text: full.hasAnyRepoCheckError ? i18n("Other sources are up-to-date") : i18n("You're up-to-date !")
+    explanation: full.hasAnyRepoCheckError ? i18n("Unavailable: %1", full.failedCheckSourceNames.join(", ")) : ""
     anchors.centerIn: contentArea
-    visible: main.hasCheckedOnce && !main.lastCheckOffline && !main.isStartupDelaying && !main.isChecking && !Boolean(main.isRetrying) && !main.isInstalling && !main.hasUpdate() && (packageList === "" || packageListModel.count === 0) && !full.hasAnyError
-  }
-
-  Controls.Label {
-    id: errorLabel
-    width: Math.max(100, contentArea.width - (Kirigami.Units.largeSpacing * 2))
-    text: i18n("Something went wrong:\n%1", full.errorMessage || i18n("Check log for details."))
-    textFormat: Text.PlainText
-    anchors.centerIn: contentArea
-    visible: full.hasAnyError && packageListModel.count === 0
-    wrapMode: Text.Wrap
-    horizontalAlignment: Text.AlignHCenter
+    visible: packageListModel.count === 0 && !full.isLoadingEmptyBody && !main.lastCheckOffline && !full.allSourcesCheckFailed && main.hasCheckedOnce && !main.isStartupDelaying
   }
 
   ColumnLayout {
     id: centralLoadingCol
     anchors.centerIn: contentArea
     spacing: Kirigami.Units.smallSpacing
-    visible: (packageList === "" || packageListModel.count === 0) && (main.isChecking || main.isInstalling || Boolean(main.isRetrying)) && !full.hasAnyError
+    visible: packageListModel.count === 0 && full.isLoadingEmptyBody
 
     PlasmaComponents.BusyIndicator {
       Layout.alignment: Qt.AlignHCenter

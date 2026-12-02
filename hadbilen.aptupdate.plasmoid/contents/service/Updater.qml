@@ -113,15 +113,63 @@ Item {
         })
     }
 
+    function isRepoCheckFailed(repo) {
+        if (!repo || typeof main === "undefined" || !main) return false
+        if (typeof main.isRepoCheckFailed === "function") return main.isRepoCheckFailed(repo)
+        return Boolean(main.checkErrors && main.checkErrors[repo])
+    }
+
+    function runtimeHasSnap() {
+        return (typeof main !== "undefined" && main && main.hasSnap !== undefined) ? Boolean(main.hasSnap) : Boolean(plasmoid.configuration.hasSnap)
+    }
+
+    function runtimeHasFlatpak() {
+        return (typeof main !== "undefined" && main && main.hasFlatpak !== undefined) ? Boolean(main.hasFlatpak) : Boolean(plasmoid.configuration.hasFlatpak)
+    }
+
+    function effectiveHealthyCount(repo, rawCount) {
+        return isRepoCheckFailed(repo) ? 0 : (parseInt(rawCount, 10) || 0)
+    }
+
+    function getHealthyUpdateTargets() {
+        var hasSnapNow = runtimeHasSnap()
+        var hasFlatpakNow = runtimeHasFlatpak()
+        var aptCount = (typeof main !== "undefined" && main) ? effectiveHealthyCount("apt", main.tApt) : 0
+        var snapCount = (typeof main !== "undefined" && main && enableSnapUpdates && hasSnapNow) ? effectiveHealthyCount("snap", main.tSnap) : 0
+        var flatpakCount = (typeof main !== "undefined" && main && enableFlatpakUpdates && hasFlatpakNow) ? effectiveHealthyCount("flatpak", main.tFlatpak) : 0
+        var aptFailed = isRepoCheckFailed("apt")
+        var runApt = !aptFailed && (aptCount > 0 || (snapCount === 0 && flatpakCount === 0))
+        var runSnap = snapCount > 0
+        var runFlatpak = flatpakCount > 0
+        var repos = []
+        if (runApt) repos.push("apt")
+        if (runSnap) repos.push("snap")
+        if (runFlatpak) repos.push("flatpak")
+        return {
+            hasSnap: hasSnapNow,
+            hasFlatpak: hasFlatpakNow,
+            aptCount: aptCount,
+            snapCount: snapCount,
+            flatpakCount: flatpakCount,
+            aptFailed: aptFailed,
+            runApt: runApt,
+            runSnap: runSnap,
+            runFlatpak: runFlatpak,
+            repos: repos
+        }
+    }
+
     function getEffectiveUpdateCommand() {
+        var t = getHealthyUpdateTargets()
+        if (t.repos.length === 0) return ""
         return CmdBuilder.buildEffectiveUpdateCmd({
-            aptCount: (typeof main !== "undefined") ? main.tApt : 0,
-            snapCount: (typeof main !== "undefined") ? main.tSnap : 0,
-            flatpakCount: (typeof main !== "undefined") ? main.tFlatpak : 0,
+            aptCount: t.aptCount,
+            snapCount: t.snapCount,
+            flatpakCount: t.flatpakCount,
             enableSnapUpdates: enableSnapUpdates,
-            hasSnap: plasmoid.configuration.hasSnap,
+            hasSnap: t.hasSnap,
             enableFlatpakUpdates: enableFlatpakUpdates,
-            hasFlatpak: plasmoid.configuration.hasFlatpak,
+            hasFlatpak: t.hasFlatpak,
             useNala: useNala,
             hasNala: plasmoid.configuration.hasNala,
             includePhasedUpdates: includePhasedUpdates
@@ -129,14 +177,17 @@ Item {
     }
 
     function getEffectiveSilentUpdateCommand(overrideApt, overrideSnap, overrideFlatpak, unitName, logFileName, pgidFile) {
+        var t = getHealthyUpdateTargets()
+        var hasOverrides = (typeof overrideApt === "boolean" || typeof overrideSnap === "boolean" || typeof overrideFlatpak === "boolean")
+        if (!hasOverrides && t.repos.length === 0) return ""
         var opts = {
-            aptCount: (typeof main !== "undefined") ? main.tApt : 0,
-            snapCount: (typeof main !== "undefined") ? main.tSnap : 0,
-            flatpakCount: (typeof main !== "undefined") ? main.tFlatpak : 0,
+            aptCount: t.aptCount,
+            snapCount: t.snapCount,
+            flatpakCount: t.flatpakCount,
             enableSnapUpdates: enableSnapUpdates,
-            hasSnap: plasmoid.configuration.hasSnap,
+            hasSnap: t.hasSnap,
             enableFlatpakUpdates: enableFlatpakUpdates,
-            hasFlatpak: plasmoid.configuration.hasFlatpak,
+            hasFlatpak: t.hasFlatpak,
             includePhasedUpdates: includePhasedUpdates,
             logDir: (typeof main !== "undefined" && main.logDir) ? main.logDir : "",
             logFileName: logFileName || "aptupdate_last_error_all.log",
@@ -144,9 +195,15 @@ Item {
             pgidFile: pgidFile || "",
             useScope: (typeof main !== "undefined" && Boolean(main.hasSystemdScope))
         }
-        if (typeof overrideApt === "boolean") opts.runApt = overrideApt
-        if (typeof overrideSnap === "boolean") opts.runSnap = overrideSnap
-        if (typeof overrideFlatpak === "boolean") opts.runFlatpak = overrideFlatpak
+        if (hasOverrides) {
+            if (typeof overrideApt === "boolean") opts.runApt = overrideApt
+            if (typeof overrideSnap === "boolean") opts.runSnap = overrideSnap
+            if (typeof overrideFlatpak === "boolean") opts.runFlatpak = overrideFlatpak
+        } else if (t.aptFailed) {
+            opts.runApt = false
+            opts.runSnap = t.runSnap
+            opts.runFlatpak = t.runFlatpak
+        }
         return CmdBuilder.buildEffectiveSilentUpdateCmd(opts)
     }
 
@@ -279,12 +336,14 @@ Item {
         runCmd(c, "helper", "notify")
     }
 
-    function notifyUpdateBlocked(isAptTarget) {
-        if (isAptTarget && main.isPkgManagerBusy) {
+    function notifyUpdateBlocked(isAptTarget, blockedRepo) {
+        if (main.lastCheckOffline || main.connectivityError) {
+            sendNotify(i18n("Offline"), i18n("An active internet connection is required to install updates."), "network-offline", "normal")
+        } else if (blockedRepo && (blockedRepo === "all" || isRepoCheckFailed(blockedRepo))) {
+            sendNotify(i18n("Source Unavailable"), i18n("This package source failed its last check. Refresh before updating."), "dialog-warning", "normal")
+        } else if (isAptTarget && main.isPkgManagerBusy) {
             main.lockBlockedUpdate = true
             sendNotify(i18n("Package Manager Busy"), i18n("Another package management process is currently running. Please wait for it to complete."), "dialog-warning", "normal")
-        } else if (main.lastCheckOffline || main.connectivityError) {
-            sendNotify(i18n("Offline"), i18n("An active internet connection is required to install updates."), "network-offline", "normal")
         } else {
             sendNotify(i18n("Update Unavailable"), i18n("Please wait for the current check or update to finish."), "dialog-warning", "normal")
         }
@@ -297,7 +356,8 @@ Item {
             unitName: meta ? meta.unitName : "",
             pgidFile: (meta && meta.pgidFile) ? meta.pgidFile : "",
             logFile: (silentUpdate && meta && safeDir) ? (safeDir + "/" + meta.logFileName) : "",
-            rcFile: (!silentUpdate && notCloseCommand && meta) ? meta.rcFile : ""
+            rcFile: (!silentUpdate && notCloseCommand && meta) ? meta.rcFile : "",
+            targetedRepos: (meta && Array.isArray(meta.targetedRepos)) ? meta.targetedRepos : []
         }
         if (main.registerUpdateJob.length >= 7) {
             main.registerUpdateJob(cmdStr, jobType, repo, pkg, appId, branch, extra)
@@ -313,31 +373,47 @@ Item {
         if (!main.canUpdateAll()) {
             var hasInst = (typeof main.hasInstallableUpdate === "function") ? main.hasInstallableUpdate() : main.hasUpdate()
             if (hasInst) {
-                notifyUpdateBlocked((parseInt(main.tApt, 10) || 0) > 0)
+                var hasHealthy = (typeof main.hasHealthyInstallableUpdate === "function") ? main.hasHealthyInstallableUpdate() : true
+                var aptHealthy = !isRepoCheckFailed("apt") && (parseInt(main.tApt, 10) || 0) > 0
+                var blockedByCheck = !hasHealthy && !main.isChecking && !main.isInstalling && !main.isOnUpdate && !main.lastCheckOffline && !main.connectivityError
+                notifyUpdateBlocked(aptHealthy, blockedByCheck ? "all" : "")
             }
             return
         }
-        main.clearPendingRetries()
-        main.clearRepoErrors()
+        var targets = getHealthyUpdateTargets()
         var meta = nextJobMeta("all")
+        meta.targetedRepos = targets.repos
+        var finalCmd = ""
         if (silentUpdate) {
-            var silentCmd = getEffectiveSilentUpdateCommand(undefined, undefined, undefined, meta.unitName, meta.logFileName, meta.pgidFile)
-            lastUpdateCmd = silentCmd
-            registerJobWithMeta(silentCmd, "all", null, "", "", "", meta)
-            cmd.exec(silentCmd)
-            return
-        }
-        var effCmd = getEffectiveUpdateCommand()
-        if (effCmd !== "") {
-            var termFullCmd = buildTerminalCommand(effCmd, meta.rcFile, meta.unitName, meta.pgidFile)
-            if (!termFullCmd) {
+            finalCmd = getEffectiveSilentUpdateCommand(undefined, undefined, undefined, meta.unitName, meta.logFileName, meta.pgidFile)
+            if (!finalCmd) {
+                notifyUpdateBlocked(false, "all")
+                return
+            }
+        } else {
+            var effCmd = getEffectiveUpdateCommand()
+            if (!effCmd) {
+                notifyUpdateBlocked(false, "all")
+                return
+            }
+            finalCmd = buildTerminalCommand(effCmd, meta.rcFile, meta.unitName, meta.pgidFile)
+            if (!finalCmd) {
                 sendNotify(i18n("Update Error"), i18n("No terminal command is configured."), "dialog-error", "critical")
                 return
             }
-            lastUpdateCmd = termFullCmd
-            registerJobWithMeta(lastUpdateCmd, "all", null, "", "", "", meta)
-            cmd.exec(lastUpdateCmd)
         }
+        main.clearPendingRetries()
+        if (typeof main.setUpdateErrorState === "function") {
+            if (targets.repos.length > 0) {
+                main.genericUpdateErrorMessage = ""
+                main.setUpdateErrorState(false, "", targets.repos)
+            } else {
+                main.setUpdateErrorState(false, "")
+            }
+        }
+        lastUpdateCmd = finalCmd
+        registerJobWithMeta(finalCmd, "all", null, "", "", "", meta)
+        cmd.exec(finalCmd)
     }
 
     function launchGroupUpdate(repo) {
@@ -346,7 +422,7 @@ Item {
         }
         if (repo !== "apt" && repo !== "snap" && repo !== "flatpak") return
         if (!main.canUpdate(repo)) {
-            notifyUpdateBlocked(repo === "apt")
+            notifyUpdateBlocked(repo === "apt", repo)
             return
         }
         main.clearPendingRetries()
@@ -403,7 +479,7 @@ Item {
         if (!packageName && !appId) return
         if (repo === "fwupd") return
         if (!main.canUpdatePackage(repo, packageName, appId)) {
-            notifyUpdateBlocked(repo === "apt")
+            notifyUpdateBlocked(repo === "apt", repo)
             return
         }
         main.clearPendingRetries()

@@ -116,14 +116,12 @@ PlasmoidItem {
         }
     }
 
-    // A cleared or different error is a new notification.
+    // Re-arm dismissal when the error state clears; new errors explicitly re-arm on write.
     onHasErrorChanged: {
         if (!hasError) {
             main.dismissedErrorMsg = false
         }
     }
-
-    onLastErrorMessageChanged: main.dismissedErrorMsg = false
 
     function recomputeErrorState() {
         var union = {
@@ -156,7 +154,7 @@ PlasmoidItem {
         if (main.checkErrorMessages["snap"]) msgs.push("Snap: " + main.checkErrorMessages["snap"])
         if (main.checkErrorMessages["flatpak"]) msgs.push("Flatpak: " + main.checkErrorMessages["flatpak"])
         if (main.checkErrorMessages["fwupd"]) msgs.push(i18n("Firmware: %1", main.checkErrorMessages["fwupd"]))
-        if (main.connectivityError && msgs.length === 0) msgs.push(i18n("Connectivity check timed out or failed."))
+        if (main.connectivityError) msgs.push(i18n("Connectivity check timed out or failed."))
         main.lastErrorMessage = msgs.join("\n")
 
         cmd.errorStatus(main.hasError)
@@ -170,6 +168,9 @@ PlasmoidItem {
         mCopy[repo] = (err && errMsg) ? String(errMsg) : ""
         main.checkErrors = cCopy
         main.checkErrorMessages = mCopy
+        if (err) {
+            main.dismissedErrorMsg = false
+        }
         main.recomputeErrorState()
     }
 
@@ -211,12 +212,18 @@ PlasmoidItem {
         }
         main.updateErrors = uCopy
         main.updateErrorMessages = mCopy
+        if (err) {
+            main.dismissedErrorMsg = false
+        }
         main.recomputeErrorState()
     }
 
     function setHelperError(err, errMsg) {
         main.helperError = Boolean(err)
         main.helperErrorMessage = (err && errMsg) ? String(errMsg) : ""
+        if (err) {
+            main.dismissedErrorMsg = false
+        }
         main.recomputeErrorState()
     }
 
@@ -250,6 +257,7 @@ PlasmoidItem {
         retryTimer.stop()
         retryTimer.pendingJobs = []
         main.retryCounts = ({})
+        main.anyCheckSucceededThisCycle = false
     }
 
     function getCmdRepo(sourceCmd) {
@@ -319,6 +327,7 @@ PlasmoidItem {
         main.countAllFlatpakArmed = false
         main.countAllFwupdArmed = false
         main.anyCheckSucceededThisCycle = false
+        main.pendingAptCount = ""
         main.updateAggregateStates()
         main.activeJobSources = ({})
         main.activeCheckSources = ({})
@@ -351,6 +360,27 @@ PlasmoidItem {
         return Boolean(main.providerProbePending.snap || main.providerProbePending.flatpak || main.providerProbePending.fwupd)
     }
 
+    function isRepoCheckFailed(repo) {
+        if (!repo || !main.checkErrors) return false
+        return Boolean(main.checkErrors[repo])
+    }
+
+    function hasAnyRepoCheckError() {
+        return Boolean(main.isRepoCheckFailed("apt") ||
+            (main.enableSnapUpdates && main.hasSnap && main.isRepoCheckFailed("snap")) ||
+            (main.enableFlatpakUpdates && main.hasFlatpak && main.isRepoCheckFailed("flatpak")) ||
+            (main.enableFwupdUpdates && main.hasFwupd && main.isRepoCheckFailed("fwupd")))
+    }
+
+    function allEnabledReposCheckFailed() {
+        if (main.connectivityError) return true
+        if (!main.isRepoCheckFailed("apt")) return false
+        if (main.enableSnapUpdates && main.hasSnap && !main.isRepoCheckFailed("snap")) return false
+        if (main.enableFlatpakUpdates && main.hasFlatpak && !main.isRepoCheckFailed("flatpak")) return false
+        if (main.enableFwupdUpdates && main.hasFwupd && !main.isRepoCheckFailed("fwupd")) return false
+        return true
+    }
+
     function maybeFinalizeCheckCycle() {
         if (!main.isChecking || main.activeCheckJobs > 0 || main.hasPendingProviderProbes()) return
         watchdogTimer.stop()
@@ -361,11 +391,10 @@ PlasmoidItem {
         if (!main.isRetrying && !main.connectivityProbePending &&
             !main.isInstalling && !main.isOnUpdate &&
             !main.lastCheckOffline) {
-            const anyCheckErr = Boolean(main.checkErrors["apt"] || main.checkErrors["snap"] || main.checkErrors["flatpak"] || main.checkErrors["fwupd"] || main.connectivityError)
-            if (!anyCheckErr) {
+            const anyCheckErr = Boolean(main.hasAnyRepoCheckError() || main.connectivityError)
+            const hasVerifiedSuccess = !anyCheckErr || (main.anyCheckSucceededThisCycle && !main.allEnabledReposCheckFailed())
+            if (hasVerifiedSuccess) {
                 main.saveCache()
-            }
-            if (!anyCheckErr || main.anyCheckSucceededThisCycle) {
                 notifyDebounceTimer.restart()
             }
             main.anyCheckSucceededThisCycle = false
@@ -438,6 +467,7 @@ PlasmoidItem {
     }
 
     property string tApt: "0"
+    property string pendingAptCount: ""
     property string tSnap: "0"
     property string tFlatpak: "0"
     property string tFwupd: "0"
@@ -552,6 +582,7 @@ PlasmoidItem {
         if (repo === "fwupd") return false
         if (main.isChecking || main.isUpdatingAll) return false
         if (main.lastCheckOffline || main.connectivityError) return false
+        if (main.isRepoCheckFailed(repo)) return false
         if (isRepoBusy(repo)) return false
         if (repo === "apt" && main.isPkgManagerBusy) return false
         return true
@@ -561,6 +592,7 @@ PlasmoidItem {
         if (repo === "fwupd") return false
         if (main.isChecking || main.isUpdatingAll) return false
         if (main.lastCheckOffline || main.connectivityError) return false
+        if (main.isRepoCheckFailed(repo)) return false
         if (isPackageBusy(repo, name, appId)) return false
         if (repo === "apt" && main.isPkgManagerBusy) return false
         return true
@@ -569,9 +601,9 @@ PlasmoidItem {
     function canUpdateAll() {
         if (main.isChecking) return false
         if (main.lastCheckOffline || main.connectivityError) return false
-        if (!main.hasInstallableUpdate()) return false
+        if (!main.hasHealthyInstallableUpdate()) return false
         if (main.isUpdatingAll || main.isInstalling || main.isOnUpdate) return false
-        if (main.isPkgManagerBusy && (parseInt(main.tApt, 10) || 0) > 0) return false
+        if (main.isPkgManagerBusy && !main.isRepoCheckFailed("apt") && (parseInt(main.tApt, 10) || 0) > 0) return false
         return true
     }
 
@@ -663,7 +695,8 @@ PlasmoidItem {
             unitName: (extra && extra.unitName) ? extra.unitName : "",
             pgidFile: (extra && extra.pgidFile) ? extra.pgidFile : "",
             logFile: (extra && extra.logFile) ? extra.logFile : "",
-            rcFile: (extra && extra.rcFile) ? extra.rcFile : ""
+            rcFile: (extra && extra.rcFile) ? extra.rcFile : "",
+            targetedRepos: (extra && Array.isArray(extra.targetedRepos)) ? extra.targetedRepos : []
         }
         var jobs = Object.assign({}, main.activeUpdateJobs)
         jobs[sourceCmd] = info
@@ -983,6 +1016,7 @@ PlasmoidItem {
             main.clearRepoErrors()
         }
         main.anyCheckSucceededThisCycle = false
+        main.pendingAptCount = ""
         main.lockBlockedUpdate = false
         main.pendingAutoCheck = false
         main.clearPendingRetries()
@@ -1011,14 +1045,21 @@ PlasmoidItem {
     }
 
     function checkNotification() {
+        if (main.connectivityError || main.lastCheckOffline || main.allEnabledReposCheckFailed()) return
+        const effApt = main.isRepoCheckFailed("apt") ? "0" : main.tApt
+        const effSnap = main.isRepoCheckFailed("snap") ? "0" : main.tSnap
+        const effFlatpak = main.isRepoCheckFailed("flatpak") ? "0" : main.tFlatpak
+        const effFwupd = main.isRepoCheckFailed("fwupd") ? "0" : main.tFwupd
+        const effListApt = main.isRepoCheckFailed("apt") ? "" : main.listApt
+
         const res = CmdBuilder.evaluateNotification({
             notifyOnUpdates: plasmoid.configuration.notifyOnUpdates,
             busy: (main.activeJobs > 0 || main.isChecking || main.isRetrying || main.isInstalling || main.isOnUpdate),
             expanded: main.expanded,
-            numApt: main.tApt,
-            numSnap: main.tSnap,
-            numFlatpak: main.tFlatpak,
-            numFwupd: main.tFwupd,
+            numApt: effApt,
+            numSnap: effSnap,
+            numFlatpak: effFlatpak,
+            numFwupd: effFwupd,
             enableSnap: main.enableSnapUpdates,
             hasSnap: main.hasSnap,
             enableFlatpak: main.enableFlatpakUpdates,
@@ -1030,7 +1071,7 @@ PlasmoidItem {
             lastNotifiedTotal: main.lastNotifiedTotal,
             lastNotifiedHasSecurity: main.lastNotifiedHasSecurity,
             notifyOnStartup: plasmoid.configuration.notifyOnStartup,
-            listApt: main.listApt
+            listApt: effListApt
         })
 
         if (res.action === "skip") return
@@ -1046,10 +1087,10 @@ PlasmoidItem {
         }
 
         if (res.shouldNotify) {
-            const numApt = parseInt(main.tApt, 10) || 0
-            const numSnap = (main.enableSnapUpdates && main.hasSnap) ? (parseInt(main.tSnap, 10) || 0) : 0
-            const numFlatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? (parseInt(main.tFlatpak, 10) || 0) : 0
-            const numFwupd = (main.enableFwupdUpdates && main.hasFwupd) ? (parseInt(main.tFwupd, 10) || 0) : 0
+            const numApt = parseInt(effApt, 10) || 0
+            const numSnap = (main.enableSnapUpdates && main.hasSnap) ? (parseInt(effSnap, 10) || 0) : 0
+            const numFlatpak = (main.enableFlatpakUpdates && main.hasFlatpak) ? (parseInt(effFlatpak, 10) || 0) : 0
+            const numFwupd = (main.enableFwupdUpdates && main.hasFwupd) ? (parseInt(effFwupd, 10) || 0) : 0
             const parts = []
             if (numApt > 0) parts.push(numApt + " APT")
             if (numSnap > 0) parts.push(numSnap + " Snap")
@@ -1148,11 +1189,15 @@ PlasmoidItem {
                         cmd.disconnectSource(src)
                         clearedCount++
                     } else if (reg && reg.role === "probe" && (reg.repo === "provider-snap" || reg.repo === "provider-flatpak" || reg.repo === "provider-fwupd")) {
+                        if (reg.repo === "provider-snap" && main.enableSnapUpdates) { timedOutSnap = true; clearedCount++ }
+                        else if (reg.repo === "provider-flatpak" && main.enableFlatpakUpdates) { timedOutFlatpak = true; clearedCount++ }
+                        else if (reg.repo === "provider-fwupd" && main.enableFwupdUpdates) { timedOutFwupd = true; clearedCount++ }
                         cmd.disconnectSource(src)
                     }
                 }
                 const hadSuccess = main.anyCheckSucceededThisCycle
                 main.anyCheckSucceededThisCycle = false
+                main.pendingAptCount = ""
                 main.clearPendingRetries()
                 main.activeCheckSources = ({})
                 main.activeCheckJobs = 0
@@ -1171,11 +1216,13 @@ PlasmoidItem {
                 if (timedOutFwupd) main.setCheckError("fwupd", true, timeoutMsg)
                 if (timedOutConnectivity) {
                     main.connectivityError = true
+                    main.dismissedErrorMsg = false
                     main.recomputeErrorState()
                 } else if (!timedOutApt && !timedOutSnap && !timedOutFlatpak && !timedOutFwupd && clearedCount > 0) {
                     main.setCheckError("apt", true, timeoutMsg)
                 }
-                if (hadSuccess && !main.lastCheckOffline && !main.isInstalling && !main.isOnUpdate) {
+                if (hadSuccess && !main.lastCheckOffline && !main.isInstalling && !main.isOnUpdate && !main.allEnabledReposCheckFailed()) {
+                    main.saveCache()
                     notifyDebounceTimer.restart()
                 }
             }
@@ -1250,7 +1297,12 @@ PlasmoidItem {
             if (isUp) {
                 var upInfo = (reg && reg.role === "update") ? reg : main.activeUpdateJobs[source]
                 if (upInfo && upInfo.type === "all") {
-                    main.setUpdateErrorState(false, "")
+                    if (upInfo.targetedRepos && upInfo.targetedRepos.length > 0) {
+                        main.genericUpdateErrorMessage = ""
+                        main.setUpdateErrorState(false, "", upInfo.targetedRepos)
+                    } else {
+                        main.setUpdateErrorState(false, "")
+                    }
                 } else if (upInfo && upInfo.repo) {
                     main.setUpdateErrorState(false, "", [upInfo.repo])
                 }
@@ -1460,7 +1512,11 @@ PlasmoidItem {
                             main.setUpdateErrorState(true, pollErrMsg, pollHint)
                             sendNotify(i18n("Update Failed"), pollErrMsg, "dialog-error", "critical")
                         } else {
-                            main.setUpdateErrorState(false, "", pollJob.type === "all" ? [] : pollHint)
+                            var pollClearList = (pollJob.type === "all")
+                                ? ((pollJob.targetedRepos && pollJob.targetedRepos.length > 0) ? pollJob.targetedRepos : [])
+                                : pollHint
+                            if (pollJob.type === "all") main.genericUpdateErrorMessage = ""
+                            main.setUpdateErrorState(false, "", pollClearList)
                         }
                         main.triggerPostUpdateRefresh(pollJob)
                     }
@@ -1523,16 +1579,18 @@ PlasmoidItem {
             if (cmdIsArch && exitCode === 0) {
                 let clean = outStr.trim()
                 let total = /^\d+$/.test(clean) ? clean : "0"
-                main.tApt = total
-                totalApt(total)
-                main.setCheckError("apt", false)
-                main.anyCheckSucceededThisCycle = true
                 if (total === "0") {
+                    main.pendingAptCount = ""
+                    main.tApt = "0"
+                    totalApt("0")
                     main.listApt = ""
+                    main.setCheckError("apt", false)
+                    main.anyCheckSucceededThisCycle = true
+                    notifyDebounceTimer.restart()
                 } else {
+                    main.pendingAptCount = total
                     updater.listArch()
                 }
-                notifyDebounceTimer.restart()
             }
 
             const cmdIsListSnap = (updater.lastListSnapCmd !== "" && sourceCmd === updater.lastListSnapCmd)
@@ -1540,10 +1598,17 @@ PlasmoidItem {
             const cmdIsListArch = (updater.lastListArchCmd !== "" && sourceCmd === updater.lastListArchCmd)
 
             if (cmdIsListArch && exitCode === 0) {
+                const aptLines = outStr ? outStr.trim().split("\n").filter(function (l) { return l.trim() !== "" }) : []
+                const committedApt = main.pendingAptCount !== "" ? main.pendingAptCount : String(aptLines.length)
+                main.pendingAptCount = ""
+                main.tApt = committedApt
+                totalApt(committedApt)
                 main.listApt = outStr
                 main.setCheckError("apt", false)
                 main.anyCheckSucceededThisCycle = true
                 notifyDebounceTimer.restart()
+            } else if (cmdIsListArch && isOnError) {
+                main.pendingAptCount = ""
             }
             if (cmdIsListSnap && exitCode === 0) {
                 const snapLines = outStr ? outStr.trim().split("\n").filter(function (l) { return l.trim() !== "" }) : []
@@ -1647,11 +1712,19 @@ PlasmoidItem {
                         main.setUpdateErrorState(true, exitErrMsg, jobRepo ? [jobRepo] : [])
                         sendNotify(i18n("Update Failed"), exitErrMsg, "dialog-error", "critical")
                     } else {
-                        main.setUpdateErrorState(false, "", jobType === "all" ? [] : (jobRepo ? [jobRepo] : []))
+                        var termClearList = (jobType === "all")
+                            ? ((job.targetedRepos && job.targetedRepos.length > 0) ? job.targetedRepos : [])
+                            : (jobRepo ? [jobRepo] : [])
+                        if (jobType === "all") main.genericUpdateErrorMessage = ""
+                        main.setUpdateErrorState(false, "", termClearList)
                     }
                 } else {
                     if (exitCode === 0 || exitCode === 126) {
-                        main.setUpdateErrorState(false, "", jobType === "all" ? [] : (jobRepo ? [jobRepo] : []))
+                        var silentClearList = (jobType === "all")
+                            ? ((job.targetedRepos && job.targetedRepos.length > 0) ? job.targetedRepos : [])
+                            : (jobRepo ? [jobRepo] : [])
+                        if (jobType === "all") main.genericUpdateErrorMessage = ""
+                        main.setUpdateErrorState(false, "", silentClearList)
                         if (job.logFile) {
                             execTaggedJob(CmdBuilder.buildSafeRemoveCmd(job.logFile), "helper", "log-clean")
                         }
@@ -1759,6 +1832,13 @@ PlasmoidItem {
         onTriggered: {
             main.isPrewarmed = true
         }
+    }
+
+    function hasHealthyInstallableUpdate() {
+        const numApt = main.isRepoCheckFailed("apt") ? 0 : (parseInt(main.tApt, 10) || 0)
+        const numSnap = (main.enableSnapUpdates && main.hasSnap && !main.isRepoCheckFailed("snap")) ? (parseInt(main.tSnap, 10) || 0) : 0
+        const numFlatpak = (main.enableFlatpakUpdates && main.hasFlatpak && !main.isRepoCheckFailed("flatpak")) ? (parseInt(main.tFlatpak, 10) || 0) : 0
+        return (numApt + numSnap + numFlatpak) > 0
     }
 
     function hasInstallableUpdate() {
