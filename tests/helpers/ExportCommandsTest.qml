@@ -341,6 +341,19 @@ Item {
             var silentSnapOnly = u.getEffectiveSilentUpdateCommand(false, true, false, "", "aptupdate_snap_only.log", "")
             console.log("EXPORT_CMD|silent_snap_only|" + JSON.stringify(silentSnapOnly))
 
+            var silentAptFlatpak = u.getEffectiveSilentUpdateCommand(true, false, true, "", "aptupdate_apt_fp.log", "")
+            console.log("EXPORT_CMD|silent_apt_flatpak|" + JSON.stringify(silentAptFlatpak))
+
+            var silentAllThreePgid = u.getEffectiveSilentUpdateCommand(true, true, true, "", "aptupdate_all3_pgid.log", "/tmp/ignored/all3.pgid")
+            console.log("EXPORT_CMD|silent_all_three_pgid|" + JSON.stringify(silentAllThreePgid))
+            console.log("EXPORT_CMD|kill_all3_pgid_cmd|" + JSON.stringify(CmdBuilder.buildSafeKillPgidAndRemoveCmd(["__RUNTIME_DIR__/aptupdate/all3.pgid"])))
+
+            var silentFlatpakOnly = u.getEffectiveSilentUpdateCommand(false, false, true, "", "aptupdate_fp_only.log", "")
+            console.log("EXPORT_CMD|silent_flatpak_only|" + JSON.stringify(silentFlatpakOnly))
+
+            var silentSingleFlatpak = u.buildSilentWrapper("aptupdate_fp_one.log", CmdBuilder.buildSilentFlatpakStep("org.example.App//stable"), "Installing org.example.App//stable", "", "")
+            console.log("EXPORT_CMD|silent_single_flatpak|" + JSON.stringify(silentSingleFlatpak))
+
             f.destroy()
             u.destroy()
         }

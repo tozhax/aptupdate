@@ -419,7 +419,7 @@ Item {
                 retryMode: true,
                 silentUpdate: true
             }, function(src) {
-                if (src.indexOf("apt-get -s") !== -1 && src.indexOf("END {print c+0}") !== -1 && failAptCount) {
+                if (src.indexOf("apt-get -s") !== -1 && failAptCount) {
                     return { exitCode: 2, stdout: "", stderr: "apt temporary err" }
                 }
                 if (src.indexOf("systemd-run") !== -1 && src.indexOf("aptupdate-job") !== -1) {
@@ -1993,6 +1993,116 @@ Item {
             } finally {
                 envC2.main.destroy()
                 envC2.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_23_m60_same_repo_serialization_and_single_pass_apt() {
+            var aptOut = "curl 8.5-1 -> 8.5-2 Ubuntu:24.04/noble-updates amd64\nbash 5.2-1 -> 5.2-2 Ubuntu:24.04/noble-security amd64\n"
+            var env = createMain({
+                startupCheckMode: 0,
+                hasSnap: true,
+                enableSnapUpdates: true,
+                hasFlatpak: true,
+                enableFlatpakUpdates: true,
+                hasFwupd: false,
+                enableFwupdUpdates: false,
+                silentUpdate: true
+            }, function(src) {
+                if (src.indexOf("command -v snap") !== -1) return { exitCode: 0, stdout: "1\n" }
+                if (src.indexOf("command -v flatpak") !== -1) return { exitCode: 0, stdout: "1\n" }
+                if (src.indexOf("command -v fwupdmgr") !== -1) return { exitCode: 0, stdout: "0\n" }
+                if (src.indexOf("apt-get -s") !== -1) return { exitCode: 0, stdout: aptOut }
+                if (src.indexOf("snap refresh --list") !== -1) return { exitCode: 0, stdout: "firefox\tfirefox\tsnap\t130\t131\ncode\tcode\tsnap\t1.95\t1.96\n" }
+                if (src.indexOf("flatpak remote-ls") !== -1) return { exitCode: 0, stdout: "org.app.One\tOne\tflatpak\t1.0\t1.1\tstable\norg.app.Two\tTwo\tflatpak\t2.0\t2.1\tstable\n" }
+                if (src.indexOf("pkexec") !== -1 || src.indexOf("flatpak update -y") !== -1 || src.indexOf("aptupdate-job") !== -1) {
+                    return { hold: true }
+                }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                // 1. Guard empty / fwupd repos in both canUpdate and canUpdatePackage, and reject empty/case-insensitive fwupd in launchOneUpdate
+                verify(!env.main.canUpdate(""), "Empty repo must disable canUpdate")
+                verify(!env.main.canUpdatePackage("", "curl", "curl"), "Empty repo must disable canUpdatePackage")
+                verify(!env.main.canUpdate("fwupd"), "fwupd must disable canUpdate")
+                verify(!env.main.canUpdatePackage("fwupd", "BIOS", "dev-1"), "fwupd must disable canUpdatePackage")
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchOneUpdate("curl", "", "curl")
+                env.main.updaterService.launchOneUpdate("curl", "   ", "curl")
+                env.main.updaterService.launchOneUpdate("BIOS", "FWUPD", "dev-1")
+                wait(20)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("install --only-upgrade"), 0, "Empty or case-insensitive fwupd repo must never dispatch APT single update")
+
+                // 2. Single-pass APT check runs apt-get -s exactly once when updates > 0
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(80)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 1, "Single-pass APT check must invoke apt-get -s exactly once")
+                compare(env.main.tApt, "2", "Single-pass APT check must commit exact count")
+                verify(env.main.listApt.indexOf("curl 8.5-1 -> 8.5-2") !== -1 && env.main.listApt.indexOf("bash 5.2-1 -> 5.2-2") !== -1, "Single-pass APT check must commit full listApt")
+
+                // Zero-update single-pass APT check sets tApt='0' and listApt=''
+                aptOut = "\n"
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll()
+                wait(80)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 1, "Zero-update single-pass APT check must run apt-get -s once")
+                compare(env.main.tApt, "0")
+                compare(env.main.listApt, "", "Zero-update single-pass APT check must normalize blank output to empty string")
+
+                // 3. Same-repo single-package serialization across APT, Snap, Flatpak + non-canonical repo normalization
+                aptOut = "curl 8.5-1 -> 8.5-2 Ubuntu:24.04/noble-updates amd64\nbash 5.2-1 -> 5.2-2 Ubuntu:24.04/noble-security amd64\n"
+                env.main.refreshAll()
+                wait(80)
+
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchOneUpdate("curl", "apt", "curl")
+                wait(30)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("install --only-upgrade"), 1, "First APT single-package update must launch")
+                verify(env.main.isPackageBusy("apt", "curl", "curl"), "Active package row must report isPackageBusy=true")
+                verify(!env.main.isPackageBusy("apt", "bash", "bash"), "Sibling package row must keep isPackageBusy=false for spinner specificity")
+                verify(!env.main.canUpdate("apt"), "Active single APT package must disable canUpdate('apt')")
+                verify(!env.main.canUpdatePackage("apt", "bash", "bash"), "Active single APT package must disable sibling canUpdatePackage('apt', 'bash')")
+                verify(env.main.canUpdatePackage("snap", "firefox", "firefox"), "Active single APT package must keep Snap actionable")
+                verify(env.main.canUpdatePackage("flatpak", "One", "org.app.One"), "Active single APT package must keep Flatpak actionable")
+
+                // Attempting sibling APT package or non-canonical repo string (normalizing to apt) must NOT launch a second apt-get
+                env.main.updaterService.launchOneUpdate("bash", "apt", "bash")
+                env.main.updaterService.launchOneUpdate("bash", "deb-custom", "bash")
+                wait(30)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("install --only-upgrade"), 1, "Sibling APT and non-canonical repo must be blocked while APT is busy")
+
+                // Snap and Flatpak can still launch concurrently across repos, while blocking their own siblings
+                env.main.updaterService.launchOneUpdate("firefox", "snap", "firefox")
+                wait(30)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("snap refresh -- firefox"), 1, "Cross-repo Snap single update must launch while APT runs")
+                verify(!env.main.canUpdatePackage("snap", "code", "code"), "Sibling Snap package must be blocked while Snap is busy")
+                env.main.updaterService.launchOneUpdate("code", "snap", "code")
+                wait(20)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("snap refresh -- code"), 0, "Second concurrent Snap single update must be blocked")
+
+                env.main.updaterService.launchOneUpdate("One", "flatpak", "org.app.One", "stable")
+                wait(30)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("flatpak update -y --noninteractive -- org.app.One//stable"), 1, "Cross-repo Flatpak single update must launch with --noninteractive before --")
+                verify(!env.main.canUpdatePackage("flatpak", "Two", "org.app.Two"), "Sibling Flatpak package must be blocked while Flatpak is busy")
+                env.main.updaterService.launchOneUpdate("Two", "flatpak", "org.app.Two", "stable")
+                wait(20)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("org.app.Two"), 0, "Second concurrent Flatpak single update must be blocked")
+
+                env.main.abortUpdate()
+                wait(40)
+
+                // External APT lock must also block non-canonical repo strings normalizing to apt
+                env.main.isPkgManagerBusy = true
+                P5S.DataSourceRegistry.history = []
+                env.main.updaterService.launchOneUpdate("bash", "ubuntu-repo", "bash")
+                wait(30)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("install --only-upgrade"), 0, "Non-canonical repo normalizing to apt must respect isPkgManagerBusy")
+                verify(env.main.lockBlockedUpdate, "Blocked normalized apt update must set lockBlockedUpdate=true")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
                 P5S.DataSourceRegistry.reset()
             }
         }

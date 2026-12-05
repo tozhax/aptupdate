@@ -1436,6 +1436,368 @@ else
     pass "Milestone 58 AC-1 hardened __pipe/__pg_cmd wrappers pass across /bin/sh direct, systemd-run scope, setsid/no-setsid PGID, inherited-export unset, pkstatus bitmasks, fail-closed exits, and fork+wait inhibit PGID teardown"
 fi
 
+# Test 34 (Milestone 60 AC-2): Comprehensive mutation-resilient concurrent silent Flatpak, single-repo/both log rules, failure-only stderr, SIGPIPE fail-closed, rogue postinst, direct & PGID SIGTERM, and non-concurrent Flatpak verification
+SILENT_APT_FP_CMD="$(get_cmd silent_apt_flatpak)"
+SILENT_ALL3_PGID_CMD="$(get_cmd silent_all_three_pgid)"
+KILL_ALL3_PGID_CMD="$(get_cmd kill_all3_pgid_cmd)"
+KILL_ALL3_PGID_CMD="${KILL_ALL3_PGID_CMD//__RUNTIME_DIR__/$XDG_RUNTIME_DIR}"
+SILENT_FP_ONLY_CMD="$(get_cmd silent_flatpak_only)"
+SILENT_FP_ONE_CMD="$(get_cmd silent_single_flatpak)"
+mkdir -p "$TMP_ROOT/bin34" "$TMP_ROOT/m34"
+for b in bash sh mktemp mv rm grep cat tail printf env chmod mkdir test sleep setsid kill ps timeout true date touch wc; do
+    bp34="$(type -P "$b" || true)"
+    if [[ -n "$bp34" ]]; then
+        ln -sf "$bp34" "$TMP_ROOT/bin34/$b"
+    fi
+done
+
+# 34a: Pre-auth gating + mutual concurrency overlap + single Flatpak invocation + fd 3 closed + stdout suppressed
+cat >"$TMP_ROOT/bin34/pkexec" <<EOF
+#!/usr/bin/env bash
+sleep 0.2
+if [[ -e "$TMP_ROOT/m34/fp_started" ]]; then
+    echo "PREMATURE_FP" >"$TMP_ROOT/m34/premature"
+fi
+while [[ "\$#" -gt 0 ]]; do
+    if [[ "\$1" == "bash" ]] && [[ "\${2:-}" == "-c" ]]; then
+        shift
+        exec bash "\$@"
+    fi
+    shift
+done
+exit 127
+EOF
+cat >"$TMP_ROOT/bin34/apt-get" <<EOF
+#!/usr/bin/env bash
+if [[ "\$*" == *"update"* ]]; then
+    exit 0
+fi
+touch "$TMP_ROOT/m34/pk_started"
+w=0
+while [[ ! -e "$TMP_ROOT/m34/fp_started" ]] && [[ "\$w" -lt 60 ]]; do
+    sleep 0.05
+    w=\$((w + 1))
+done
+if [[ -e "$TMP_ROOT/m34/fp_started" ]]; then
+    touch "$TMP_ROOT/m34/pk_saw_fp"
+fi
+exit 0
+EOF
+cat >"$TMP_ROOT/bin34/snap" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >>"$TMP_ROOT/m34/fp_calls"
+echo "FP_STDOUT_NOISE"
+if [[ -e /proc/\$\$/fd/3 ]]; then
+    touch "$TMP_ROOT/m34/fp_fd3_leaked"
+fi
+touch "$TMP_ROOT/m34/fp_started"
+w=0
+while [[ ! -e "$TMP_ROOT/m34/pk_saw_fp" ]] && [[ "\$w" -lt 60 ]]; do
+    sleep 0.05
+    w=\$((w + 1))
+done
+[[ -e "$TMP_ROOT/m34/pk_saw_fp" ]] && exit 0
+exit 9
+EOF
+chmod +x "$TMP_ROOT/bin34/pkexec" "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/snap" "$TMP_ROOT/bin34/flatpak"
+rm -f "$TMP_ROOT/m34"/* "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log"
+set +e
+OUT34_OVERLAP="$(PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_ALL3_CMD" 2>/dev/null)"
+RC34_OVERLAP=$?
+set -e
+FP34_CALLS="$(wc -l < "$TMP_ROOT/m34/fp_calls" 2>/dev/null | tr -d ' ' || echo 0)"
+FP34_ARGS="$(cat "$TMP_ROOT/m34/fp_calls" 2>/dev/null || true)"
+
+# 34b: Polkit cancel (126) on BOTH 'both' and single-repo 'apt', plus single-repo pkexec=0 (empty log) and pkexec=127 ([PKEXEC_FAILED])
+cat >"$TMP_ROOT/bin34/pkexec" <<'EOF'
+#!/usr/bin/env bash
+exit "${MOCK34_PK:-126}"
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<EOF
+#!/usr/bin/env bash
+touch "$TMP_ROOT/m34/fp_ran_marker"
+exit 0
+EOF
+chmod +x "$TMP_ROOT/bin34/pkexec" "$TMP_ROOT/bin34/flatpak"
+rm -f "$TMP_ROOT/m34/fp_ran_marker" "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log" "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log" "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
+set +e
+MOCK34_PK=126 PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_ALL3_CMD" >/dev/null 2>&1
+RC34_CANCEL_ALL=$?
+LOG34_CANCEL_ALL="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log" 2>/dev/null || true)"
+RAN34_CANCEL_ALL=$(test -e "$TMP_ROOT/m34/fp_ran_marker" && echo 1 || echo 0)
+
+rm -f "$TMP_ROOT/m34/fp_ran_marker" "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log"
+MOCK34_PK=126 PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_APT_FP_CMD" >/dev/null 2>&1
+RC34_CANCEL_SINGLE=$?
+LOG34_CANCEL_SINGLE="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log" 2>/dev/null || true)"
+RAN34_CANCEL_SINGLE=$(test -e "$TMP_ROOT/m34/fp_ran_marker" && echo 1 || echo 0)
+
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
+MOCK34_PK=0 PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_APT_CMD" >/dev/null 2>&1
+RC34_SINGLE_OK=$?
+LOG34_SINGLE_OK="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" 2>/dev/null || true)"
+
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log"
+MOCK34_PK=127 PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_APT_CMD" >/dev/null 2>&1
+RC34_SINGLE_127=$?
+LOG34_SINGLE_127="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_last_error_all.log" 2>/dev/null || true)"
+set -e
+
+# 34c: Pass-through pkexec on SILENT_ALL3_CMD ('both') for apt-only fail (1), snap-only fail (2), and apt+snap fail (3)
+cat >"$TMP_ROOT/bin34/pkexec" <<'EOF'
+#!/usr/bin/env bash
+while [[ "$#" -gt 0 ]]; do
+    if [[ "$1" == "bash" ]] && [[ "${2:-}" == "-c" ]]; then shift; exec bash "$@"; fi
+    shift
+done
+exit 127
+EOF
+cat >"$TMP_ROOT/bin34/apt-get" <<'EOF'
+#!/usr/bin/env bash
+exit "${MOCK34_APT:-0}"
+EOF
+cat >"$TMP_ROOT/bin34/snap" <<'EOF'
+#!/usr/bin/env bash
+exit "${MOCK34_SNAP:-0}"
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$TMP_ROOT/bin34/pkexec" "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/snap" "$TMP_ROOT/bin34/flatpak"
+set +e
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log"
+MOCK34_APT=100 MOCK34_SNAP=0 PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_ALL3_CMD" >/dev/null 2>&1
+RC34_BOTH_APT=$?
+LOG34_BOTH_APT="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log" 2>/dev/null || true)"
+
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log"
+MOCK34_APT=0 MOCK34_SNAP=1 PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_ALL3_CMD" >/dev/null 2>&1
+RC34_BOTH_SNAP=$?
+LOG34_BOTH_SNAP="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log" 2>/dev/null || true)"
+
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log"
+MOCK34_APT=100 MOCK34_SNAP=1 PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_ALL3_CMD" >/dev/null 2>&1
+RC34_BOTH_ALL2=$?
+LOG34_BOTH_ALL2="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_all_pk_fp.log" 2>/dev/null || true)"
+set -e
+
+# 34d: (i) Slow pkexec=0 + fast failing flatpak=1; (ii) APT fail + 8-line succeeding flatpak stderr (APT error MUST survive); (iii) Dual failure non-interleaved multi-line stderr ordering
+cat >"$TMP_ROOT/bin34/apt-get" <<'EOF'
+#!/usr/bin/env bash
+sleep 0.25
+exit 0
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<'EOF'
+#!/usr/bin/env bash
+echo "error: flatpak fast failure" >&2
+exit 1
+EOF
+chmod +x "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/flatpak"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log"
+set +e
+PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_APT_FP_CMD" >/dev/null 2>&1
+RC34_PK0_FP1=$?
+LOG34_PK0_FP1="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log" 2>/dev/null || true)"
+
+cat >"$TMP_ROOT/bin34/apt-get" <<'EOF'
+#!/usr/bin/env bash
+echo "E: real apt fatal error" >&2
+exit 100
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<'EOF'
+#!/usr/bin/env bash
+for i in 1 2 3 4 5 6 7 8; do echo "Info: benign flatpak runtime EOL line $i" >&2; done
+exit 0
+EOF
+chmod +x "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/flatpak"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log"
+PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_APT_FP_CMD" >/dev/null 2>&1
+RC34_BENIGN_FP=$?
+LOG34_BENIGN_FP="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log" 2>/dev/null || true)"
+
+cat >"$TMP_ROOT/bin34/apt-get" <<'EOF'
+#!/usr/bin/env bash
+echo "E: apt line 1" >&2
+sleep 0.1
+echo "E: apt line 2" >&2
+exit 100
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<'EOF'
+#!/usr/bin/env bash
+sleep 0.05
+echo "error: fp line 1" >&2
+echo "error: fp line 2" >&2
+exit 1
+EOF
+chmod +x "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/flatpak"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log"
+ERR34_DUAL="$(PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_APT_FP_CMD" 2>&1 >/dev/null)"
+RC34_DUAL=$?
+LOG34_DUAL="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_apt_fp.log" 2>/dev/null || true)"
+set -e
+ORDER34_DUAL_OK=0
+if printf '%s\n' "$ERR34_DUAL" | grep -qz $'E: apt line 1\nE: apt line 2\nerror: fp line 1\nerror: fp line 2' 2>/dev/null; then
+    ORDER34_DUAL_OK=1
+fi
+
+# 34e: Rogue postinst (sleep 5 &) + multi-line stdout after brief delay -> empty stdout, rc=0, <1500ms; PLUS SIGPIPE-ignored fail-closed root check
+cat >"$TMP_ROOT/bin34/apt-get" <<'EOF'
+#!/usr/bin/env bash
+sleep 0.05
+echo "Reading package lists..."
+echo "Building dependency tree..."
+(sleep 5 &)
+exit 0
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/flatpak"
+T34_START=$(date +%s%3N)
+set +e
+OUT34_ROGUE="$(PATH="$TMP_ROOT/bin34" timeout 4 /bin/sh -c "$SILENT_ALL3_CMD" 2>/dev/null)"
+RC34_ROGUE=$?
+set -e
+T34_END=$(date +%s%3N)
+T34_MS=$((T34_END - T34_START))
+
+# SIGPIPE-ignored abort check on authInner: if pipe is already closed, root apt-get must NOT execute
+rm -f "$TMP_ROOT/m34/sigpipe_ran"
+cat >"$TMP_ROOT/bin34/apt-get" <<EOF
+#!/usr/bin/env bash
+touch "$TMP_ROOT/m34/sigpipe_ran"
+exit 0
+EOF
+chmod +x "$TMP_ROOT/bin34/apt-get"
+AUTH_INNER34="$(python3 - "$SILENT_APT_FP_CMD" <<'PY'
+import re, sys
+s = sys.argv[1]
+m = re.search(r"echo __PK_OK__ \|\| exit 1; exec >/dev/null;[^'\"]+", s)
+print(m.group(0) if m else "")
+PY
+)"
+set +e
+( trap '' PIPE; PATH="$TMP_ROOT/bin34" bash -c "$AUTH_INNER34" 2>/dev/null | true )
+set -e
+SIGPIPE34_RAN=$(test -e "$TMP_ROOT/m34/sigpipe_ran" && echo 1 || echo 0)
+
+# 34f: (i) SIGTERM-trapping flatpak under setsid -w PGID teardown; (ii) Direct non-PGID SIGTERM to SILENT_ALL3_CMD kills exec'd flatpak via __cl()
+cat >"$TMP_ROOT/bin34/apt-get" <<'EOF'
+#!/usr/bin/env bash
+sleep 10
+exit 0
+EOF
+cat >"$TMP_ROOT/bin34/flatpak" <<EOF
+#!/usr/bin/env bash
+trap 'sleep 0.25; touch "$TMP_ROOT/m34/fp_trapped_clean"; exit 143' TERM
+touch "$TMP_ROOT/m34/fp_pgid_started"
+sleep 10 &
+wait \$!
+exit 0
+EOF
+chmod +x "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/flatpak"
+rm -f "$TMP_ROOT/m34/fp_pgid_started" "$TMP_ROOT/m34/fp_trapped_clean" "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" "$XDG_RUNTIME_DIR/aptupdate/err_aptupdate_all3_pgid.log."* "$XDG_RUNTIME_DIR/aptupdate/fe."*
+PATH="$TMP_ROOT/bin34" timeout 10 /bin/sh -c "$SILENT_ALL3_PGID_CMD" >/dev/null 2>&1 &
+PG34_PID=$!
+W34=0
+while { [[ ! -s "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" ]] || [[ ! -e "$TMP_ROOT/m34/fp_pgid_started" ]]; } && [[ "$W34" -lt 80 ]]; do
+    sleep 0.05
+    W34=$((W34 + 1))
+done
+TRACKED34_PGID="$(cat "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" 2>/dev/null | tr -cd '0-9' || true)"
+PRE34_FE="$(ls "$XDG_RUNTIME_DIR/aptupdate/fe."* 2>/dev/null || true)"
+PG34_OK=0
+if [[ -n "$TRACKED34_PGID" ]] && [[ "$TRACKED34_PGID" -gt 1 ]] && [[ -n "$PRE34_FE" ]] && kill -0 -- "-$TRACKED34_PGID" 2>/dev/null; then
+    bash -c "$KILL_ALL3_PGID_CMD" >/dev/null 2>&1
+    wait "$PG34_PID" >/dev/null 2>&1 || true
+    LEFT34_FE="$(ls "$XDG_RUNTIME_DIR/aptupdate/fe."* "$XDG_RUNTIME_DIR/aptupdate/err_aptupdate_all3_pgid.log."* 2>/dev/null || true)"
+    if [[ ! -e "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" ]] && [[ -e "$TMP_ROOT/m34/fp_trapped_clean" ]] && ! kill -0 -- "-$TRACKED34_PGID" 2>/dev/null && [[ -z "$LEFT34_FE" ]]; then
+        PG34_OK=1
+    fi
+else
+    kill "$PG34_PID" >/dev/null 2>&1 || true
+    wait "$PG34_PID" >/dev/null 2>&1 || true
+fi
+
+# Direct non-PGID SIGTERM to inner bash subshell (tests __cl() killing exec'd flatpak directly without PGID-wide signal)
+cat >"$TMP_ROOT/bin34/flatpak" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$\$" >"$TMP_ROOT/m34/direct_fp_pid"
+trap 'touch "$TMP_ROOT/m34/direct_fp_killed"; exit 143' TERM
+sleep 10 &
+wait \$!
+EOF
+chmod +x "$TMP_ROOT/bin34/flatpak"
+rm -f "$TMP_ROOT/m34/direct_fp_pid" "$TMP_ROOT/m34/direct_fp_killed" "$XDG_RUNTIME_DIR/aptupdate/fe."*
+PATH="$TMP_ROOT/bin34" timeout 10 /bin/sh -c "$SILENT_ALL3_CMD" >/dev/null 2>&1 &
+DIR34_OUTER=$!
+W34=0
+while [[ ! -s "$TMP_ROOT/m34/direct_fp_pid" ]] && [[ "$W34" -lt 80 ]]; do
+    sleep 0.05
+    W34=$((W34 + 1))
+done
+DIR34_FP_PID="$(cat "$TMP_ROOT/m34/direct_fp_pid" 2>/dev/null | tr -cd '0-9' || true)"
+DIR34_INNER_PID="$(ps -o ppid= -p "$DIR34_FP_PID" 2>/dev/null | tr -cd '0-9' || true)"
+DIR34_OK=0
+if [[ -n "$DIR34_FP_PID" ]] && [[ -n "$DIR34_INNER_PID" ]] && kill -0 "$DIR34_FP_PID" 2>/dev/null; then
+    kill -TERM "$DIR34_INNER_PID" 2>/dev/null || true
+    wait "$DIR34_OUTER" >/dev/null 2>&1 || true
+    LEFT34_DIR_FE="$(ls "$XDG_RUNTIME_DIR/aptupdate/fe."* 2>/dev/null || true)"
+    if [[ -e "$TMP_ROOT/m34/direct_fp_killed" ]] && ! kill -0 "$DIR34_FP_PID" 2>/dev/null && [[ -z "$LEFT34_DIR_FE" ]]; then
+        DIR34_OK=1
+    fi
+else
+    kill "$DIR34_OUTER" >/dev/null 2>&1 || true
+    wait "$DIR34_OUTER" >/dev/null 2>&1 || true
+fi
+
+# 34g: Non-concurrent silent Flatpak-only Update All & silent single-package Flatpak runtime failure logging
+cat >"$TMP_ROOT/bin34/flatpak" <<EOF
+#!/usr/bin/env bash
+printf '%s\n' "\$*" >"$TMP_ROOT/m34/fp_solo_args"
+echo "error: flatpak solo failure" >&2
+exit 1
+EOF
+chmod +x "$TMP_ROOT/bin34/flatpak"
+rm -f "$XDG_RUNTIME_DIR/aptupdate/aptupdate_fp_only.log" "$XDG_RUNTIME_DIR/aptupdate/aptupdate_fp_one.log"
+set +e
+PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_FP_ONLY_CMD" >/dev/null 2>&1
+RC34_FP_ONLY=$?
+LOG34_FP_ONLY="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_fp_only.log" 2>/dev/null || true)"
+ARGS34_FP_ONLY="$(cat "$TMP_ROOT/m34/fp_solo_args" 2>/dev/null || true)"
+
+PATH="$TMP_ROOT/bin34" /bin/sh -c "$SILENT_FP_ONE_CMD" >/dev/null 2>&1
+RC34_FP_ONE=$?
+LOG34_FP_ONE="$(cat "$XDG_RUNTIME_DIR/aptupdate/aptupdate_fp_one.log" 2>/dev/null || true)"
+ARGS34_FP_ONE="$(cat "$TMP_ROOT/m34/fp_solo_args" 2>/dev/null || true)"
+set -e
+
+if [[ "$RC34_OVERLAP" -ne 0 ]] || [[ -n "$OUT34_OVERLAP" ]] || [[ -e "$TMP_ROOT/m34/premature" ]] || [[ ! -e "$TMP_ROOT/m34/pk_saw_fp" ]] || [[ "$FP34_CALLS" -ne 1 ]] || [[ -e "$TMP_ROOT/m34/fp_fd3_leaked" ]] || [[ "$FP34_ARGS" != *"--noninteractive"* ]] \
+    || [[ "$RC34_CANCEL_ALL" -ne 126 ]] || [[ "$RAN34_CANCEL_ALL" -ne 0 ]] || ! grep -q '\[CANCELLED\]' <<<"$LOG34_CANCEL_ALL" \
+    || [[ "$RC34_CANCEL_SINGLE" -ne 126 ]] || [[ "$RAN34_CANCEL_SINGLE" -ne 0 ]] || ! grep -q '\[CANCELLED\]' <<<"$LOG34_CANCEL_SINGLE" \
+    || [[ "$RC34_SINGLE_OK" -ne 0 ]] || [[ -n "$LOG34_SINGLE_OK" ]] \
+    || [[ "$RC34_SINGLE_127" -ne 1 ]] || ! grep -q '\[PKEXEC_FAILED\] code=127' <<<"$LOG34_SINGLE_127" \
+    || [[ "$RC34_BOTH_APT" -ne 1 ]] || ! grep -q '\[FAILED\] apt' <<<"$LOG34_BOTH_APT" || grep -q '\[FAILED\] snap' <<<"$LOG34_BOTH_APT" || grep -q '\[PKEXEC_FAILED\]' <<<"$LOG34_BOTH_APT" \
+    || [[ "$RC34_BOTH_SNAP" -ne 1 ]] || ! grep -q '\[FAILED\] snap' <<<"$LOG34_BOTH_SNAP" || grep -q '\[FAILED\] apt' <<<"$LOG34_BOTH_SNAP" || grep -q '\[PKEXEC_FAILED\]' <<<"$LOG34_BOTH_SNAP" \
+    || [[ "$RC34_BOTH_ALL2" -ne 1 ]] || ! grep -q '\[FAILED\] apt' <<<"$LOG34_BOTH_ALL2" || ! grep -q '\[FAILED\] snap' <<<"$LOG34_BOTH_ALL2" || grep -q '\[PKEXEC_FAILED\]' <<<"$LOG34_BOTH_ALL2" \
+    || [[ "$RC34_PK0_FP1" -ne 1 ]] || ! grep -q '\[FAILED\] flatpak' <<<"$LOG34_PK0_FP1" || grep -qE '\[FAILED\] (apt|snap)|\[PKEXEC_FAILED\]' <<<"$LOG34_PK0_FP1" || ! grep -q 'error: flatpak fast failure' <<<"$LOG34_PK0_FP1" \
+    || [[ "$RC34_BENIGN_FP" -ne 1 ]] || ! grep -q '\[FAILED\] apt' <<<"$LOG34_BENIGN_FP" || grep -q '\[FAILED\] flatpak' <<<"$LOG34_BENIGN_FP" || ! grep -q 'E: real apt fatal error' <<<"$LOG34_BENIGN_FP" || grep -q 'benign flatpak' <<<"$LOG34_BENIGN_FP" \
+    || [[ "$RC34_DUAL" -ne 1 ]] || [[ "$ORDER34_DUAL_OK" -ne 1 ]] || ! grep -q '\[FAILED\] apt' <<<"$LOG34_DUAL" || ! grep -q '\[FAILED\] flatpak' <<<"$LOG34_DUAL" || ! grep -q 'E: apt line 2' <<<"$LOG34_DUAL" || ! grep -q 'error: fp line 2' <<<"$LOG34_DUAL" \
+    || [[ "$RC34_ROGUE" -ne 0 ]] || [[ -n "$OUT34_ROGUE" ]] || [[ "$T34_MS" -ge 1500 ]] || [[ -z "$AUTH_INNER34" ]] || [[ "$SIGPIPE34_RAN" -ne 0 ]] \
+    || [[ "$PG34_OK" -ne 1 ]] || [[ "$DIR34_OK" -ne 1 ]] \
+    || [[ "$RC34_FP_ONLY" -ne 1 ]] || [[ "$ARGS34_FP_ONLY" != "update -y --noninteractive" ]] || ! grep -q '\[FAILED\] flatpak' <<<"$LOG34_FP_ONLY" || ! grep -q 'error: flatpak solo failure' <<<"$LOG34_FP_ONLY" \
+    || [[ "$RC34_FP_ONE" -ne 1 ]] || [[ "$ARGS34_FP_ONE" != "update -y --noninteractive -- org.example.App//stable" ]] || ! grep -q '\[FAILED\] flatpak' <<<"$LOG34_FP_ONE" || ! grep -q 'error: flatpak solo failure' <<<"$LOG34_FP_ONE"; then
+    fail "Milestone 60 AC-2 concurrent silent Flatpak check failed (ov=$RC34_OVERLAP/out='$OUT34_OVERLAP'/calls=$FP34_CALLS/fd3=$(test -e "$TMP_ROOT/m34/fp_fd3_leaked" && echo 1 || echo 0) can=$RC34_CANCEL_ALL/$RAN34_CANCEL_ALL:$RC34_CANCEL_SINGLE/$RAN34_CANCEL_SINGLE s0=$RC34_SINGLE_OK s127=$RC34_SINGLE_127 both=$RC34_BOTH_APT/$RC34_BOTH_SNAP/$RC34_BOTH_ALL2 pk0fp1=$RC34_PK0_FP1 benign=$RC34_BENIGN_FP dual=$RC34_DUAL/ord=$ORDER34_DUAL_OK rogue=$RC34_ROGUE/${T34_MS}ms/sp=$SIGPIPE34_RAN pg=$PG34_OK dir=$DIR34_OK solo=$RC34_FP_ONLY/$RC34_FP_ONE)"
+else
+    pass "Milestone 60 AC-2 auth-gated concurrent silent Flatpak passes pre-auth/overlap/fd3/stdout, single+both pkexec rules, failure-only non-interleaved stderr, rogue postinst (${T34_MS}ms) + SIGPIPE fail-closed, trapped PGID + direct SIGTERM reaping, and solo/single silent Flatpak"
+fi
+
 if [[ "$FAILURES" -ne 0 ]]; then
     echo "TOTAL SHELL SEAM FAILURES: $FAILURES"
     exit 1

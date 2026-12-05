@@ -1010,10 +1010,15 @@ Item {
             verify(cc !== null)
             try {
                 wait(20)
+                var seenAptPreviews = []
                 var countLbls = walkItems(cc, function(it) {
-                    return it.text && String(it.text).indexOf("apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade -o APT::Get::Always-Include-Phased-Updates=true") !== -1
+                    if (it.readOnly === true && it.text && String(it.text).indexOf("apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade -o APT::Get::Always-Include-Phased-Updates=true") !== -1 && seenAptPreviews.indexOf(it) === -1) {
+                        seenAptPreviews.push(it)
+                        return true
+                    }
+                    return false
                 })
-                verify(countLbls.length >= 2, "configCommand count/list previews must match CommandBuilder phased APT commands")
+                compare(countLbls.length, 1, "configCommand single-pass APT check preview must match CommandBuilder phased APT command")
             } finally {
                 cc.destroy()
             }
@@ -2956,6 +2961,60 @@ Item {
                 cfg.groupUpdates = origGroup
                 cfg.separateResult = origSep
                 cfg.mainDot = origDot
+            }
+        }
+
+        function test_m60_silent_flatpak_noninteractive_and_concurrent_contract() {
+            var optsAll = {
+                aptCount: 2, snapCount: 1, flatpakCount: 1,
+                enableSnapUpdates: true, hasSnap: true,
+                enableFlatpakUpdates: true, hasFlatpak: true,
+                includePhasedUpdates: true,
+                runApt: true, runSnap: true, runFlatpak: true
+            }
+            var runtimeAll = CmdBuilder.buildEffectiveSilentUpdateCmd(optsAll)
+            verify(runtimeAll.length < 3200, "Concurrent unwrapped all-repo silent command must stay < 3200 chars, got: " + runtimeAll.length)
+            var runtimeAllScoped = CmdBuilder.buildEffectiveSilentUpdateCmd(Object.assign({}, optsAll, { useScope: true, unitName: "aptupdate-job-m60" }))
+            verify(runtimeAllScoped.length <= 3350, "Concurrent scoped all-repo silent command must stay <= 3350 chars, got: " + runtimeAllScoped.length)
+            var runtimeAllPgid = CmdBuilder.buildEffectiveSilentUpdateCmd(Object.assign({}, optsAll, { useScope: false, pgidFile: "/run/user/1000/aptupdate/m60.pgid" }))
+            verify(runtimeAllPgid.length <= 3850, "Concurrent PGID all-repo silent command must stay <= 3850 chars, got: " + runtimeAllPgid.length)
+            verify(runtimeAll.indexOf("echo __PK_OK__ || exit 1; exec >/dev/null;") !== -1, "Concurrent silent command must fail closed on __PK_OK__ pipe error then close pipe via exec >/dev/null")
+            verify(runtimeAll.indexOf("exec 3< <(pkexec env ") !== -1, "Concurrent silent command must use Bash process substitution on fd 3")
+            verify(runtimeAll.indexOf("exec flatpak update -y --noninteractive < /dev/null") !== -1, "Concurrent silent command must exec flatpak with --noninteractive")
+            verify(runtimeAll.indexOf("case $pkstatus in") !== -1, "Concurrent silent command must map pkstatus via case")
+
+            var runtimeAptFp = CmdBuilder.buildEffectiveSilentUpdateCmd({
+                runApt: true, runSnap: false, runFlatpak: true, includePhasedUpdates: false
+            })
+            verify(runtimeAptFp.indexOf("echo __PK_OK__ || exit 1; exec >/dev/null; ( apt-get ") !== -1, "APT+Flatpak concurrent path must normalize single-repo exit codes via || exit 1")
+            verify(runtimeAptFp.indexOf(") || exit 1") !== -1, "APT+Flatpak concurrent path must append || exit 1")
+            compare(runtimeAptFp.indexOf("2) echo"), -1, "Single-repo pkexec case must not map exit 2 to snap failure")
+
+            var runtimeFpOnly = CmdBuilder.buildEffectiveSilentUpdateCmd({
+                runApt: false, runSnap: false, runFlatpak: true
+            })
+            verify(runtimeFpOnly.indexOf("flatpak update -y --noninteractive") !== -1, "Flatpak-only silent Update All must pass --noninteractive")
+            compare(runtimeFpOnly.indexOf("pkexec"), -1, "Flatpak-only silent Update All must not invoke pkexec")
+
+            // Silent group & single Flatpak via Updater.qml
+            resetConfig()
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            cfg.silentUpdate = true
+            cfg.hasFlatpak = true
+            cfg.enableFlatpakUpdates = true
+            var u = createUpdater()
+            try {
+                cmd.reset()
+                u.launchGroupUpdate("flatpak")
+                compare(cmd.executed.length, 1)
+                verify(cmd.executed[0].indexOf("flatpak update -y --noninteractive") !== -1, "Silent Flatpak group update must include --noninteractive")
+
+                cmd.reset()
+                u.launchOneUpdate("App", "flatpak", "org.example.App", "stable")
+                compare(cmd.executed.length, 1)
+                verify(cmd.executed[0].indexOf("flatpak update -y --noninteractive -- org.example.App//stable") !== -1, "Silent Flatpak single update must place --noninteractive before --")
+            } finally {
+                u.destroy()
             }
         }
     }
