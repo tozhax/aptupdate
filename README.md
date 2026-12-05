@@ -1,6 +1,6 @@
 # APT Update Counter - KDE Plasma 6 Widget
 
-<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.3.2-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green"> [![CI](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml/badge.svg)](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml)
+<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.3.3-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green"> [![CI](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml/badge.svg)](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml)
 
 A KDE Plasma 6 panel widget and system tray applet for monitoring and applying **APT**, **Snap**, and **Flatpak** updates, plus strictly read-only **Firmware (`fwupd`)** update awareness, on Kubuntu, Ubuntu, and Debian systems. Derived with gratitude from [bouteillerAlan/archupdate](https://github.com/bouteillerAlan/archupdate).
 
@@ -17,7 +17,7 @@ A KDE Plasma 6 panel widget and system tray applet for monitoring and applying *
 - **Cross-KF6 Compatibility (Plasma 6.0 / KF 6.24+):** Uses self-contained QtQuick / KF 6.0 primitives for the panel pill badge and Qt 6 `Qt.locale()` date/time formatting, enforced by GitHub Actions CI.
 - **Ubuntu & Debian Distribution Awareness:** Reads `/etc/os-release` to route APT package info links to `packages.ubuntu.com` or `packages.debian.org` and hides Ubuntu-only `do-release-upgrade` banners on Debian.
 - **Phased Updates Control:** Filters out deferred Ubuntu phased updates by default or optionally includes them via `-o APT::Get::Always-Include-Phased-Updates=true`.
-- **Safe Silent Background Updates (`pkexec`) & Terminal Upgrades (`konsole`):** Runs non-interactive `apt-get` upgrades cleanly (`--force-confdef`, `--force-confold`, closed stdin) under `systemd-inhibit` and isolated user scopes, or launches interactive upgrades in Konsole (optionally with `nala`).
+- **Safe Silent Background Updates (`pkexec`) & Terminal Upgrades (`konsole`):** Runs non-interactive `apt-get` upgrades cleanly (`--force-confdef`, `--force-confold`, closed stdin) under `systemd-inhibit` and isolated user scopes—launching `flatpak update -y --noninteractive` concurrently once `pkexec` authorization succeeds while keeping APT and Snap safely serialized inside root—or launches interactive upgrades in Konsole (optionally with `nala`). Single-package actions serialize per repository to prevent same-backend lock collisions while allowing independent repos to run concurrently.
 - **Package Manager Lock & Connectivity Resilience:** Detects active `dpkg`, `apt`, and `org.freedesktop.PackageKit` D-Bus transactions cleanly without false positives on idle `packagekitd`, warns when local `/var/lib/apt/lists` metadata becomes stale, and preserves cached updates while offline.
 - **Clear Error & Status Visibility:** Displays negative theme error indicators on both badge and dot modes, surfaces diagnostic summaries in tooltips, and isolates partial repository errors without hiding healthy package lists.
 - **Reboot & Desktop Notifications:** Detects `/var/run/reboot-required`, prompts through KDE's Session D-Bus (`org.kde.LogoutPrompt`), and delivers origin-aware security update notifications with configurable thresholds.
@@ -56,7 +56,7 @@ Optional integrations supported when installed: `nala`, `snapd`, `flatpak`, `fwu
 
 ### 2. Install via `kpackagetool6` (Recommended)
 
-Download the pre-built `tozhax.aptupdate.plasmoid-v1.3.2.plasmoid` package from [GitHub Releases](https://github.com/tozhax/aptupdate/releases), or build a clean release archive from source and install or upgrade using KDE's package manager:
+Download the pre-built `tozhax.aptupdate.plasmoid-v1.3.3.plasmoid` package from [GitHub Releases](https://github.com/tozhax/aptupdate/releases), or build a clean release archive from source and install or upgrade using KDE's package manager:
 
 ```bash
 # Clone the repository
@@ -67,9 +67,9 @@ cd /tmp/aptupdate
 ./scripts/package.sh
 
 # Install (first time, or migrating from <= v1.3.1 after KPlugin.Id rename)
-kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.2.plasmoid
+kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.3.plasmoid
 # To upgrade an existing tozhax.aptupdate.plasmoid install instead:
-# kpackagetool6 --type Plasma/Applet --upgrade dist/tozhax.aptupdate.plasmoid-v1.3.2.plasmoid
+# kpackagetool6 --type Plasma/Applet --upgrade dist/tozhax.aptupdate.plasmoid-v1.3.3.plasmoid
 
 # Restart Plasmashell to reload QML/service components
 systemctl --user restart plasma-plasmashell.service
@@ -114,11 +114,11 @@ Defaults defined in `contents/config/main.xml` and generated by `contents/servic
 | **Include Phased Updates** | `false` | Appends `-o APT::Get::Always-Include-Phased-Updates=true` |
 | **Silent Background Updates** | `false` | Executes via `pkexec` under `systemd-inhibit` and `< /dev/null` |
 | **Use Nala (Terminal Only)** | `false` | Uses `sudo nala upgrade --no-autoremove -o DPkg::Lock::Timeout=10` when installed |
-| **APT Count / List (internal)** | `LC_ALL=C apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade` | Read-only pipeline with `set -o pipefail` |
+| **APT Check (internal)** | `LC_ALL=C apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade` | Single-pass read-only pipeline with `set -o pipefail` (derives count and package list atomically) |
 | **Snap / Flatpak Check (internal)** | `snap refresh --list` / `flatpak remote-ls --updates` | Single-pass `timeout --kill-after=5s 20s` queries; Flatpak tracks `<appId>//<branch>` and short 7-char OSTree commits (`active`/`commit`) |
 | **Firmware Check (internal, read-only)** | `LC_ALL=C timeout --kill-after=5s 20s fwupdmgr get-updates --json` | Accepts exit `0` (`fwupd 2.x`) and `2` (`fwupd 1.9.x`); guidance opens `plasma-discover --mode update` or falls back to terminal |
 | **Full Upgrade (Terminal)** | `sudo apt -o DPkg::Lock::Timeout=10 update && sudo apt -o DPkg::Lock::Timeout=10 upgrade` | Appends `sudo snap refresh` and `flatpak update -y` for active pending backends |
-| **Full Upgrade (Silent `pkexec`)** | `apt-get -o DPkg::Lock::Timeout=10 update && apt-get -o DPkg::Lock::Timeout=10 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -yq --with-new-pkgs` | Sets `DEBIAN_FRONTEND=noninteractive`, `APT_LISTCHANGES_FRONTEND=none`, `NEEDRESTART_MODE=a` |
+| **Full Upgrade (Silent `pkexec`)** | `apt-get -o DPkg::Lock::Timeout=10 update && apt-get -o DPkg::Lock::Timeout=10 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -yq --with-new-pkgs` | Sets `DEBIAN_FRONTEND=noninteractive`, `APT_LISTCHANGES_FRONTEND=none`, `NEEDRESTART_MODE=a`; runs `flatpak update -y --noninteractive` concurrently once `pkexec` authorizes |
 | **Update One Package Command** | `sudo apt install --only-upgrade` | Injects `-o DPkg::Lock::Timeout=10 --no-remove -y -- <pkg>` for `apt`/`apt-get` (or routes Nala/Snap/Flatpak directly) |
 | **Terminal Command** | `konsole -e bash -c` | Configurable terminal launcher |
 | **Cache & Debug Log Directory** | `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/` | Stores `cache.json` and capped 200-line `debug.log` (migrated out of KConfig) |
@@ -142,7 +142,7 @@ bash tests/test_shell_seams.sh
 ./scripts/package.sh
 ```
 
-> **Upgrade / Migration Note (`<= v1.3.1 -> v1.3.2`):** `v1.3.2` renamed `KPlugin.Id` to `tozhax.aptupdate.plasmoid` and moved XDG cache/log storage to `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/`. Existing installations must use `kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.2.plasmoid` (not `--upgrade`), re-add and reconfigure the widget on the panel, remove the previous package with `kpackagetool6 --type Plasma/Applet --remove <old-plugin-id>`, and may optionally delete the legacy cache directory under `$XDG_CACHE_HOME/`.
+> **Upgrade / Migration Note (`<= v1.3.1 -> >= v1.3.2`):** `v1.3.2` renamed `KPlugin.Id` to `tozhax.aptupdate.plasmoid` and moved XDG cache/log storage to `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/`. Existing `<= v1.3.1` installations must use `kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.3.plasmoid` (not `--upgrade`), re-add and reconfigure the widget on the panel, remove the previous package with `kpackagetool6 --type Plasma/Applet --remove <old-plugin-id>`, and may optionally delete the legacy cache directory under `$XDG_CACHE_HOME/`.
 >
 > **Upgrade / Rollback Note (`<= v1.2.1 <-> v1.2.2`):** Deprecated KConfig keys (`cached*`, `debugLog`) inside `plasma-org.kde.plasma.desktop-appletsrc` are no longer written or read. Cached counts reset cleanly until the next check runs.
 
