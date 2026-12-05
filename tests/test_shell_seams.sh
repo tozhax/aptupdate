@@ -1690,15 +1690,15 @@ SIGPIPE34_RAN=$(test -e "$TMP_ROOT/m34/sigpipe_ran" && echo 1 || echo 0)
 # 34f: (i) SIGTERM-trapping flatpak under setsid -w PGID teardown; (ii) Direct non-PGID SIGTERM to SILENT_ALL3_CMD kills exec'd flatpak via __cl()
 cat >"$TMP_ROOT/bin34/apt-get" <<'EOF'
 #!/usr/bin/env bash
-sleep 10
-exit 0
+exec sleep 10
 EOF
 cat >"$TMP_ROOT/bin34/flatpak" <<EOF
 #!/usr/bin/env bash
-trap 'sleep 0.25; touch "$TMP_ROOT/m34/fp_trapped_clean"; exit 143' TERM
-touch "$TMP_ROOT/m34/fp_pgid_started"
 sleep 10 &
-wait \$!
+_sp=\$!
+trap 'kill -TERM "\$_sp" 2>/dev/null || true; wait "\$_sp" 2>/dev/null || true; sleep 0.25; touch "$TMP_ROOT/m34/fp_trapped_clean"; exit 143' TERM
+touch "$TMP_ROOT/m34/fp_pgid_started"
+wait "\$_sp"
 exit 0
 EOF
 chmod +x "$TMP_ROOT/bin34/apt-get" "$TMP_ROOT/bin34/flatpak"
@@ -1712,12 +1712,21 @@ while { [[ ! -s "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" ]] || [[ ! -e "$TMP_ROOT/
 done
 TRACKED34_PGID="$(cat "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" 2>/dev/null | tr -cd '0-9' || true)"
 PRE34_FE="$(ls "$XDG_RUNTIME_DIR/aptupdate/fe."* 2>/dev/null || true)"
+PRE34_LIVE=0
+if [[ -n "$TRACKED34_PGID" ]] && [[ "$TRACKED34_PGID" -gt 1 ]]; then
+    PRE34_LIVE="$(ps -eo pgid=,stat= 2>/dev/null | awk -v g="$TRACKED34_PGID" '$1 == g && substr($2, 1, 1) != "Z" { c++ } END { print c+0 }')"
+fi
 PG34_OK=0
-if [[ -n "$TRACKED34_PGID" ]] && [[ "$TRACKED34_PGID" -gt 1 ]] && [[ -n "$PRE34_FE" ]] && kill -0 -- "-$TRACKED34_PGID" 2>/dev/null; then
+PG34_DIAG="pre_fail(pgid=${TRACKED34_PGID:-none},fe=${PRE34_FE:+1},live=$PRE34_LIVE)"
+if [[ -n "$TRACKED34_PGID" ]] && [[ "$TRACKED34_PGID" -gt 1 ]] && [[ -n "$PRE34_FE" ]] && [[ "$PRE34_LIVE" -ge 2 ]] && kill -0 -- "-$TRACKED34_PGID" 2>/dev/null; then
     bash -c "$KILL_ALL3_PGID_CMD" >/dev/null 2>&1
     wait "$PG34_PID" >/dev/null 2>&1 || true
     LEFT34_FE="$(ls "$XDG_RUNTIME_DIR/aptupdate/fe."* "$XDG_RUNTIME_DIR/aptupdate/err_aptupdate_all3_pgid.log."* 2>/dev/null || true)"
-    if [[ ! -e "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" ]] && [[ -e "$TMP_ROOT/m34/fp_trapped_clean" ]] && ! kill -0 -- "-$TRACKED34_PGID" 2>/dev/null && [[ -z "$LEFT34_FE" ]]; then
+    # Check non-zombie live members of the PGID: in Docker containers with a non-reaping PID 1 (e.g. tail -f /dev/null),
+    # SIGTERM-killed grandchildren reparented to PID 1 remain as dead Z (<defunct>) entries that kill -0 -PGID still matches.
+    LIVE34_PGID="$(ps -eo pgid=,stat=,pid=,comm= 2>/dev/null | awk -v g="$TRACKED34_PGID" '$1 == g && substr($2, 1, 1) != "Z" { printf "%s:%s:%s ", $3, $2, $4 }')"
+    PG34_DIAG="pgfile=$(test -e "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" && echo 1 || echo 0)/clean=$(test -e "$TMP_ROOT/m34/fp_trapped_clean" && echo 1 || echo 0)/live='${LIVE34_PGID}'/left='${LEFT34_FE}'"
+    if [[ ! -e "$XDG_RUNTIME_DIR/aptupdate/all3.pgid" ]] && [[ -e "$TMP_ROOT/m34/fp_trapped_clean" ]] && [[ -z "$LIVE34_PGID" ]] && [[ -z "$LEFT34_FE" ]]; then
         PG34_OK=1
     fi
 else
@@ -1728,10 +1737,11 @@ fi
 # Direct non-PGID SIGTERM to inner bash subshell (tests __cl() killing exec'd flatpak directly without PGID-wide signal)
 cat >"$TMP_ROOT/bin34/flatpak" <<EOF
 #!/usr/bin/env bash
-printf '%s\n' "\$\$" >"$TMP_ROOT/m34/direct_fp_pid"
-trap 'touch "$TMP_ROOT/m34/direct_fp_killed"; exit 143' TERM
 sleep 10 &
-wait \$!
+_sp=\$!
+trap 'kill -TERM "\$_sp" 2>/dev/null || true; wait "\$_sp" 2>/dev/null || true; touch "$TMP_ROOT/m34/direct_fp_killed"; exit 143' TERM
+printf '%s\n' "\$\$" >"$TMP_ROOT/m34/direct_fp_pid"
+wait "\$_sp"
 EOF
 chmod +x "$TMP_ROOT/bin34/flatpak"
 rm -f "$TMP_ROOT/m34/direct_fp_pid" "$TMP_ROOT/m34/direct_fp_killed" "$XDG_RUNTIME_DIR/aptupdate/fe."*
@@ -1793,7 +1803,7 @@ if [[ "$RC34_OVERLAP" -ne 0 ]] || [[ -n "$OUT34_OVERLAP" ]] || [[ -e "$TMP_ROOT/
     || [[ "$PG34_OK" -ne 1 ]] || [[ "$DIR34_OK" -ne 1 ]] \
     || [[ "$RC34_FP_ONLY" -ne 1 ]] || [[ "$ARGS34_FP_ONLY" != "update -y --noninteractive" ]] || ! grep -q '\[FAILED\] flatpak' <<<"$LOG34_FP_ONLY" || ! grep -q 'error: flatpak solo failure' <<<"$LOG34_FP_ONLY" \
     || [[ "$RC34_FP_ONE" -ne 1 ]] || [[ "$ARGS34_FP_ONE" != "update -y --noninteractive -- org.example.App//stable" ]] || ! grep -q '\[FAILED\] flatpak' <<<"$LOG34_FP_ONE" || ! grep -q 'error: flatpak solo failure' <<<"$LOG34_FP_ONE"; then
-    fail "Milestone 60 AC-2 concurrent silent Flatpak check failed (ov=$RC34_OVERLAP/out='$OUT34_OVERLAP'/calls=$FP34_CALLS/fd3=$(test -e "$TMP_ROOT/m34/fp_fd3_leaked" && echo 1 || echo 0) can=$RC34_CANCEL_ALL/$RAN34_CANCEL_ALL:$RC34_CANCEL_SINGLE/$RAN34_CANCEL_SINGLE s0=$RC34_SINGLE_OK s127=$RC34_SINGLE_127 both=$RC34_BOTH_APT/$RC34_BOTH_SNAP/$RC34_BOTH_ALL2 pk0fp1=$RC34_PK0_FP1 benign=$RC34_BENIGN_FP dual=$RC34_DUAL/ord=$ORDER34_DUAL_OK rogue=$RC34_ROGUE/${T34_MS}ms/sp=$SIGPIPE34_RAN pg=$PG34_OK dir=$DIR34_OK solo=$RC34_FP_ONLY/$RC34_FP_ONE)"
+    fail "Milestone 60 AC-2 concurrent silent Flatpak check failed (ov=$RC34_OVERLAP/out='$OUT34_OVERLAP'/calls=$FP34_CALLS/fd3=$(test -e "$TMP_ROOT/m34/fp_fd3_leaked" && echo 1 || echo 0) can=$RC34_CANCEL_ALL/$RAN34_CANCEL_ALL:$RC34_CANCEL_SINGLE/$RAN34_CANCEL_SINGLE s0=$RC34_SINGLE_OK s127=$RC34_SINGLE_127 both=$RC34_BOTH_APT/$RC34_BOTH_SNAP/$RC34_BOTH_ALL2 pk0fp1=$RC34_PK0_FP1 benign=$RC34_BENIGN_FP dual=$RC34_DUAL/ord=$ORDER34_DUAL_OK rogue=$RC34_ROGUE/${T34_MS}ms/sp=$SIGPIPE34_RAN pg=$PG34_OK($PG34_DIAG) dir=$DIR34_OK solo=$RC34_FP_ONLY/$RC34_FP_ONE)"
 else
     pass "Milestone 60 AC-2 auth-gated concurrent silent Flatpak passes pre-auth/overlap/fd3/stdout, single+both pkexec rules, failure-only non-interleaved stderr, rogue postinst (${T34_MS}ms) + SIGPIPE fail-closed, trapped PGID + direct SIGTERM reaping, and solo/single silent Flatpak"
 fi
