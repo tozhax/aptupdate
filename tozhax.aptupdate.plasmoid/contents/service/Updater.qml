@@ -21,7 +21,6 @@ Item {
     property string connectivityCmd: CmdBuilder.buildConnectivityCmd()
     property bool isConnected: true
 
-    property string lastCountArchCmd: ""
     property string lastListArchCmd: ""
     property string lastListSnapCmd: ""
     property string lastListFlatpakCmd: ""
@@ -56,10 +55,6 @@ Item {
         } else if (typeof cmd !== "undefined" && typeof cmd.exec === "function") {
             cmd.exec(c)
         }
-    }
-
-    function getCountArchCmd() {
-        return CmdBuilder.buildCountArchCmd(includePhasedUpdates)
     }
 
     function getListArchCmd() {
@@ -208,9 +203,7 @@ Item {
     }
 
     function countArch() {
-        var c = getCountArchCmd()
-        lastCountArchCmd = c
-        if (c !== "") runCmd(c, "check", "apt")
+        listArch()
     }
 
     function countSnap() {
@@ -448,12 +441,12 @@ Item {
         if (silentUpdate) {
             var innerScript = ""
             if (repo === "flatpak") {
-                innerScript = "flatpak update -y || { fp_rc=$?; echo '[FAILED] flatpak' >> \"$logfile\"; exit $fp_rc; }"
+                innerScript = CmdBuilder.buildSilentFlatpakStep("")
             } else if (repo === "snap") {
-                innerScript = CmdBuilder.buildPkexecStep("snap refresh", "snap", 1)
+                innerScript = CmdBuilder.buildPkexecStep("snap refresh", "snap")
             } else if (repo === "apt") {
                 var aptCmd = CmdBuilder.buildSilentAptUpgradeCmd(includePhasedUpdates, "")
-                innerScript = CmdBuilder.buildPkexecStep(aptCmd, "apt", 1)
+                innerScript = CmdBuilder.buildPkexecStep(aptCmd, "apt")
             }
             var silentGroupCmd = buildSilentWrapper(meta.logFileName, innerScript, "Installing " + repo + " updates", meta.unitName, meta.pgidFile)
             lastUpdateCmd = silentGroupCmd
@@ -477,22 +470,22 @@ Item {
             main.startupDelayTimer.stop()
         }
         if (!packageName && !appId) return
-        if (repo === "fwupd") return
-        if (!main.canUpdatePackage(repo, packageName, appId)) {
-            notifyUpdateBlocked(repo === "apt", repo)
+        var rawRepo = String(repo || "").trim()
+        if (!rawRepo || rawRepo.toLowerCase() === "fwupd") return
+        var targetRepo = (rawRepo === "flatpak" || rawRepo === "snap") ? rawRepo : "apt"
+        if (!main.canUpdatePackage(targetRepo, packageName, appId)) {
+            notifyUpdateBlocked(targetRepo === "apt", targetRepo)
             return
         }
-        main.clearPendingRetries()
 
-        var targetRepo = (repo === "flatpak" || repo === "snap") ? repo : "apt"
         var safePackageName = ""
         if (targetRepo === "flatpak") {
             safePackageName = CmdBuilder.buildFlatpakTarget(appId || packageName, branch)
         } else {
-            var targetName = (targetRepo === "flatpak" && appId && appId.trim() !== "") ? appId.trim() : packageName
-            safePackageName = CmdBuilder.sanitizePackageToken(targetName)
+            safePackageName = CmdBuilder.sanitizePackageToken(packageName)
         }
         if (!safePackageName) return
+        main.clearPendingRetries()
 
         var meta = nextJobMeta("one_" + targetRepo)
         if (silentUpdate) {
@@ -502,16 +495,16 @@ Item {
                     sendNotify(i18n("Update Error"), i18n("Flatpak is not installed on this system."), "dialog-error", "critical")
                     return
                 }
-                innerScript = "flatpak update -y -- " + safePackageName + " || { fp_rc=$?; echo '[FAILED] flatpak' >> \"$logfile\"; exit $fp_rc; }"
+                innerScript = CmdBuilder.buildSilentFlatpakStep(safePackageName)
             } else if (targetRepo === "snap") {
                 if (!plasmoid.configuration.hasSnap) {
                     sendNotify(i18n("Update Error"), i18n("Snap is not installed on this system."), "dialog-error", "critical")
                     return
                 }
-                innerScript = CmdBuilder.buildPkexecStep("snap refresh -- " + safePackageName, "snap", 1)
+                innerScript = CmdBuilder.buildPkexecStep("snap refresh -- " + safePackageName, "snap")
             } else {
                 var aptCmd = CmdBuilder.buildSilentAptUpgradeCmd(includePhasedUpdates, safePackageName)
-                innerScript = CmdBuilder.buildPkexecStep(aptCmd, "apt", 1)
+                innerScript = CmdBuilder.buildPkexecStep(aptCmd, "apt")
             }
             var silentSingleCmd = buildSilentWrapper(meta.logFileName, innerScript, "Installing " + safePackageName, meta.unitName, meta.pgidFile)
             lastUpdateCmd = silentSingleCmd

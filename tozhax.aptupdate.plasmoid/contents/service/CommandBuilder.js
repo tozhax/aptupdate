@@ -220,27 +220,42 @@ function buildSilentAptUpgradeCmd(includePhasedUpdates, singlePkgToken) {
     return "apt-get -o DPkg::Lock::Timeout=10 update && apt-get " + SILENT_APT_OPTS + phased + " upgrade -yq --with-new-pkgs"
 }
 
-function buildPkexecStep(innerCmd, failKind, maxNormalRc) {
+function normalizePkexecInner(innerCmd, failKind) {
     // Normalize single-repo child non-zero exit codes (e.g. apt-get exit 100) to 1 inside root bash
     // so exit codes 126 (cancelled) and 127 (pkexec/helper failure) remain unambiguous pkexec states.
-    var safeInner = (failKind === "both") ? innerCmd : ("( " + innerCmd + " ) || exit 1")
-    var logRules =
-        "if [ $pkstatus -eq 126 ]; then echo '[CANCELLED]' >> \"$logfile\"; " +
-        "elif [ $pkstatus -eq 127 ] || [ $pkstatus -gt " + maxNormalRc + " ]; then echo '[PKEXEC_FAILED] code='\"$pkstatus\" >> \"$logfile\"; "
+    return (failKind === "both") ? innerCmd : ("( " + innerCmd + " ) || exit 1")
+}
 
-    if (failKind === "both") {
-        logRules +=
-            "elif [ $pkstatus -ne 0 ]; then " +
-              "if [ $((pkstatus & 1)) -ne 0 ]; then echo '[FAILED] apt' >> \"$logfile\"; fi; " +
-              "if [ $((pkstatus & 2)) -ne 0 ]; then echo '[FAILED] snap' >> \"$logfile\"; fi; " +
-            "fi"
-    } else {
-        logRules +=
-            "elif [ $pkstatus -ne 0 ]; then echo '[FAILED] " + failKind + "' >> \"$logfile\"; fi"
+function buildPkexecLogRules(failKind) {
+    var safeKind = (failKind === "both" || failKind === "snap") ? failKind : "apt"
+    if (safeKind === "both") {
+        return "case $pkstatus in " +
+            "0);; " +
+            "126) echo \"[CANCELLED]\">>\"$logfile\";; " +
+            "1) echo \"[FAILED] apt\">>\"$logfile\";; " +
+            "2) echo \"[FAILED] snap\">>\"$logfile\";; " +
+            "3) printf \"[FAILED] apt\\n[FAILED] snap\\n\">>\"$logfile\";; " +
+            "*) echo \"[PKEXEC_FAILED] code=$pkstatus\">>\"$logfile\";; " +
+            "esac"
     }
+    return "case $pkstatus in " +
+        "0);; " +
+        "126) echo \"[CANCELLED]\">>\"$logfile\";; " +
+        "1) echo \"[FAILED] " + safeKind + "\">>\"$logfile\";; " +
+        "*) echo \"[PKEXEC_FAILED] code=$pkstatus\">>\"$logfile\";; " +
+        "esac"
+}
 
+function buildPkexecStep(innerCmd, failKind) {
+    var safeInner = normalizePkexecInner(innerCmd, failKind)
+    var logRules = buildPkexecLogRules(failKind)
     return "pkexec env " + SILENT_APT_ENV + " bash -c '" + bashEscape(safeInner) + "' < /dev/null; pkstatus=$?; " + logRules +
         "; if [ $pkstatus -eq 126 ]; then (exit 126); elif [ $pkstatus -ne 0 ]; then (exit 1); fi"
+}
+
+function buildSilentFlatpakStep(singleTarget) {
+    var targetArgs = singleTarget ? (" -- " + singleTarget) : ""
+    return "flatpak update -y --noninteractive" + targetArgs + " || { fp_rc=$?; echo \"[FAILED] flatpak\" >> \"$logfile\"; exit $fp_rc; }"
 }
 
 function resolveSafeLogDir(preferredLogDir) {
@@ -316,31 +331,26 @@ function buildSilentWrapper(logDir, logFileName, innerScript, inhibitReason, uni
         "umask 077; " +
         dirGuard.assign + "; " +
         "logfile=\"$logdir/" + safeName + "\"; " +
-        "if ! ( " + dirGuard.verify + " ); then exit 1; fi; " +
-        "tmpfile=\"$(mktemp \"$logdir/tmp_" + safeName + ".XXXXXX\")\" || exit 1; " +
-        "mv -f \"$tmpfile\" \"$logfile\" || { rm -f \"$tmpfile\"; exit 1; }; " +
-        "if test -L \"$logfile\" || ! test -O \"$logfile\" || ! test -f \"$logfile\"; then exit 1; fi; " +
-        "errtmp=\"\"; " +
-        "trap '[ -n \"$errtmp\" ] && rm -f \"$errtmp\"' EXIT; trap '[ -n \"$errtmp\" ] && rm -f \"$errtmp\"; exit 130' INT; trap '[ -n \"$errtmp\" ] && rm -f \"$errtmp\"; exit 143' TERM; trap '[ -n \"$errtmp\" ] && rm -f \"$errtmp\"; exit 129' HUP; " +
+        "( " + dirGuard.verify + " ) || exit 1; " +
+        "_t=\"$(mktemp \"$logdir/tmp_" + safeName + ".XXXXXX\")\" || exit 1; " +
+        "mv -f \"$_t\" \"$logfile\" || { rm -f \"$_t\"; exit 1; }; " +
+        "[ ! -L \"$logfile\" ] && [ -O \"$logfile\" ] && [ -f \"$logfile\" ] || exit 1; " +
+        "errtmp=\"\"; __re(){ [ -n \"$errtmp\" ] && rm -f \"$errtmp\"; }; " +
+        "trap __re EXIT; trap \"__re;exit 130\" INT; trap \"__re;exit 143\" TERM; trap \"__re;exit 129\" HUP; " +
         "errtmp=\"$(mktemp \"$logdir/err_" + safeName + ".XXXXXX\")\" || exit 1; " +
         "( " + innerScript + " ) < /dev/null 2>\"$errtmp\"; " +
-        "inner_rc=$?; " +
-        "if [ -s \"$errtmp\" ]; then cat \"$errtmp\" >&2; fi; " +
-        "final_rc=$inner_rc; " +
+        "_ir=$?; [ -s \"$errtmp\" ] && cat \"$errtmp\" >&2; _rc=$_ir; " +
         "if [ -s \"$logfile\" ]; then " +
-            "if grep -q '\\[PKEXEC_FAILED\\]' \"$logfile\" || grep -q '\\[FAILED\\]' \"$logfile\"; then final_rc=1; " +
-            "elif grep -q '\\[CANCELLED\\]' \"$logfile\"; then final_rc=126; " +
-            "else final_rc=1; fi; " +
+            "if grep -qE \"\\[(PKEXEC_FAILED|FAILED)\\]\" \"$logfile\"; then _rc=1; " +
+            "elif grep -q \"\\[CANCELLED\\]\" \"$logfile\"; then _rc=126; " +
+            "else _rc=1; fi; " +
         "fi; " +
-        "if [ $final_rc -ne 0 ] && [ $final_rc -ne 126 ] && [ -s \"$errtmp\" ]; then " +
-            "printf '[STDERR]\\n' >> \"$logfile\"; " +
-            "tail -n 8 \"$errtmp\" >> \"$logfile\"; " +
-        "fi; " +
-        "exit $final_rc"
+        "[ $_rc -ne 0 ] && [ $_rc -ne 126 ] && [ -s \"$errtmp\" ] && { printf \"[STDERR]\\n\">>\"$logfile\"; tail -n 8 \"$errtmp\">>\"$logfile\"; }; " +
+        "exit $_rc"
 
     var assignPipeline = "unset __pipe; __pipe='" + bashEscape(wrappedPipeline) + "'"
     var runInhibit = "exec systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='" + bashEscape(inhibitReason) + "' bash -c \"$__pipe\""
-    var checkInhibit = "command -v systemd-inhibit >/dev/null 2>&1 && systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='check' true >/dev/null 2>&1"
+    var checkInhibit = "systemd-inhibit --what=shutdown:sleep --who='APT Update Counter' --why='check' true >/dev/null 2>&1"
     var body = assignPipeline + "; if " + checkInhibit + "; then " + runInhibit + "; else exec bash -c \"$__pipe\"; fi"
     if (useScope && unitName) {
         return wrapWithSystemdScope("bash -c '" + bashEscape(body) + "'", unitName, true)
@@ -367,26 +377,21 @@ function resolveSilentUpdatePlan(opts) {
     var aptFullCmd = buildSilentAptUpgradeCmd(includePhased, "")
     var pkexecInner = ""
     var failKind = ""
-    var maxNormalRc = 1
 
     if (runApt && runSnap) {
         pkexecInner = "rc=0; (" + aptFullCmd + ") || rc=$((rc | 1)); snap refresh || rc=$((rc | 2)); exit $rc"
         failKind = "both"
-        maxNormalRc = 3
     } else if (runApt) {
         pkexecInner = aptFullCmd
         failKind = "apt"
-        maxNormalRc = 1
     } else if (runSnap) {
         pkexecInner = "snap refresh"
         failKind = "snap"
-        maxNormalRc = 1
     }
 
     return {
         pkexecInner: pkexecInner,
         failKind: failKind,
-        maxNormalRc: maxNormalRc,
         runFlatpak: runFlatpak
     }
 }
@@ -407,21 +412,34 @@ function buildEffectiveSilentUpdatePreviewCmd(opts) {
 
 function buildEffectiveSilentUpdateCmd(opts) {
     var plan = resolveSilentUpdatePlan(opts)
-    var steps = []
+    var subshellCmd = ""
 
-    if (plan.pkexecInner) {
-        steps.push(buildPkexecStep(plan.pkexecInner, plan.failKind, plan.maxNormalRc))
+    if (plan.pkexecInner && plan.runFlatpak) {
+        var safeInner = normalizePkexecInner(plan.pkexecInner, plan.failKind)
+        var authInner = "echo __PK_OK__ || exit 1; exec >/dev/null; " + safeInner
+        var logRules = buildPkexecLogRules(plan.failKind)
+        subshellCmd =
+            "__fe=\"\"; __fp=\"\"; __pk=\"\"; " +
+            "__rm(){ [ -n \"$__fe\" ] && rm -f \"$__fe\"; }; " +
+            "__cl(){ for _p in $__fp $__pk; do kill -TERM \"$_p\" 2>/dev/null && wait \"$_p\" 2>/dev/null; done; __rm; }; " +
+            "__rfp(){ exec flatpak update -y --noninteractive < /dev/null >/dev/null 2>\"$__fe\" 3<&-; }; " +
+            "trap __rm EXIT; trap \"__cl;exit 130\" INT; trap \"__cl;exit 143\" TERM; trap \"__cl;exit 129\" HUP; " +
+            "__fe=\"$(mktemp \"$logdir/fe.XXXXXX\")\" || exit 1; " +
+            "exec 3< <(pkexec env " + SILENT_APT_ENV + " bash -c '" + bashEscape(authInner) + "' < /dev/null); __pk=$!; " +
+            "while IFS= read -r __l <&3; do [ \"$__l\" = \"__PK_OK__\" ] && { __rfp & __fp=$!; break; }; done; " +
+            "exec 3<&-; wait \"$__pk\"; pkstatus=$?; __pk=\"\"; " +
+            logRules + "; " +
+            "fp_rc=0; [ -z \"$__fp\" ] && [ $pkstatus -ne 126 ] && { __rfp & __fp=$!; }; " +
+            "[ -n \"$__fp\" ] && { wait \"$__fp\"; fp_rc=$?; __fp=\"\"; }; " +
+            "if [ $fp_rc -ne 0 ]; then echo \"[FAILED] flatpak\">>\"$logfile\"; [ -s \"$__fe\" ] && { [ $pkstatus -ne 0 ] && tail -n 4 \"$__fe\" || cat \"$__fe\"; } >&2; fi; " +
+            "[ $pkstatus -eq 126 ] && exit 126; { [ $pkstatus -ne 0 ] || [ $fp_rc -ne 0 ]; } && exit 1; exit 0"
+    } else if (plan.pkexecInner) {
+        subshellCmd = buildPkexecStep(plan.pkexecInner, plan.failKind)
+    } else if (plan.runFlatpak) {
+        subshellCmd = buildSilentFlatpakStep("")
     }
 
-    if (plan.runFlatpak) {
-        steps.push("if [ ${pkstatus:-0} -ne 126 ]; then flatpak update -y || { fp_rc=$?; echo '[FAILED] flatpak' >> \"$logfile\"; exit $fp_rc; }; fi")
-        if (plan.pkexecInner) {
-            steps.push("if [ ${pkstatus:-0} -eq 126 ]; then exit 126; elif [ ${pkstatus:-0} -ne 0 ]; then exit 1; fi")
-        }
-    }
-
-    if (steps.length === 0) return ""
-    var subshellCmd = steps.join("; ")
+    if (!subshellCmd) return ""
     var logName = (opts && opts.logFileName) ? opts.logFileName : "aptupdate_last_error_all.log"
     return buildSilentWrapper(opts ? opts.logDir : "", logName, subshellCmd, "Installing system updates", opts ? opts.unitName : "", Boolean(opts && opts.useScope), opts ? opts.pgidFile : "")
 }

@@ -163,10 +163,6 @@ Kirigami.ScrollablePage {
     function onHasNalaChanged() { commandConfigPage.cfg_hasNala = plasmoid.configuration.hasNala }
   }
 
-  function getEffectiveCountCommand() {
-    return CmdBuilder.buildCountArchCmd(includePhasedUpdatesBox.checked)
-  }
-
   function getEffectiveListCommand() {
     return CmdBuilder.buildListArchCmd(includePhasedUpdatesBox.checked)
   }
@@ -375,22 +371,12 @@ Kirigami.ScrollablePage {
     }
 
     Controls.TextField {
-      id: countArchCommandInput
-      readOnly: true
-      selectByMouse: true
-      Layout.fillWidth: true
-      Layout.preferredWidth: Math.max(750, contentWidth + Kirigami.Units.gridUnit * 2)
-      Kirigami.FormData.label: i18n("Count APT command (preview): ")
-      text: getEffectiveCountCommand()
-    }
-
-    Controls.TextField {
       id: listArchCommandInput
       readOnly: true
       selectByMouse: true
       Layout.fillWidth: true
       Layout.preferredWidth: Math.max(750, contentWidth + Kirigami.Units.gridUnit * 2)
-      Kirigami.FormData.label: i18n("List APT command (preview): ")
+      Kirigami.FormData.label: i18n("Check APT command (preview): ")
       text: getEffectiveListCommand()
     }
 
@@ -446,7 +432,7 @@ Kirigami.ScrollablePage {
     Kirigami.InlineMessage {
       Layout.fillWidth: true
       type: Kirigami.MessageType.Information
-      text: i18n("At runtime, silent background updates are automatically wrapped with systemd-inhibit, secure error logging, and process isolation (systemd-run / setsid).")
+      text: i18n("At runtime, silent background updates are automatically wrapped with systemd-inhibit, secure error logging, process isolation (systemd-run / setsid), and concurrent Flatpak execution once pkexec authorization succeeds.")
       visible: silentUpdateBox.checked
     }
 

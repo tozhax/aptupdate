@@ -266,8 +266,7 @@ PlasmoidItem {
         if (reg && (reg.repo === "apt" || reg.repo === "snap" || reg.repo === "flatpak" || reg.repo === "fwupd")) {
             return reg.repo
         }
-        if ((updater.lastCountArchCmd !== "" && sourceCmd === updater.lastCountArchCmd) ||
-            (updater.lastListArchCmd !== "" && sourceCmd === updater.lastListArchCmd)) {
+        if (updater.lastListArchCmd !== "" && sourceCmd === updater.lastListArchCmd) {
             return "apt"
         }
         if (updater.lastListSnapCmd !== "" && sourceCmd === updater.lastListSnapCmd) {
@@ -327,7 +326,6 @@ PlasmoidItem {
         main.countAllFlatpakArmed = false
         main.countAllFwupdArmed = false
         main.anyCheckSucceededThisCycle = false
-        main.pendingAptCount = ""
         main.updateAggregateStates()
         main.activeJobSources = ({})
         main.activeCheckSources = ({})
@@ -467,7 +465,6 @@ PlasmoidItem {
     }
 
     property string tApt: "0"
-    property string pendingAptCount: ""
     property string tSnap: "0"
     property string tFlatpak: "0"
     property string tFwupd: "0"
@@ -579,7 +576,7 @@ PlasmoidItem {
     }
 
     function canUpdate(repo) {
-        if (repo === "fwupd") return false
+        if (!repo || repo === "fwupd") return false
         if (main.isChecking || main.isUpdatingAll) return false
         if (main.lastCheckOffline || main.connectivityError) return false
         if (main.isRepoCheckFailed(repo)) return false
@@ -589,13 +586,7 @@ PlasmoidItem {
     }
 
     function canUpdatePackage(repo, name, appId) {
-        if (repo === "fwupd") return false
-        if (main.isChecking || main.isUpdatingAll) return false
-        if (main.lastCheckOffline || main.connectivityError) return false
-        if (main.isRepoCheckFailed(repo)) return false
-        if (isPackageBusy(repo, name, appId)) return false
-        if (repo === "apt" && main.isPkgManagerBusy) return false
-        return true
+        return canUpdate(repo)
     }
 
     function canUpdateAll() {
@@ -1016,7 +1007,6 @@ PlasmoidItem {
             main.clearRepoErrors()
         }
         main.anyCheckSucceededThisCycle = false
-        main.pendingAptCount = ""
         main.lockBlockedUpdate = false
         main.pendingAutoCheck = false
         main.clearPendingRetries()
@@ -1197,7 +1187,6 @@ PlasmoidItem {
                 }
                 const hadSuccess = main.anyCheckSucceededThisCycle
                 main.anyCheckSucceededThisCycle = false
-                main.pendingAptCount = ""
                 main.clearPendingRetries()
                 main.activeCheckSources = ({})
                 main.activeCheckJobs = 0
@@ -1575,40 +1564,18 @@ PlasmoidItem {
             const cmdIsListFwupd = (updater.lastListFwupdCmd !== "" && sourceCmd === updater.lastListFwupdCmd)
             const isOnError = cmdIsListFwupd ? (exitCode !== 0 && exitCode !== 2) : (exitCode !== 0)
 
-            const cmdIsArch = (updater.lastCountArchCmd !== "" && sourceCmd === updater.lastCountArchCmd)
-            if (cmdIsArch && exitCode === 0) {
-                let clean = outStr.trim()
-                let total = /^\d+$/.test(clean) ? clean : "0"
-                if (total === "0") {
-                    main.pendingAptCount = ""
-                    main.tApt = "0"
-                    totalApt("0")
-                    main.listApt = ""
-                    main.setCheckError("apt", false)
-                    main.anyCheckSucceededThisCycle = true
-                    notifyDebounceTimer.restart()
-                } else {
-                    main.pendingAptCount = total
-                    updater.listArch()
-                }
-            }
-
             const cmdIsListSnap = (updater.lastListSnapCmd !== "" && sourceCmd === updater.lastListSnapCmd)
             const cmdIsListFlatpak = (updater.lastListFlatpakCmd !== "" && sourceCmd === updater.lastListFlatpakCmd)
             const cmdIsListArch = (updater.lastListArchCmd !== "" && sourceCmd === updater.lastListArchCmd)
 
             if (cmdIsListArch && exitCode === 0) {
                 const aptLines = outStr ? outStr.trim().split("\n").filter(function (l) { return l.trim() !== "" }) : []
-                const committedApt = main.pendingAptCount !== "" ? main.pendingAptCount : String(aptLines.length)
-                main.pendingAptCount = ""
-                main.tApt = committedApt
-                totalApt(committedApt)
-                main.listApt = outStr
+                main.tApt = String(aptLines.length)
+                totalApt(main.tApt)
+                main.listApt = aptLines.length > 0 ? outStr : ""
                 main.setCheckError("apt", false)
                 main.anyCheckSucceededThisCycle = true
                 notifyDebounceTimer.restart()
-            } else if (cmdIsListArch && isOnError) {
-                main.pendingAptCount = ""
             }
             if (cmdIsListSnap && exitCode === 0) {
                 const snapLines = outStr ? outStr.trim().split("\n").filter(function (l) { return l.trim() !== "" }) : []
