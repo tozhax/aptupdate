@@ -1,6 +1,6 @@
 # APT Update Counter - KDE Plasma 6 Widget
 
-<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.3.3-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green"> [![CI](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml/badge.svg)](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml)
+<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.3.4-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green"> [![CI](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml/badge.svg)](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml)
 
 A KDE Plasma 6 panel widget and system tray applet for monitoring and applying **APT**, **Snap**, and **Flatpak** updates, plus strictly read-only **Firmware (`fwupd`)** update awareness, on Kubuntu, Ubuntu, and Debian systems. Derived with gratitude from [bouteillerAlan/archupdate](https://github.com/bouteillerAlan/archupdate).
 
@@ -20,6 +20,7 @@ A KDE Plasma 6 panel widget and system tray applet for monitoring and applying *
 - **Safe Silent Background Updates (`pkexec`) & Terminal Upgrades (`konsole`):** Runs non-interactive `apt-get` upgrades cleanly (`--force-confdef`, `--force-confold`, closed stdin) under `systemd-inhibit` and isolated user scopes—launching `flatpak update -y --noninteractive` concurrently once `pkexec` authorization succeeds while keeping APT and Snap safely serialized inside root—or launches interactive upgrades in Konsole (optionally with `nala`). Single-package actions serialize per repository to prevent same-backend lock collisions while allowing independent repos to run concurrently.
 - **Package Manager Lock & Connectivity Resilience:** Detects active `dpkg`, `apt`, and `org.freedesktop.PackageKit` D-Bus transactions cleanly without false positives on idle `packagekitd`, warns when local `/var/lib/apt/lists` metadata becomes stale, and preserves cached updates while offline.
 - **Clear Error & Status Visibility:** Displays negative theme error indicators on both badge and dot modes, surfaces diagnostic summaries in tooltips, and isolates partial repository errors without hiding healthy package lists.
+- **Repository-Grouped Popup with Adaptive Accordion:** Groups pending updates into per-repository cards that reopen in their default state on every popup open (all collapsed, or auto-expanded at or below the configurable threshold when the adaptive accordion is enabled) and expand/collapse on click with a lightweight clipped-height animation that follows Plasma's animation speed setting.
 - **Reboot & Desktop Notifications:** Detects `/var/run/reboot-required`, prompts through KDE's Session D-Bus (`org.kde.LogoutPrompt`), and delivers origin-aware security update notifications with configurable thresholds.
 - **Clean XDG Storage:** Stores volatile update cache (`cache.json`) and capped debug logs (`debug.log`) in `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/` and transient failure/exit/process-group logs in `$XDG_RUNTIME_DIR/aptupdate` (falling back to `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/logs`) with private `0700`/`0600` permissions rather than polluting KDE configuration files.
 
@@ -56,7 +57,7 @@ Optional integrations supported when installed: `nala`, `snapd`, `flatpak`, `fwu
 
 ### 2. Install via `kpackagetool6` (Recommended)
 
-Download the pre-built `tozhax.aptupdate.plasmoid-v1.3.3.plasmoid` package from [GitHub Releases](https://github.com/tozhax/aptupdate/releases), or build a clean release archive from source and install or upgrade using KDE's package manager:
+Download the pre-built `tozhax.aptupdate.plasmoid-v1.3.4.plasmoid` package from [GitHub Releases](https://github.com/tozhax/aptupdate/releases), or build a clean release archive from source and install or upgrade using KDE's package manager:
 
 ```bash
 # Clone the repository
@@ -67,9 +68,9 @@ cd /tmp/aptupdate
 ./scripts/package.sh
 
 # Install (first time, or migrating from <= v1.3.1 after KPlugin.Id rename)
-kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.3.plasmoid
+kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.4.plasmoid
 # To upgrade an existing tozhax.aptupdate.plasmoid install instead:
-# kpackagetool6 --type Plasma/Applet --upgrade dist/tozhax.aptupdate.plasmoid-v1.3.3.plasmoid
+# kpackagetool6 --type Plasma/Applet --upgrade dist/tozhax.aptupdate.plasmoid-v1.3.4.plasmoid
 
 # Restart Plasmashell to reload QML/service components
 systemctl --user restart plasma-plasmashell.service
@@ -142,7 +143,7 @@ bash tests/test_shell_seams.sh
 ./scripts/package.sh
 ```
 
-> **Upgrade / Migration Note (`<= v1.3.1 -> >= v1.3.2`):** `v1.3.2` renamed `KPlugin.Id` to `tozhax.aptupdate.plasmoid` and moved XDG cache/log storage to `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/`. Existing `<= v1.3.1` installations must use `kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.3.plasmoid` (not `--upgrade`), re-add and reconfigure the widget on the panel, remove the previous package with `kpackagetool6 --type Plasma/Applet --remove <old-plugin-id>`, and may optionally delete the legacy cache directory under `$XDG_CACHE_HOME/`.
+> **Upgrade / Migration Note (`<= v1.3.1 -> >= v1.3.2`):** `v1.3.2` renamed `KPlugin.Id` to `tozhax.aptupdate.plasmoid` and moved XDG cache/log storage to `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/`. Existing `<= v1.3.1` installations must use `kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.4.plasmoid` (not `--upgrade`), re-add and reconfigure the widget on the panel, remove the previous package with `kpackagetool6 --type Plasma/Applet --remove <old-plugin-id>`, and may optionally delete the legacy cache directory under `$XDG_CACHE_HOME/`.
 >
 > **Upgrade / Rollback Note (`<= v1.2.1 <-> v1.2.2`):** Deprecated KConfig keys (`cached*`, `debugLog`) inside `plasma-org.kde.plasma.desktop-appletsrc` are no longer written or read. Cached counts reset cleanly until the next check runs.
 
