@@ -278,11 +278,42 @@ PlasmaExtras.Representation {
     property bool isExpanded: false
 
     readonly property int itemCount: card.listModel ? card.listModel.count : 0
+    readonly property bool showBody: card.isExpanded && card.itemCount > 0
+
+    // 0 = collapsed, 1 = expanded; drives the body height and the arrow rotation. It animates only for header
+    // clicks: programmatic changes (popup-close reset, list reloads, check failures) apply instantly.
+    property bool animateToggle: false
+    property real openFraction: card.showBody ? 1 : 0
+    Behavior on openFraction {
+      enabled: card.animateToggle
+      NumberAnimation {
+        duration: Kirigami.Units.longDuration
+        easing.type: Easing.InOutQuad
+      }
+    }
+
+    // Rows are created on expand, kept while the body closes, and released once it is fully shut.
+    property bool bodyActive: false
+    onShowBodyChanged: {
+      if (card.showBody) {
+        card.bodyActive = true
+      } else if (card.openFraction <= 0) {
+        card.bodyActive = false
+      }
+    }
+    onOpenFractionChanged: if (card.openFraction <= 0 && !card.showBody) card.bodyActive = false
 
     onCheckFailedChanged: if (checkFailed) isExpanded = false
 
+    function toggleExpanded() {
+      if (card.itemCount <= 0) return
+      card.animateToggle = true
+      card.isExpanded = !card.isExpanded
+      card.animateToggle = false
+    }
+
     Layout.fillWidth: true
-    spacing: Kirigami.Units.smallSpacing
+    spacing: 0
 
     Item {
       id: cardHeader
@@ -299,7 +330,7 @@ PlasmaExtras.Representation {
       MouseArea {
         anchors.fill: parent
         cursorShape: card.itemCount > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: if (card.itemCount > 0) card.isExpanded = !card.isExpanded
+        onClicked: card.toggleExpanded()
       }
 
       HoverHandler {
@@ -323,7 +354,9 @@ PlasmaExtras.Representation {
         spacing: 8
 
         Kirigami.Icon {
-          source: (card.checkFailed && card.itemCount === 0) ? "dialog-warning" : (card.isExpanded ? "arrow-down" : "arrow-right")
+          readonly property bool showsWarning: card.checkFailed && card.itemCount === 0
+          source: showsWarning ? "dialog-warning" : "arrow-right"
+          rotation: showsWarning ? 0 : 90 * card.openFraction
           implicitWidth: Kirigami.Units.iconSizes.small
           implicitHeight: implicitWidth
           opacity: card.checkFailed ? 0.65 : 1.0
@@ -418,27 +451,38 @@ PlasmaExtras.Representation {
       }
     }
 
-    ColumnLayout {
+    // Height follows the live body height scaled by openFraction, so it stays correct while rows are laid out.
+    // The header gap sits inside the clip so it opens and closes with the body instead of jumping.
+    Item {
+      id: bodyClip
       Layout.fillWidth: true
-      visible: card.isExpanded && card.itemCount > 0
-      spacing: 0
+      implicitHeight: Math.ceil((bodyColumn.implicitHeight + Kirigami.Units.smallSpacing) * card.openFraction)
+      visible: card.showBody || card.openFraction > 0
+      clip: card.openFraction < 1
 
-      Controls.Label {
-        visible: card.subtitleText !== ""
-        Layout.fillWidth: true
-        Layout.leftMargin: Kirigami.Units.smallSpacing
-        Layout.rightMargin: Kirigami.Units.smallSpacing
-        Layout.bottomMargin: Kirigami.Units.smallSpacing
-        text: card.subtitleText
-        color: Kirigami.Theme.disabledTextColor
-        font.pointSize: Kirigami.Theme.smallFont.pointSize
-        wrapMode: Text.Wrap
-      }
+      ColumnLayout {
+        id: bodyColumn
+        y: Kirigami.Units.smallSpacing
+        width: parent.width
+        spacing: 0
 
-      Repeater {
-        model: (card.isExpanded && full.isPrewarmed) ? card.listModel : null
-        delegate: Components.ListItem {
+        Controls.Label {
+          visible: card.subtitleText !== ""
           Layout.fillWidth: true
+          Layout.leftMargin: Kirigami.Units.smallSpacing
+          Layout.rightMargin: Kirigami.Units.smallSpacing
+          Layout.bottomMargin: Kirigami.Units.smallSpacing
+          text: card.subtitleText
+          color: Kirigami.Theme.disabledTextColor
+          font.pointSize: Kirigami.Theme.smallFont.pointSize
+          wrapMode: Text.Wrap
+        }
+
+        Repeater {
+          model: (card.bodyActive && full.isPrewarmed) ? card.listModel : null
+          delegate: Components.ListItem {
+            Layout.fillWidth: true
+          }
         }
       }
     }
@@ -464,6 +508,11 @@ PlasmaExtras.Representation {
     function onHasFlatpakChanged() { full.reloadPackages() }
     function onOsIdChanged() { full.reloadPackages() }
     function onOsIdLikeChanged() { full.reloadPackages() }
+    // Every popup open starts from the default group state (adaptive rule, or all collapsed). Applied on close,
+    // without animation, so the popup reopens already laid out and the rows of closed groups are released.
+    function onExpandedChanged() {
+      if (!main.expanded) full.applyAdaptiveGrouping()
+    }
   }
 
   Connections {
