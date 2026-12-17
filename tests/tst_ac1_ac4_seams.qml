@@ -3017,5 +3017,142 @@ Item {
                 u.destroy()
             }
         }
+
+        function test_m61_group_reset_on_close_and_animated_toggle() {
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            cfg.groupUpdates = true
+            cfg.adaptiveGrouping = false
+            cfg.hasSnap = true
+            cfg.enableSnapUpdates = true
+            main.isPrewarmed = true
+            main.expanded = true
+            main.tApt = "2"
+            main.listApt = "bash 5.2 -> 5.2.15 Ubuntu/noble\nvim 9.0 -> 9.1 Ubuntu/noble"
+            main.tSnap = "1"
+            main.listSnap = "firefox\tfirefox\tsnap\t130\t131"
+
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
+            compare(comp.status, Component.Ready, comp.errorString())
+            var f = comp.createObject(harness, { width: 440, height: 500 })
+            verify(f !== null)
+            var animates = Kirigami.Units.longDuration > 0
+            var settle = Kirigami.Units.longDuration + 2000
+            var cardFor = function(repo) {
+                var hits = walkItems(f, function(it) { return it.repo === repo && it.isExpanded !== undefined && it.openFraction !== undefined })
+                return hits.length > 0 ? hits[0] : null
+            }
+            var rowsFor = function(repo) {
+                // walkItems reaches page content through both children and contentData: count each row once
+                var hits = walkItems(f, function(it) { return it.repo === repo && typeof it.updateOne === "function" })
+                var unique = []
+                for (var i = 0; i < hits.length; i++) {
+                    if (unique.indexOf(hits[i]) === -1) unique.push(hits[i])
+                }
+                return unique
+            }
+            var headerOf = function(card) {
+                var hits = walkItems(card, function(it) { return it.cursorShape !== undefined && typeof it.clicked === "function" })
+                return hits.length > 0 ? hits[0] : null
+            }
+            try {
+                wait(30)
+                var aptCard = cardFor("apt")
+                var snapCard = cardFor("snap")
+                verify(aptCard !== null && snapCard !== null, "APT and Snap group cards must exist")
+                var aptHeader = headerOf(aptCard)
+                var snapHeader = headerOf(snapCard)
+                verify(aptHeader !== null && snapHeader !== null)
+                compare(aptHeader.cursorShape, Qt.PointingHandCursor)
+                var arrows = walkItems(aptCard, function(it) { return it.source !== undefined && String(it.source) === "arrow-right" })
+                verify(arrows.length >= 1, "Group header must use a single arrow-right icon that rotates")
+                var aptArrow = arrows[0]
+
+                // 1. Adaptive accordion off: groups start collapsed without instantiated rows
+                verify(!aptCard.isExpanded && !snapCard.isExpanded)
+                compare(aptCard.openFraction, 0)
+                compare(rowsFor("apt").length, 0, "Collapsed group must not instantiate rows")
+                compare(aptArrow.rotation, 0)
+                var collapsedHeight = aptCard.implicitHeight
+
+                // 2. Header click expands with animation: rows exist at once, the body grows to its full height
+                aptHeader.clicked(null)
+                verify(aptCard.isExpanded)
+                verify(!aptCard.animateToggle, "Animation arming must be scoped to the click")
+                compare(rowsFor("apt").length, 2, "Rows must be created as soon as the group expands")
+                if (animates) verify(aptCard.openFraction < 1, "Click-driven expand must animate")
+                tryCompare(aptCard, "openFraction", 1, settle)
+                wait(30)
+                var aptRows = rowsFor("apt")
+                compare(aptRows.length, 2)
+                verify(aptRows[0].visible && aptRows[1].visible, "Expanded rows must be visible")
+                var rowsHeight = aptRows[0].height + aptRows[1].height
+                verify(aptCard.implicitHeight >= collapsedHeight + rowsHeight,
+                    "Expanded body must reveal every row: " + aptCard.implicitHeight + " < " + (collapsedHeight + rowsHeight))
+                compare(aptArrow.rotation, 90, "Arrow must point down when expanded")
+
+                // 3. Header click collapses with animation: rows stay until the body is shut, then are released
+                aptHeader.clicked(null)
+                verify(!aptCard.isExpanded)
+                if (animates) {
+                    verify(aptCard.openFraction > 0, "Click-driven collapse must animate")
+                    compare(rowsFor("apt").length, 2, "Rows must stay alive while the body closes")
+                }
+                tryCompare(aptCard, "openFraction", 0, settle)
+                compare(aptCard.bodyActive, false)
+                compare(rowsFor("apt").length, 0, "Rows must be released once the body is shut")
+                compare(aptArrow.rotation, 0)
+                tryCompare(aptCard, "implicitHeight", collapsedHeight, settle)
+
+                // 4. Programmatic collapse (check failure) is instant even while the popup is open
+                aptHeader.clicked(null)
+                tryCompare(aptCard, "openFraction", 1, settle)
+                main.checkErrors = { apt: true, snap: false, flatpak: false }
+                verify(!aptCard.isExpanded)
+                compare(aptCard.openFraction, 0, "Check-failure collapse must not animate")
+                compare(rowsFor("apt").length, 0)
+                main.checkErrors = { apt: false, snap: false, flatpak: false }
+                wait(20)
+
+                // 5. Closing the popup collapses every group at once; reopening keeps them collapsed
+                aptHeader.clicked(null)
+                snapHeader.clicked(null)
+                tryCompare(aptCard, "openFraction", 1, settle)
+                tryCompare(snapCard, "openFraction", 1, settle)
+                main.expanded = false
+                verify(!aptCard.isExpanded && !snapCard.isExpanded, "Closing the popup must collapse every group when adaptive accordion is off")
+                compare(aptCard.openFraction, 0, "Popup-close reset must not animate")
+                compare(snapCard.openFraction, 0, "Popup-close reset must not animate")
+                compare(rowsFor("apt").length + rowsFor("snap").length, 0, "Popup-close reset must release rows immediately")
+                main.expanded = true
+                wait(20)
+                verify(!aptCard.isExpanded && !snapCard.isExpanded, "Reopened popup must show every group collapsed")
+
+                // 6. Closing mid-animation snaps the group shut and the stopped animation never resumes
+                aptHeader.clicked(null)
+                main.expanded = false
+                verify(!aptCard.isExpanded)
+                compare(aptCard.openFraction, 0, "Closing mid-animation must snap the group shut")
+                compare(rowsFor("apt").length, 0)
+                wait(Kirigami.Units.longDuration + 100)
+                compare(aptCard.openFraction, 0, "Stopped expand animation must not resume after the reset")
+                main.expanded = true
+                wait(20)
+
+                // 7. Adaptive accordion on: closing re-applies the auto-expand rule without animation
+                cfg.adaptiveGrouping = true
+                wait(20)
+                verify(aptCard.isExpanded && snapCard.isExpanded, "Groups within the threshold must auto-expand")
+                aptHeader.clicked(null)
+                tryCompare(aptCard, "openFraction", 0, settle)
+                verify(!aptCard.isExpanded)
+                main.expanded = false
+                verify(aptCard.isExpanded, "Popup-close reset must re-apply the adaptive rule")
+                compare(aptCard.openFraction, 1, "Adaptive re-expansion on close must not animate")
+                compare(rowsFor("apt").length, 2)
+                main.expanded = true
+            } finally {
+                f.destroy()
+            }
+        }
     }
 }
