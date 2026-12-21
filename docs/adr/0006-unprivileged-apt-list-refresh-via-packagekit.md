@@ -1,10 +1,10 @@
 # ADR-0006: Refresh Old APT Lists Through PackageKit Before Checking
 
 **Date**: 2026-12-21
-**Status**: proposed
+**Status**: accepted
 **Deciders**: Project maintainer (requirements), implementation choices proposed by the model
 **Proposed By**: Model (Claude Opus 5.6)
-**Approved By**: Pending review of the change
+**Approved By**: User (merged in PR #1)
 
 ## Context
 

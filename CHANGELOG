@@ -1,4 +1,4 @@
-### Unreleased
+### v1.3.5
   - Added:
     - Refresh of old APT package lists before each check through PackageKit (`pkgcli`, or `pkcon` on older versions), without `sudo`, `pkexec` or a password prompt: `pkcheck` must confirm that polkit allows it without user interaction. It is skipped while offline or while a package manager is busy, limited to 35 seconds, and attempted at most once per threshold window. If it is skipped or fails, the check continues with the existing lists and the reason goes to the debug log.
     - Settings **Refresh old APT package lists before checking** (`refreshAptLists`, on by default) and **Refresh lists older than** (`aptListMaxAgeMinutes`, 60 minutes by default). Existing installations get the refresh too; turn it off if you use a metered connection.

@@ -1,6 +1,6 @@
 # APT Update Counter - KDE Plasma 6 Widget
 
-<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.3.4-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green"> [![CI](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml/badge.svg)](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml)
+<img alt="Platform" src="https://img.shields.io/badge/Platform-KDE%20Plasma%206-blue"> <img alt="Distro" src="https://img.shields.io/badge/Distro-Kubuntu%20%7C%20Ubuntu%20%7C%20Debian-E95420"> <img alt="Version" src="https://img.shields.io/badge/Version-1.3.5-brightgreen"> <img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-green"> [![CI](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml/badge.svg)](https://github.com/tozhax/aptupdate/actions/workflows/ci.yml)
 
 A KDE Plasma 6 panel widget and system tray applet for monitoring and applying **APT**, **Snap**, and **Flatpak** updates, plus strictly read-only **Firmware (`fwupd`)** update awareness, on Kubuntu, Ubuntu, and Debian systems. Derived with gratitude from [bouteillerAlan/archupdate](https://github.com/bouteillerAlan/archupdate).
 
@@ -66,7 +66,7 @@ Optional integrations supported when installed: `packagekit` with `polkitd` (aut
 
 ### 2. Install via `kpackagetool6` (Recommended)
 
-Download the pre-built `tozhax.aptupdate.plasmoid-v1.3.4.plasmoid` package from [GitHub Releases](https://github.com/tozhax/aptupdate/releases), or build a clean release archive from source and install or upgrade using KDE's package manager:
+Download the pre-built `tozhax.aptupdate.plasmoid-v1.3.5.plasmoid` package from [GitHub Releases](https://github.com/tozhax/aptupdate/releases), or build a clean release archive from source and install or upgrade using KDE's package manager:
 
 ```bash
 # Clone the repository
@@ -77,9 +77,9 @@ cd /tmp/aptupdate
 ./scripts/package.sh
 
 # Install (first time, or migrating from <= v1.3.1 after KPlugin.Id rename)
-kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.4.plasmoid
+kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.5.plasmoid
 # To upgrade an existing tozhax.aptupdate.plasmoid install instead:
-# kpackagetool6 --type Plasma/Applet --upgrade dist/tozhax.aptupdate.plasmoid-v1.3.4.plasmoid
+# kpackagetool6 --type Plasma/Applet --upgrade dist/tozhax.aptupdate.plasmoid-v1.3.5.plasmoid
 
 # Restart Plasmashell to reload QML/service components
 systemctl --user restart plasma-plasmashell.service
@@ -153,7 +153,7 @@ bash tests/test_shell_seams.sh
 ./scripts/package.sh
 ```
 
-> **Upgrade / Migration Note (`<= v1.3.1 -> >= v1.3.2`):** `v1.3.2` renamed `KPlugin.Id` to `tozhax.aptupdate.plasmoid` and moved XDG cache/log storage to `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/`. Existing `<= v1.3.1` installations must use `kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.4.plasmoid` (not `--upgrade`), re-add and reconfigure the widget on the panel, remove the previous package with `kpackagetool6 --type Plasma/Applet --remove <old-plugin-id>`, and may optionally delete the legacy cache directory under `$XDG_CACHE_HOME/`.
+> **Upgrade / Migration Note (`<= v1.3.1 -> >= v1.3.2`):** `v1.3.2` renamed `KPlugin.Id` to `tozhax.aptupdate.plasmoid` and moved XDG cache/log storage to `$XDG_CACHE_HOME/tozhax.aptupdate.plasmoid/`. Existing `<= v1.3.1` installations must use `kpackagetool6 --type Plasma/Applet --install dist/tozhax.aptupdate.plasmoid-v1.3.5.plasmoid` (not `--upgrade`), re-add and reconfigure the widget on the panel, remove the previous package with `kpackagetool6 --type Plasma/Applet --remove <old-plugin-id>`, and may optionally delete the legacy cache directory under `$XDG_CACHE_HOME/`.
 >
 > **Upgrade / Rollback Note (`<= v1.2.1 <-> v1.2.2`):** Deprecated KConfig keys (`cached*`, `debugLog`) inside `plasma-org.kde.plasma.desktop-appletsrc` are no longer written or read. Cached counts reset cleanly until the next check runs.
 
