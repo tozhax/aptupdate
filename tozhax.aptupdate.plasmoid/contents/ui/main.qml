@@ -1021,6 +1021,21 @@ PlasmoidItem {
         updater.countAll()
     }
 
+    function handleAptRefreshResult(exitCode, outStr, errStr) {
+        const refreshed = exitCode === 0 && /^refreshed:/m.test(outStr)
+        if (refreshed) checker.execProbe(checker.aptIndexProbeCmd, "apt-index")
+        if (!main.isOnDebug) return
+        let status = CmdBuilder.sanitizeStderrSummary(outStr, 1)
+        if (exitCode === 124 || exitCode === 137) {
+            status = /^started:/m.test(outStr)
+                ? "timed out; PackageKit may still finish it in the background"
+                : "timed out before PackageKit was asked"
+        } else if (exitCode !== 0 || !status) {
+            status = "failed: exit " + exitCode + " " + CmdBuilder.sanitizeStderrSummary(errStr)
+        }
+        debug.log("APTUPDATE - " + plasmoid.id + " - APT list refresh " + status, !refreshed && !status.startsWith("fresh:"))
+    }
+
     function triggerAutoCheck() {
         if (main.expanded) {
             if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - popup is expanded, deferring auto-check", false)
@@ -1174,7 +1189,7 @@ PlasmoidItem {
                         else if (reg.repo === "snap") timedOutSnap = true
                         else if (reg.repo === "flatpak") timedOutFlatpak = true
                         else if (reg.repo === "fwupd") timedOutFwupd = true
-                        else if (reg.repo === "apt") timedOutApt = true
+                        else if (reg.repo === "apt" || reg.repo === "apt-refresh") timedOutApt = true
                         main.trackJobFinished(src)
                         cmd.disconnectSource(src)
                         clearedCount++
@@ -1553,6 +1568,11 @@ PlasmoidItem {
                     main.countAllFlatpakArmed = false
                     if (isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - offline detected, preserving cached counts", false)
                 }
+            }
+
+            if (reg && reg.role === "check" && reg.repo === "apt-refresh") {
+                main.handleAptRefreshResult(exitCode, outStr, errStr)
+                if (!main.isInstalling && !main.isOnUpdate) updater.countArch()
             }
 
             if (isHelperCommand(sourceCmd)) {

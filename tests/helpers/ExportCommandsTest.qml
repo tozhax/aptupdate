@@ -354,6 +354,13 @@ Item {
             var silentSingleFlatpak = u.buildSilentWrapper("aptupdate_fp_one.log", CmdBuilder.buildSilentFlatpakStep("org.example.App//stable"), "Installing org.example.App//stable", "", "")
             console.log("EXPORT_CMD|silent_single_flatpak|" + JSON.stringify(silentSingleFlatpak))
 
+            console.log("EXPORT_CMD|apt_refresh|" + JSON.stringify(CmdBuilder.buildAptRefreshCmd({
+                maxAgeMinutes: 60,
+                stampDir: "/__STATE_DIR__",
+                stampPath: "__STAMP_PATH__",
+                listsDir: "__LISTS_DIR__"
+            })))
+
             f.destroy()
             u.destroy()
         }

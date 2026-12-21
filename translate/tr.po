@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tozhax.aptupdate.plasmoid 1.3.4\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 20:37+0300\n"
+"POT-Creation-Date: 2026-12-21 23:58+0300\n"
 "PO-Revision-Date: 2026-12-05 16:17+0300\n"
 "Last-Translator: tozhax <temroa@gmail.com>\n"
 "Language-Team: Turkish <kde-i18n-doc@kde.org>\n"
@@ -164,32 +164,32 @@ msgstr "Dağıtım sürümü yükseltmesi mevcut"
 
 #: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:747
 #: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:394
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:427
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:433
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:460
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:495
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:501
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:519
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:525
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:540
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:408
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:441
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:447
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:474
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:509
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:515
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:533
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:539
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:554
 msgid "Update Error"
 msgstr "Güncelleme Hatası"
 
 #: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:747
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:394
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:460
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:540
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:408
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:474
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:554
 msgid "No terminal command is configured."
 msgstr "Yapılandırılmış bir uçbirim komutu yok."
 
 #: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:750
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:281
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:295
 msgid "Press Enter to close..."
 msgstr "Kapatmak için Enter'a basın..."
 
 #: tozhax.aptupdate.plasmoid/contents/ui/Full.qml:769
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1411
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1426
 msgid "A system restart is required to complete updates."
 msgstr ""
 "Güncellemelerin tamamlanması için sistemin yeniden başlatılması gerekiyor."
@@ -314,8 +314,209 @@ msgstr "Sisteminiz güncel!"
 msgid "Retrying failed check…"
 msgstr "Başarısız denetim yeniden deneniyor…"
 
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:157
+msgid "Connectivity check timed out or failed."
+msgstr "Bağlantı denetimi zaman aşımına uğradı veya başarısız oldu."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:354
+msgid "Update Aborted"
+msgstr "Güncelleme İptal Edildi"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:354
+msgid "Update operation was cancelled."
+msgstr "Güncelleme işlemi iptal edildi."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:743
+#, qt-format
+msgid "Authorization or elevation helper failed (pkexec exit code %1)."
+msgstr ""
+"Yetkilendirme veya yetki yükseltme yardımcısı başarısız oldu (pkexec çıkış "
+"kodu: %1)."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:746
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:762
+#, qt-format
+msgid "Update failed for: %1"
+msgstr "Güncelleme başarısız oldu: %1"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:753
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:772
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1517
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1535
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1542
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1693
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1700
+msgid "Update Failed"
+msgstr "Güncelleme Başarısız Oldu"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:763
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1731
+msgid "An error occurred during the background update."
+msgstr "Arka plan güncellemesi sırasında bir hata oluştu."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:791
+#, qt-format
+msgid "Today %1"
+msgstr "Bugün %1"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:794
+#, qt-format
+msgid "Yesterday %1"
+msgstr "Dün %1"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1103
+#, qt-format
+msgid "%1 Firmware"
+msgstr "%1 Donanım Yazılımı"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1108
+#, qt-format
+msgid "%1 update available: %2"
+msgid_plural "%1 updates available: %2"
+msgstr[0] "%1 güncelleme mevcut: %2"
+msgstr[1] "%1 güncelleme mevcut: %2"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1110
+#, qt-format
+msgid "%1 update available"
+msgid_plural "%1 updates available"
+msgstr[0] "%1 güncelleme mevcut"
+msgstr[1] "%1 güncelleme mevcut"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1114
+msgid "Critical System Updates"
+msgstr "Kritik Sistem Güncellemeleri"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1116
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1720
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1723
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1725
+msgid "System Updates"
+msgstr "Sistem Güncellemeleri"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1145
+msgid "Update check interrupted by installation."
+msgstr "Güncelleme denetimi kurulum tarafından kesildi."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1216
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1644
+msgid "Update check timed out."
+msgstr "Güncelleme denetimi zaman aşımına uğradı."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1246
+msgid "Update Still Running"
+msgstr "Güncelleme Hâlâ Sürüyor"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1246
+msgid ""
+"Background update has been running for over 10 minutes and is still in "
+"progress."
+msgstr ""
+"Arka plan güncellemesi 10 dakikadan uzun süredir çalışıyor ve hâlâ devam "
+"ediyor."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1426
+msgid "System Restart Required"
+msgstr "Sistem Yeniden Başlatma Gerekli"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1438
+msgid "Distribution Upgrade Available"
+msgstr "Dağıtım Sürümü Yükseltmesi Mevcut"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1438
+#, qt-format
+msgid "Ubuntu %1 is now available for upgrade."
+msgstr "Ubuntu %1 sürümüne yükseltme mevcut."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1456
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1691
+#, qt-format
+msgid "Failed to launch terminal (command not found: %1)."
+msgstr "Uçbirim başlatılamadı (komut bulunamadı: %1)."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1457
+#, qt-format
+msgid "Distribution upgrade launcher failed with exit code %1."
+msgstr "Dağıtım yükseltme başlatıcısı %1 çıkış koduyla başarısız oldu."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1459
+msgid "Upgrade Error"
+msgstr "Yükseltme Hatası"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1465
+msgid "Could not open the KDE logout prompt via session D-Bus."
+msgstr "Oturum D-Bus üzerinden KDE oturum kapatma penceresi açılamadı."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1467
+msgid "Restart Failed"
+msgstr "Yeniden Başlatma Başarısız Oldu"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1474
+#, qt-format
+msgid "Could not launch terminal (%1) for firmware updates."
+msgstr "Donanım yazılımı güncellemeleri için uçbirim (%1) başlatılamadı."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1475
+#, qt-format
+msgid "Could not launch KDE Discover or terminal (%1) for firmware updates."
+msgstr ""
+"Donanım yazılımı güncellemeleri için KDE Discover veya uçbirim (%1) "
+"başlatılamadı."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1477
+msgid "Firmware Update"
+msgstr "Donanım Yazılımı Güncellemesi"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1515
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1533
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1698
+#, qt-format
+msgid "Update failed with exit code %1."
+msgstr "Güncelleme %1 çıkış koduyla başarısız oldu."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1540
+msgid "Could not read terminal update exit status."
+msgstr "Uçbirim güncelleme çıkış durumu okunamadı."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1637
+msgid "Invalid firmware metadata returned by fwupdmgr."
+msgstr "fwupdmgr geçersiz donanım yazılımı üst verisi döndürdü."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1644
+#, qt-format
+msgid "Command failed with exit code %1"
+msgstr "Komut %1 çıkış koduyla başarısız oldu"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1720
+msgid "All system updates were installed successfully."
+msgstr "Tüm sistem güncellemeleri başarıyla kuruldu."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1723
+#, qt-format
+msgid "%1 updates were installed successfully."
+msgstr "%1 güncellemeleri başarıyla kuruldu."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1725
+#, qt-format
+msgid "%1 was updated successfully."
+msgstr "%1 başarıyla güncellendi."
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1854
+msgid "Update"
+msgstr "Güncelle"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1862
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:248
+msgid "Refresh"
+msgstr "Yenile"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1881
+msgctxt "@action:button set keyboard shortcut for"
+msgid "Activate widget as if clicked:"
+msgstr "Gereci tıklanmış gibi etkinleştir:"
+
 #: tozhax.aptupdate.plasmoid/contents/ui/Tooltip.qml:49
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:334
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "Offline"
 msgstr "Çevrimdışı"
 
@@ -364,207 +565,6 @@ msgstr "Flatpak:"
 msgid "Firmware:"
 msgstr "Donanım Yazılımı:"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:157
-msgid "Connectivity check timed out or failed."
-msgstr "Bağlantı denetimi zaman aşımına uğradı veya başarısız oldu."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:354
-msgid "Update Aborted"
-msgstr "Güncelleme İptal Edildi"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:354
-msgid "Update operation was cancelled."
-msgstr "Güncelleme işlemi iptal edildi."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:743
-#, qt-format
-msgid "Authorization or elevation helper failed (pkexec exit code %1)."
-msgstr ""
-"Yetkilendirme veya yetki yükseltme yardımcısı başarısız oldu (pkexec çıkış "
-"kodu: %1)."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:746
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:762
-#, qt-format
-msgid "Update failed for: %1"
-msgstr "Güncelleme başarısız oldu: %1"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:753
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:772
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1502
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1520
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1527
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1673
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1680
-msgid "Update Failed"
-msgstr "Güncelleme Başarısız Oldu"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:763
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1711
-msgid "An error occurred during the background update."
-msgstr "Arka plan güncellemesi sırasında bir hata oluştu."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:791
-#, qt-format
-msgid "Today %1"
-msgstr "Bugün %1"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:794
-#, qt-format
-msgid "Yesterday %1"
-msgstr "Dün %1"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1088
-#, qt-format
-msgid "%1 Firmware"
-msgstr "%1 Donanım Yazılımı"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1093
-#, qt-format
-msgid "%1 update available: %2"
-msgid_plural "%1 updates available: %2"
-msgstr[0] "%1 güncelleme mevcut: %2"
-msgstr[1] "%1 güncelleme mevcut: %2"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1095
-#, qt-format
-msgid "%1 update available"
-msgid_plural "%1 updates available"
-msgstr[0] "%1 güncelleme mevcut"
-msgstr[1] "%1 güncelleme mevcut"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1099
-msgid "Critical System Updates"
-msgstr "Kritik Sistem Güncellemeleri"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1101
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1700
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1703
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1705
-msgid "System Updates"
-msgstr "Sistem Güncellemeleri"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1130
-msgid "Update check interrupted by installation."
-msgstr "Güncelleme denetimi kurulum tarafından kesildi."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1201
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1624
-msgid "Update check timed out."
-msgstr "Güncelleme denetimi zaman aşımına uğradı."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1231
-msgid "Update Still Running"
-msgstr "Güncelleme Hâlâ Sürüyor"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1231
-msgid ""
-"Background update has been running for over 10 minutes and is still in "
-"progress."
-msgstr ""
-"Arka plan güncellemesi 10 dakikadan uzun süredir çalışıyor ve hâlâ devam "
-"ediyor."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1411
-msgid "System Restart Required"
-msgstr "Sistem Yeniden Başlatma Gerekli"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1423
-msgid "Distribution Upgrade Available"
-msgstr "Dağıtım Sürümü Yükseltmesi Mevcut"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1423
-#, qt-format
-msgid "Ubuntu %1 is now available for upgrade."
-msgstr "Ubuntu %1 sürümüne yükseltme mevcut."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1441
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1671
-#, qt-format
-msgid "Failed to launch terminal (command not found: %1)."
-msgstr "Uçbirim başlatılamadı (komut bulunamadı: %1)."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1442
-#, qt-format
-msgid "Distribution upgrade launcher failed with exit code %1."
-msgstr "Dağıtım yükseltme başlatıcısı %1 çıkış koduyla başarısız oldu."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1444
-msgid "Upgrade Error"
-msgstr "Yükseltme Hatası"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1450
-msgid "Could not open the KDE logout prompt via session D-Bus."
-msgstr "Oturum D-Bus üzerinden KDE oturum kapatma penceresi açılamadı."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1452
-msgid "Restart Failed"
-msgstr "Yeniden Başlatma Başarısız Oldu"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1459
-#, qt-format
-msgid "Could not launch terminal (%1) for firmware updates."
-msgstr "Donanım yazılımı güncellemeleri için uçbirim (%1) başlatılamadı."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1460
-#, qt-format
-msgid "Could not launch KDE Discover or terminal (%1) for firmware updates."
-msgstr ""
-"Donanım yazılımı güncellemeleri için KDE Discover veya uçbirim (%1) "
-"başlatılamadı."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1462
-msgid "Firmware Update"
-msgstr "Donanım Yazılımı Güncellemesi"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1500
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1518
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1678
-#, qt-format
-msgid "Update failed with exit code %1."
-msgstr "Güncelleme %1 çıkış koduyla başarısız oldu."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1525
-msgid "Could not read terminal update exit status."
-msgstr "Uçbirim güncelleme çıkış durumu okunamadı."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1617
-msgid "Invalid firmware metadata returned by fwupdmgr."
-msgstr "fwupdmgr geçersiz donanım yazılımı üst verisi döndürdü."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1624
-#, qt-format
-msgid "Command failed with exit code %1"
-msgstr "Komut %1 çıkış koduyla başarısız oldu"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1700
-msgid "All system updates were installed successfully."
-msgstr "Tüm sistem güncellemeleri başarıyla kuruldu."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1703
-#, qt-format
-msgid "%1 updates were installed successfully."
-msgstr "%1 güncellemeleri başarıyla kuruldu."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1705
-#, qt-format
-msgid "%1 was updated successfully."
-msgstr "%1 başarıyla güncellendi."
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1834
-msgid "Update"
-msgstr "Güncelle"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1842
-#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:244
-msgid "Refresh"
-msgstr "Yenile"
-
-#: tozhax.aptupdate.plasmoid/contents/ui/main.qml:1861
-msgctxt "@action:button set keyboard shortcut for"
-msgid "Activate widget as if clicked:"
-msgstr "Gereci tıklanmış gibi etkinleştir:"
-
 #: tozhax.aptupdate.plasmoid/contents/ui/components/DismissButton.qml:8
 msgid "Dismiss"
 msgstr "Kapat"
@@ -598,73 +598,74 @@ msgstr ""
 "Donanım yazılımı güncellemelerini incelemek ve kurmak için KDE Discover'ı "
 "(veya uçbirimi) aç"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:215
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:219
 msgid "General"
 msgstr "Genel"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:225
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:229
 msgid "Update every: "
 msgstr "Denetleme sıklığı: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:237
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:389
 msgid "Minute(s)"
 msgstr "Dakika"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:237
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Hour(s)"
 msgstr "Saat"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:237
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:241
 msgid "Day(s)"
 msgstr "Gün"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:246
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:250
 msgid "Startup check: "
 msgstr "Başlangıç denetimi: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:252
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:256
 msgid "Do not check on startup"
 msgstr "Başlangıçta denetleme"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:253
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:257
 msgid "Check immediately"
 msgstr "Hemen denetle"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:254
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:258
 msgid "Check after delay"
 msgstr "Gecikmeli denetle"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:265
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:269
 msgid "Startup delay: "
 msgstr "Başlangıç gecikmesi: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:277
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:281
 msgid "seconds"
 msgstr "saniye"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:284
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:288
 msgid "Do not close the terminal at the end of the upgrade action"
 msgstr "Yükseltme işlemi bittiğinde uçbirimi kapatma"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:291
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:295
 msgid "Debug"
 msgstr "Hata ayıklama"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:298
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:302
 msgid "This option enables logs for each command executed by the plugin."
 msgstr ""
 "Bu seçenek, eklentinin çalıştırdığı her komut için günlük kaydını "
 "etkinleştirir."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:309
 msgid "Retry \"Search & count\" cmd if they are in error"
 msgstr "Hata durumunda \"Ara ve say\" komutunu yeniden dene"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:322
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:326
 msgid "Search & count"
 msgstr "Arama ve sayım"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:328
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:332
 msgid ""
 "Pre-configured for Kubuntu / Ubuntu / Debian with APT, Snap, Flatpak, and "
 "read-only Firmware (fwupd) support."
@@ -672,35 +673,47 @@ msgstr ""
 "Kubuntu / Ubuntu / Debian için APT, Snap, Flatpak ve salt-okunur Donanım "
 "Yazılımı (fwupd) desteğiyle önceden yapılandırılmıştır."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:336
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:340
 msgid "Enable Snap updates"
 msgstr "Snap güncellemelerini etkinleştir"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:337
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:341
 msgid "Enable Snap updates (not installed)"
 msgstr "Snap güncellemelerini etkinleştir (kurulu değil)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:345
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:349
 msgid "Enable Flatpak updates"
 msgstr "Flatpak güncellemelerini etkinleştir"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:346
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:350
 msgid "Enable Flatpak updates (not installed)"
 msgstr "Flatpak güncellemelerini etkinleştir (kurulu değil)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:354
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:358
 msgid "Enable Firmware (fwupd) updates (read-only)"
 msgstr "Donanım Yazılımı (fwupd) güncellemelerini etkinleştir (salt-okunur)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:355
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:359
 msgid "Enable Firmware (fwupd) updates (not installed)"
 msgstr "Donanım Yazılımı (fwupd) güncellemelerini etkinleştir (kurulu değil)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:361
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:365
 msgid "Include phased (staged) updates"
 msgstr "Aşamalı (kademeli) güncellemeleri dahil et"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:369
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:371
+msgid ""
+"Refresh old APT package lists before checking (PackageKit, never asks for a "
+"password)"
+msgstr ""
+"Denetimden önce eski APT paket listelerini yenile (PackageKit, asla parola "
+"sormaz)"
+
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:376
+msgid "Refresh lists older than: "
+msgstr "Şu süreden eski listeleri yenile: "
+
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:397
 msgid ""
 "Search and count commands are managed internally to match the backend "
 "parser's expected output format and are provided as read-only preview."
@@ -709,31 +722,31 @@ msgstr ""
 "eşleşmesi için dahili olarak yönetilir ve salt-okunur önizleme olarak "
 "sunulur."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:379
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:407
 msgid "Check APT command (preview): "
 msgstr "APT denetim komutu (önizleme): "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:390
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:418
 msgid "Check Firmware command (preview): "
 msgstr "Donanım yazılımı denetim komutu (önizleme): "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:396
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:424
 msgid "Update package"
 msgstr "Paket güncelleme"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:401
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:429
 msgid "Run updates in background silently (pkexec)"
 msgstr "Güncellemeleri arka planda sessizce çalıştır (pkexec)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:407
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:435
 msgid "Use Nala for APT upgrades (terminal mode only)"
 msgstr "APT yükseltmeleri için Nala kullan (yalnızca uçbirim kipinde)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:415
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:443
 msgid "Nala was not found on this system (sudo apt install nala)."
 msgstr "Bu sistemde Nala bulunamadı (sudo apt install nala)."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:417
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:445
 msgid ""
 "Silent background updates (pkexec) always use apt-get; Nala is only used in "
 "terminal mode."
@@ -741,7 +754,7 @@ msgstr ""
 "Sessiz arka plan güncellemeleri (pkexec) her zaman apt-get kullanır; Nala "
 "yalnızca uçbirim kipinde kullanılır."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:418
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:446
 msgid ""
 "Uses 'nala upgrade --no-autoremove' in terminal mode. Checks and pending "
 "lists use 'apt-get --with-new-pkgs', so Nala may defer new-package "
@@ -751,11 +764,11 @@ msgstr ""
 "bekleyen listeler 'apt-get --with-new-pkgs' kullandığından Nala yeni paket "
 "geçişlerini erteleyebilir ve listelenenden daha az paket güncelleyebilir."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:428
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:456
 msgid "Final update command preview: "
 msgstr "Çalıştırılacak nihai komut önizlemesi: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:435
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:463
 msgid ""
 "At runtime, silent background updates are automatically wrapped with systemd-"
 "inhibit, secure error logging, process isolation (systemd-run / setsid), and "
@@ -766,27 +779,27 @@ msgstr ""
 "pkexec yetkilendirmesi onaylanır onaylanmaz eşzamanlı Flatpak yürütme ile "
 "sarmalanır."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:445
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:473
 msgid "Update one package command: "
 msgstr "Tek paketi güncelleme komutu: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:453
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:481
 msgid "Command for the update action: "
 msgstr "Güncelleme işlemi komutu: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:461
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:489
 msgid "Command for the update action with do not close: "
 msgstr "Kapanmayan güncelleme işlemi komutu: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:469
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml:497
 msgid "Command that run after the \"do not close\" command: "
 msgstr "\"Kapatma\" komutundan sonra çalışacak komut: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:163
 msgid "Icon"
 msgstr "Simge"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:167
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:171
 msgid ""
 "You may need to refresh the widget to see any change if you choose another "
 "icon.\n"
@@ -796,23 +809,23 @@ msgstr ""
 "gerekebilir.\n"
 "Bunu yapmanın hızlı bir yolu gereç menüsünden 'Yenile' seçeneğine basmaktır."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:181
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:185
 msgid "Main icon: "
 msgstr "Ana simge: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:198
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:202
 msgid "Refresh icon: "
 msgstr "Yenileme simgesi: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:216
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:220
 msgid "Custom icon color"
 msgstr "Özel simge rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:235
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:239
 msgid "Display"
 msgstr "Görünüm"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:243
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:247
 msgid ""
 "The dot is shown only if update is needed.\n"
 "This is the recommended option if you want to use the widget in your system "
@@ -822,96 +835,96 @@ msgstr ""
 "Gereci sistem tepsisinde kullanmak istiyorsanız veya etiketin sığamayacağı "
 "kadar çok güncellemeniz oluyorsa önerilen seçenek budur."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:253
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:257
 msgid "Show a dot in place of the label"
 msgstr "Etiket yerine nokta göster"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:263
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:267
 msgid "Custom main dot color"
 msgstr "Özel ana nokta rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:279
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:309
 msgid "Top Right"
 msgstr "Sağ Üst"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:279
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:309
 msgid "Top Left"
 msgstr "Sol Üst"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:279
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:309
 msgid "Bottom Right"
 msgstr "Sağ Alt"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:275
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:305
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:279
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:309
 msgid "Bottom Left"
 msgstr "Sol Alt"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:282
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:286
 msgid "Separate the dot between the two commands"
 msgstr "İki komut için noktayı ayır"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:293
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:297
 msgid "Custom second dot color"
 msgstr "Özel ikinci nokta rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:320
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:324
 msgid "Count Display Format"
 msgstr "Güncelleme Sayısı Görünümü"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:328
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:332
 msgid "Choose how the pending update count is displayed on the panel icon."
 msgstr "Panel simgesinde bekleyen güncellemelerin nasıl gösterileceğini seçin."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:343
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:347
 msgid "Merged (single total count, e.g. 45)"
 msgstr "Birleşik (tek bir toplam sayı, örn: 45)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:355
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:359
 msgid "Separated (split by package source, e.g. 41 ~ 0 ~ 4)"
 msgstr "Ayrık (paket yöneticisine göre, örn: 41 ~ 0 ~ 4)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:370
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:269
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:374
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:273
 msgid "Separator: "
 msgstr "Ayırıcı: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:381
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configDisplay.qml:385
 msgid "Hide label when 0 updates"
 msgstr "0 güncellemede etiketi gizle"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:152
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:156
 msgid "Mouse action"
 msgstr "Fare eylemleri"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:161
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:165
 msgid "Left click to open popup, middle click to update"
 msgstr "Açılır pencereyi açmak için sol tık, güncellemek için orta tık"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:173
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:177
 msgid "Middle click to open popup, left click to update"
 msgstr "Açılır pencereyi açmak için orta tık, güncellemek için sol tık"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:186
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:190
 msgid "Main action behavior"
 msgstr "Ana eylem davranışı"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:192
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:196
 msgid "Doing both at the same time is prone to bug so it's not possible"
 msgstr "İkisini aynı anda yapmak hataya meyillidir, bu yüzden mümkün değildir"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:198
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configMouse.qml:202
 msgid "Do a refresh in place of opening the popup"
 msgstr "Açılır pencereyi açmak yerine yerinde yenileme yap"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:151
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:155
 msgid "Desktop Notifications"
 msgstr "Masaüstü Bildirimleri"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:157
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:161
 msgid ""
 "Critical update failures are always notified regardless of these settings to "
 "ensure system stability.\n"
@@ -929,112 +942,112 @@ msgstr ""
 "Masaüstü bildirimleri kapatılsa dahi sistem yeniden başlatma gereksinimi "
 "eklenti açılır penceresinde durum uyarısı olarak gösterilmeye devam eder."
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:164
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:168
 msgid "Notify when new updates are found"
 msgstr "Yeni güncellemeler bulunduğunda bildir"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:174
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:178
 msgid "Minimum pending updates required to notify: "
 msgstr "Bildirim için gereken en az bekleyen güncelleme sayısı: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:186
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:190
 msgid "updates"
 msgstr "güncelleme"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:192
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:196
 msgid "Notify if updates exceed threshold on session login"
 msgstr "Oturum açılışında güncellemeler eşiği aşıyorsa bildir"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:199
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:203
 msgid "Send desktop notification when system restart is required"
 msgstr "Sistem yeniden başlatması gerektiğinde masaüstü bildirimi gönder"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:205
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:209
 msgid "Notify when a new distribution release is available"
 msgstr "Yeni bir dağıtım sürümü yükseltmesi mevcut olduğunda bildir"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:211
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configNotification.qml:215
 msgid "Notify on silent update completion"
 msgstr "Sessiz güncelleme tamamlandığında bildir"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:163
 msgid "PackageName"
 msgstr "PaketAdı"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:159
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:163
 msgid "from source"
 msgstr "kaynaktan"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:182
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:186
 msgid "Popup color"
 msgstr "Açılır pencere renkleri"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:208
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:212
 msgid "Custom name color"
 msgstr "Özel ad rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:224
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:228
 msgid "Custom source color"
 msgstr "Özel kaynak rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:240
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:244
 msgid "Custom 'from version' color"
 msgstr "Özel 'eski sürüm' rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:256
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:260
 msgid "Custom separator color"
 msgstr "Özel ayırıcı rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:278
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:282
 msgid "Custom 'to version' color"
 msgstr "Özel 'yeni sürüm' rengi"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:290
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:294
 msgid "Grouping"
 msgstr "Gruplama"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:295
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:299
 msgid "Group updates by repository"
 msgstr "Güncellemeleri depoya göre grupla"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:302
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:306
 msgid "Adaptive accordion (auto-expand groups with few updates)"
 msgstr "Adaptif akordiyon (az güncellemeli grupları otomatik aç)"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:314
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:318
 msgid "Auto-expand threshold: "
 msgstr "Otomatik açma eşiği: "
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:326
+#: tozhax.aptupdate.plasmoid/contents/ui/config/configPopup.qml:330
 msgid "packages"
 msgstr "paket"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:228
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:232
 msgid "Debug log"
 msgstr "Hata ayıklama günlüğü"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:235
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:239
 #, qt-format
 msgid "Stored in cache file: %1"
 msgstr "Önbellek dosyasında saklanır: %1"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:251
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:255
 msgid "Copy"
 msgstr "Kopyala"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:262
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:266
 msgid "Clear log data"
 msgstr "Günlük verilerini temizle"
 
-#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:276
+#: tozhax.aptupdate.plasmoid/contents/ui/config/showLog.qml:280
 msgid "No debug log entries recorded yet."
 msgstr "Henüz kaydedilmiş hata ayıklama günlüğü girdisi yok."
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:94
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:96
 msgid "An error occurred during update. Press Enter to close..."
 msgstr "Güncelleme sırasında bir hata oluştu. Kapatmak için Enter'a basın..."
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:280
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:294
 msgid ""
 "Review available firmware updates above. To install interactively, run: sudo "
 "fwupdmgr update"
@@ -1042,25 +1055,25 @@ msgstr ""
 "Yukarıdaki kullanılabilir donanım yazılımı güncellemelerini inceleyin. "
 "Etkileşimli olarak kurmak için şu komutu çalıştırın: sudo fwupdmgr update"
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:334
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:348
 msgid "An active internet connection is required to install updates."
 msgstr "Güncellemeleri yüklemek için etkin bir internet bağlantısı gereklidir."
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:336
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:350
 msgid "Source Unavailable"
 msgstr "Kaynak Kullanılamıyor"
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:336
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:350
 msgid "This package source failed its last check. Refresh before updating."
 msgstr ""
 "Bu paket kaynağının son denetimi başarısız oldu. Güncellemeden önce "
 "yenileyin."
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:339
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:353
 msgid "Package Manager Busy"
 msgstr "Paket Yöneticisi Meşgul"
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:339
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:353
 msgid ""
 "Another package management process is currently running. Please wait for it "
 "to complete."
@@ -1068,23 +1081,23 @@ msgstr ""
 "Şu anda başka bir paket yönetimi işlemi çalışıyor. Lütfen tamamlanmasını "
 "bekleyin."
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:341
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:355
 msgid "Update Unavailable"
 msgstr "Güncelleme Kullanılamıyor"
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:341
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:355
 msgid "Please wait for the current check or update to finish."
 msgstr "Lütfen geçerli denetimin veya güncellemenin bitmesini bekleyin."
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:427
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:501
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:519
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:441
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:515
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:533
 msgid "Snap is not installed on this system."
 msgstr "Snap bu sistemde kurulu değil."
 
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:433
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:495
-#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:525
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:447
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:509
+#: tozhax.aptupdate.plasmoid/contents/service/Updater.qml:539
 msgid "Flatpak is not installed on this system."
 msgstr "Flatpak bu sistemde kurulu değil."
 

@@ -41,6 +41,10 @@ Kirigami.ScrollablePage {
     property var cfg_notifyOnSilentUpdateDefault
     property var cfg_includePhasedUpdates
     property var cfg_includePhasedUpdatesDefault
+    property var cfg_refreshAptLists
+    property var cfg_refreshAptListsDefault
+    property var cfg_aptListMaxAgeMinutes
+    property var cfg_aptListMaxAgeMinutesDefault
     property var cfg_notifyOnRebootRequired
     property var cfg_notifyOnRebootRequiredDefault
     property var cfg_hasSnap

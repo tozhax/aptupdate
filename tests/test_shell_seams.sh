@@ -1808,6 +1808,94 @@ else
     pass "Milestone 60 AC-2 auth-gated concurrent silent Flatpak passes pre-auth/overlap/fd3/stdout, single+both pkexec rules, failure-only non-interleaved stderr, rogue postinst (${T34_MS}ms) + SIGPIPE fail-closed, trapped PGID + direct SIGTERM reaping, and solo/single silent Flatpak"
 fi
 
+# Test 35: APT list refresh gate (age, offline, lock, polkit, client) never prompts and always exits 0 unless timed out
+mkdir -p "$TMP_ROOT/bin35" "$TMP_ROOT/lists35/partial" "$TMP_ROOT/state35"
+for b in bash sh date stat sort head tail tr grep awk touch mkdir chmod test cat env timeout sleep sed; do
+    ln -sf "$(command -v "$b")" "$TMP_ROOT/bin35/$b"
+done
+# rm first: writing through a symlink would hit the real system binary.
+mock35() { rm -f "$TMP_ROOT/bin35/$1"; printf '#!/usr/bin/env bash\n%s\n' "$2" >"$TMP_ROOT/bin35/$1"; chmod +x "$TMP_ROOT/bin35/$1"; }
+reset35() {
+    rm -rf "$TMP_ROOT/state35" "$TMP_ROOT/bin35/pkcon"
+    : >"$TMP_ROOT/calls35"
+    mock35 ip 'echo "1.1.1.1 via 10.0.0.1 dev eth0 src 10.0.0.2"'
+    mock35 nmcli 'echo none'
+    mock35 ps 'exit 0'
+    mock35 fuser 'exit 1'
+    mock35 pgrep 'exit 1'
+    mock35 gdbus 'echo "([],)"'
+    mock35 pkcheck "echo \"pkcheck \$*\" >>'$TMP_ROOT/calls35'"
+    mock35 pkgcli "echo \"pkgcli \$*\" >>'$TMP_ROOT/calls35'"
+    for p in sudo pkexec; do mock35 "$p" "echo \"PROMPT $p\" >>'$TMP_ROOT/calls35'"; done
+}
+age35() { touch -d "@$(($(date +%s) - $1))" "$TMP_ROOT/lists35/partial" "$TMP_ROOT/lists35"; }
+REFRESH35_CMD="$(get_cmd apt_refresh)"
+REFRESH35_CMD="${REFRESH35_CMD//\/__STATE_DIR__/$TMP_ROOT/state35}"
+REFRESH35_CMD="${REFRESH35_CMD//__STAMP_PATH__/$TMP_ROOT/no-such-stamp}"
+REFRESH35_CMD="${REFRESH35_CMD//__LISTS_DIR__/$TMP_ROOT/lists35}"
+BAD35=""
+unset http_proxy https_proxy ftp_proxy no_proxy all_proxy HTTP_PROXY HTTPS_PROXY FTP_PROXY NO_PROXY ALL_PROXY
+# run35 <label> <expected status prefix> <expected client calls> [expected rc]
+run35() {
+    local out rc=0 calls
+    out="$(PATH="$TMP_ROOT/bin35" /bin/sh -c "${CMD35:-$REFRESH35_CMD}" 2>&1)" || rc=$?
+    calls="$(grep -cE '^(pkgcli|pkcon) ' "$TMP_ROOT/calls35" || true)"
+    out="${out##*$'\n'}"
+    if [[ "$out" != "$2"* ]] || [[ "$calls" -ne "$3" ]] || [[ "$rc" -ne "${4:-0}" ]] || grep -qE 'PROMPT|allow-user-interaction' "$TMP_ROOT/calls35"; then
+        BAD35+=" [$1: rc=$rc calls=$calls out='$out' log='$(tr '\n' ';' <"$TMP_ROOT/calls35")']"
+    fi
+}
+
+reset35; age35 600; run35 below-threshold "fresh: last refresh 60" 0
+reset35; age35 3400; run35 just-below-slack "fresh:" 0
+reset35; age35 3500; run35 timer-drift-slack "refreshed: pkgcli" 1
+reset35; age35 90000; run35 above-threshold "refreshed: pkgcli" 1
+grep -qx 'pkgcli --yes --background refresh force' "$TMP_ROOT/calls35" || BAD35+=" [pkgcli args]"
+grep -qE '^pkcheck --action-id org.freedesktop.packagekit.system-sources-refresh --process [0-9]+$' "$TMP_ROOT/calls35" || BAD35+=" [pkcheck args]"
+run35 second-run-uses-attempt-stamp "skipped: last attempt was" 1
+touch -d "@$(($(date +%s) - 4000))" "$TMP_ROOT/state35/apt-refresh.stamp"
+run35 expired-attempt-stamp "refreshed: pkgcli" 2
+reset35; age35 -90000; run35 future-timestamp "refreshed: pkgcli" 1
+
+reset35; rm "$TMP_ROOT/bin35/pkgcli"; mock35 pkcon "echo \"pkcon \$*\" >>'$TMP_ROOT/calls35'"; age35 90000
+run35 pkcon-fallback "refreshed: pkcon" 1
+grep -qx 'pkcon --noninteractive --background --plain refresh force' "$TMP_ROOT/calls35" || BAD35+=" [pkcon args]"
+
+reset35; mock35 pkcheck 'exit 2'; run35 auth-required "skipped: polkit requires authentication" 0
+[[ ! -e "$TMP_ROOT/state35/apt-refresh.stamp" ]] || BAD35+=" [skip must not consume the attempt window]"
+reset35; mock35 pkcheck 'echo "Error checking authorization" >&2; exit 127'; run35 pkcheck-error "skipped: pkcheck exit 127: Error checking" 0
+reset35; mock35 pkcheck 'case "$*" in *system-network-proxy-configure*) exit 2;; esac'
+http_proxy=http://127.0.0.1:9 run35 proxy-needs-auth "skipped: polkit requires authentication for system-network-proxy-configure" 0
+run35 no-proxy-no-extra-check "refreshed: pkgcli" 1
+reset35; mkdir -p "$TMP_ROOT/state35"; touch -d "@$(($(date +%s) + 90000))" "$TMP_ROOT/state35/apt-refresh.stamp"; run35 future-attempt-stamp "refreshed: pkgcli" 1
+reset35; mkdir -p "$TMP_ROOT/real35"; ln -s "$TMP_ROOT/real35" "$TMP_ROOT/state35"; run35 symlinked-state-dir "skipped: attempt stamp directory" 0
+reset35; mock35 touch 'exit 1'; run35 unwritable-stamp "skipped: attempt stamp is not writable" 0
+ln -sf "$(command -v touch)" "$TMP_ROOT/bin35/touch"
+reset35; rm "$TMP_ROOT/bin35/pkcheck"; run35 no-pkcheck "skipped: pkcheck not found" 0
+reset35; rm "$TMP_ROOT/bin35/pkgcli"; run35 no-packagekit "skipped: no PackageKit client" 0
+reset35; mock35 ip 'exit 1'; run35 offline "skipped: offline" 0
+reset35; mock35 fuser 'exit 0'; run35 dpkg-lock "skipped: package manager is busy" 0
+reset35; mock35 ps 'echo "apt-get apt-get update"'; run35 apt-running "skipped: package manager is busy" 0
+reset35; mock35 pgrep 'exit 0'; mock35 gdbus "echo \"([objectpath '/12_abc'],)\""; run35 packagekit-transaction "skipped: package manager is busy" 0
+reset35; mkdir -p "$TMP_ROOT/state35"; ln -s "$TMP_ROOT/victim35" "$TMP_ROOT/state35/apt-refresh.stamp"; run35 symlink-stamp "skipped: attempt stamp is a symlink" 0
+[[ ! -e "$TMP_ROOT/victim35" ]] || BAD35+=" [symlink followed]"
+
+reset35; mock35 pkgcli "echo \"pkgcli \$*\" >>'$TMP_ROOT/calls35'; echo 'Fatal error: mirror down' >&2; exit 5"
+run35 client-failure "failed: pkgcli exit 5: Fatal error: mirror down" 1
+run35 failure-is-not-repeated "skipped: last attempt was" 1
+reset35; mock35 pkgcli "echo \"pkgcli \$*\" >>'$TMP_ROOT/calls35'; sleep 20"
+CMD35="${REFRESH35_CMD/ 35s / 1s }" run35 timeout "started: pkgcli" 1 124
+run35 timeout-is-not-repeated "skipped: last attempt was" 1
+reset35; mock35 pkgcli 'echo "Failed to fetch https://user:secret@example.org/x" >&2; exit 5'
+run35 credentials-are-redacted "failed: pkgcli exit 5: Failed to fetch https://***@example.org/x" 0
+[[ "$REFRESH35_CMD" == "timeout --kill-after=5s 35s "* ]] || BAD35+=" [timeout must stay below the 45s watchdog]"
+
+if [[ -n "$BAD35" ]]; then
+    fail "APT list refresh gate:$BAD35"
+else
+    pass "APT list refresh gate honours threshold, attempt stamp, offline, lock, polkit, missing client, failure and timeout without prompting"
+fi
+
 if [[ "$FAILURES" -ne 0 ]]; then
     echo "TOTAL SHELL SEAM FAILURES: $FAILURES"
     exit 1

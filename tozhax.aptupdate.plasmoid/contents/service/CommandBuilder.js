@@ -945,6 +945,57 @@ function buildAptIndexProbeCmd(stampPath, listsDir) {
     return "bash -c '" + bashEscape(inner) + "'"
 }
 
+// Must stay below main.qml's 45s check watchdog, kill-after grace included.
+var APT_REFRESH_TIMEOUT_SEC = 35
+// The check timer and the threshold can be equal; without slack a few seconds of drift would skip every second refresh.
+var APT_REFRESH_TIMER_SLACK_SEC = 120
+var APT_REFRESH_MIN_AGE_MINUTES = 10
+
+// Refreshes the APT lists through PackageKit when they are older than maxAgeMinutes, without ever prompting.
+// The last output line is the status ("fresh: ...", "skipped: ...", "refreshed: ...", "failed: ..."), with exit 0.
+// Exit 124/137 means timeout; the last line is then "started: <client>" if the refresh had begun.
+// gdbus/busctl/qdbus6 cannot do this: PackageKit rejects RefreshCache unless it comes from the D-Bus connection that
+// created the transaction, and each of those tools opens a new connection per call.
+function buildAptRefreshCmd(opts) {
+    var rawAge = parseInt(opts && opts.maxAgeMinutes, 10)
+    var ageMinutes = isNaN(rawAge) ? 60 : Math.max(APT_REFRESH_MIN_AGE_MINUTES, rawAge)
+    var maxAgeSec = ageMinutes * 60 - APT_REFRESH_TIMER_SLACK_SEC
+    var stampDir = buildSafeDirInit(opts ? opts.stampDir : "", "__sd")
+    var inner =
+        "umask 077; say() { printf '%s\\n' \"$1\"; exit 0; }; " +
+        // Client errors can quote repository URLs with credentials, and the status ends up in the debug log.
+        "brief() { tail -n 3 | tr '\\n' ' ' | sed -E 's#://[^/@ ]+@#://***@#g'; }; " +
+        "allowed() { err=$(pkcheck --action-id \"org.freedesktop.packagekit.$1\" --process $$ </dev/null 2>&1 >/dev/null); rc=$?; " +
+          "case $rc in 0) ;; 1|2|3) say \"skipped: polkit requires authentication for $1\";; " +
+          "*) say \"skipped: pkcheck exit $rc: $(printf '%s' \"$err\" | brief)\";; esac; }; " +
+        "now=$(date +%s); max=" + maxAgeSec + "; " +
+        "ts=$(" + buildAptIndexProbeCmd(opts && opts.stampPath, opts && opts.listsDir) + "); " +
+        "[ \"$ts\" -le \"$now\" ] 2>/dev/null || ts=0; " +
+        stampDir.assign + "; " +
+        "{ " + stampDir.verify + "; } || say 'skipped: attempt stamp directory is not usable'; " +
+        // The attempt stamp limits a permanently failing repository to one refresh per threshold window.
+        "stamp=\"$__sd/apt-refresh.stamp\"; [ ! -L \"$stamp\" ] || say 'skipped: attempt stamp is a symlink'; " +
+        "st=$(stat -c %Y \"$stamp\" 2>/dev/null || echo 0); " +
+        "[ \"$st\" -le \"$now\" ] || st=0; " +
+        "age=$((now - ts)); [ \"$age\" -ge \"$max\" ] || say \"fresh: last refresh ${age}s ago\"; " +
+        "age=$((now - st)); [ \"$age\" -ge \"$max\" ] || say \"skipped: last attempt was ${age}s ago\"; " +
+        "[ \"$(" + buildConnectivityCmd() + ")\" = 1 ] || say 'skipped: offline'; " +
+        "if command -v pkgcli >/dev/null 2>&1; then set -- pkgcli --yes --background refresh force; " +
+        "elif command -v pkcon >/dev/null 2>&1; then set -- pkcon --noninteractive --background --plain refresh force; " +
+        "else say 'skipped: no PackageKit client (pkgcli or pkcon)'; fi; " +
+        "command -v pkcheck >/dev/null 2>&1 || say 'skipped: pkcheck not found, cannot rule out a password prompt'; " +
+        "allowed system-sources-refresh; " +
+        // With a proxy variable set, the client also calls SetProxy, which has its own, stricter polkit action.
+        "if env | grep -qiE '^[a-z]+_proxy=.'; then allowed system-network-proxy-configure; fi; " +
+        "[ \"$(" + buildCheckLockCmd() + ")\" = 0 ] || say 'skipped: package manager is busy'; " +
+        "touch \"$stamp\" 2>/dev/null || say 'skipped: attempt stamp is not writable'; " +
+        "printf 'started: %s\\n' \"$1\"; " +
+        "out=$(LC_ALL=C \"$@\" </dev/null 2>&1); rc=$?; " +
+        "[ $rc -eq 0 ] && say \"refreshed: $1\"; " +
+        "say \"failed: $1 exit $rc: $(printf '%s' \"$out\" | brief)\""
+    return "timeout --kill-after=5s " + APT_REFRESH_TIMEOUT_SEC + "s bash -c '" + bashEscape(inner) + "'"
+}
+
 var CACHE_CHUNK_MAX_BYTES = 49152
 
 function splitPayloadChunks(payload, maxEscapedBytes) {

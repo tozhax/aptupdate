@@ -48,6 +48,8 @@ Kirigami.ScrollablePage {
   property alias cfg_silentUpdate: silentUpdateBox.checked
   property alias cfg_includePhasedUpdates: includePhasedUpdatesBox.checked
   property alias cfg_useNala: useNalaBox.checked
+  property alias cfg_refreshAptLists: refreshAptListsBox.checked
+  property alias cfg_aptListMaxAgeMinutes: aptListMaxAgeSpin.value
 
   property alias cfg_updateCommandOne: updateCommandOneInput.text
   property alias cfg_termCmd: termCmdInput.text
@@ -67,6 +69,8 @@ Kirigami.ScrollablePage {
   property var cfg_enableFwupdUpdatesDefault
   property var cfg_silentUpdateDefault
   property var cfg_includePhasedUpdatesDefault
+  property var cfg_refreshAptListsDefault
+  property var cfg_aptListMaxAgeMinutesDefault
   property var cfg_updateCommandOneDefault
   property var cfg_termCmdDefault
   property var cfg_termNoCloseCmdDefault
@@ -360,6 +364,30 @@ Kirigami.ScrollablePage {
       id: includePhasedUpdatesBox
       text: i18n("Include phased (staged) updates")
       Kirigami.FormData.isSection: true
+    }
+
+    Controls.CheckBox {
+      id: refreshAptListsBox
+      text: i18n("Refresh old APT package lists before checking (PackageKit, never asks for a password)")
+      Kirigami.FormData.isSection: true
+    }
+
+    RowLayout {
+      Kirigami.FormData.label: i18n("Refresh lists older than: ")
+      enabled: refreshAptListsBox.checked
+      spacing: Kirigami.Units.smallSpacing
+
+      Controls.SpinBox {
+        id: aptListMaxAgeSpin
+        from: 10
+        to: 10080
+        stepSize: 10
+        editable: true
+      }
+
+      Controls.Label {
+        text: i18n("Minute(s)")
+      }
     }
 
     Kirigami.InlineMessage {
