@@ -18,6 +18,8 @@ QtObject {
     property bool silentUpdate: false
     property bool notifyOnSilentUpdate: true
     property bool includePhasedUpdates: false
+    property bool refreshAptLists: true
+    property int aptListMaxAgeMinutes: 60
     property bool useNala: false
     property bool notifyOnUpdates: false
     property int notificationThreshold: 1

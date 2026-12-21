@@ -18,6 +18,8 @@ Item {
     property bool notifyOnSilentUpdate: Plasmoid.configuration.notifyOnSilentUpdate
     property bool includePhasedUpdates: Plasmoid.configuration.includePhasedUpdates
     property bool useNala: Plasmoid.configuration.useNala
+    property bool refreshAptLists: Plasmoid.configuration.refreshAptLists
+    property int aptListMaxAgeMinutes: Plasmoid.configuration.aptListMaxAgeMinutes
     property string connectivityCmd: CmdBuilder.buildConnectivityCmd()
     property bool isConnected: true
 
@@ -206,6 +208,18 @@ Item {
         listArch()
     }
 
+    // main.qml calls countArch() when the "apt-refresh" job exits, whatever its result.
+    function refreshListsThenCountArch() {
+        if (!refreshAptLists) {
+            countArch()
+            return
+        }
+        runCmd(CmdBuilder.buildAptRefreshCmd({
+            maxAgeMinutes: aptListMaxAgeMinutes,
+            stampDir: main.cacheDir
+        }), "check", "apt-refresh")
+    }
+
     function countSnap() {
         if (!enableSnapUpdates || !plasmoid.configuration.hasSnap) {
             main.tSnap = "0"
@@ -319,7 +333,7 @@ Item {
         }
         checkLock()
         checkConnectivity()
-        countArch()
+        refreshListsThenCountArch()
         checkReboot()
         checkReleaseUpgrade()
     }

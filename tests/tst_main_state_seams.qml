@@ -2106,5 +2106,188 @@ Item {
                 P5S.DataSourceRegistry.reset()
             }
         }
+
+        function aptRefreshEnv(overrides, refreshReply, aptReply) {
+            var opts = Object.assign({ startupCheckMode: 0, debugMode: true, hasFwupd: false, enableFwupdUpdates: false }, overrides || {})
+            return createMain(opts, function(src) {
+                if (src.indexOf("system-sources-refresh") !== -1) return refreshReply
+                if (src.indexOf("apt-get -s") !== -1) return aptReply || { exitCode: 0, stdout: "curl 1.0 -> 2.0 Ubuntu:26.10/noble amd64\n" }
+                return defaultOnlineHandler(src)
+            })
+        }
+
+        function historyIndex(substr) {
+            var h = P5S.DataSourceRegistry.history
+            for (var i = 0; i < h.length; i++) {
+                if (h[i].source.indexOf(substr) !== -1) return i
+            }
+            return -1
+        }
+
+        function test_24_apt_check_waits_for_list_refresh_and_reprobes_age() {
+            var env = aptRefreshEnv({ aptListMaxAgeMinutes: 120 }, { hold: true }, { hold: true })
+            try {
+                wait(40)
+                P5S.DataSourceRegistry.history = []
+                env.main.triggerAutoCheck()
+                wait(60)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("system-sources-refresh"), 1)
+                var refreshSrc = P5S.DataSourceRegistry.history[historyIndex("system-sources-refresh")].source
+                verify(refreshSrc.indexOf("max=7080;") !== -1, "Configured 120 min threshold must reach the command")
+                verify(env.main.cacheDir !== "" && refreshSrc.indexOf(env.main.cacheDir) !== -1, "Attempt stamp must live in the persistent cache directory")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 0, "Simulation must not read the lists while they are being refreshed")
+                verify(env.main.isChecking, "Refresh must count as part of the check")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "Cache must not be saved before APT was checked")
+
+                var probesBefore = P5S.DataSourceRegistry.countHistoryMatching("update-success-stamp")
+                compare(P5S.DataSourceRegistry.completeMatching("system-sources-refresh", 0, "started: pkgcli\nrefreshed: pkgcli\n", ""), 1)
+                wait(60)
+                verify(env.main.isChecking, "Cycle must stay open until the simulation ends")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "Refresh exit must not save the cache before APT was checked")
+                compare(P5S.DataSourceRegistry.completeMatching("apt-get -s", 0, "curl 1.0 -> 2.0 Ubuntu:26.10/noble amd64\n", ""), 1)
+                wait(60)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 1)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("update-success-stamp"), probesBefore + 1, "Successful refresh must re-probe the list age")
+                compare(env.main.tApt, "1")
+                verify(!env.main.isChecking)
+                verify(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX") >= 1, "Finished check must be cached")
+                verify(env.main.debugService.getFormattedLog().indexOf("APT list refresh refreshed: pkgcli") !== -1)
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_25_unsuccessful_list_refresh_never_blocks_the_check_data() {
+            return [
+                { tag: "fresh", reply: { exitCode: 0, stdout: "fresh: last refresh 60s ago\n" }, log: "[INFO] APTUPDATE", reason: "APT list refresh fresh: last refresh 60s ago" },
+                { tag: "auth", reply: { exitCode: 0, stdout: "skipped: polkit requires authentication\n" }, log: "[ERROR] APTUPDATE", reason: "APT list refresh skipped: polkit requires authentication" },
+                { tag: "failed", reply: { exitCode: 0, stdout: "started: pkgcli\nfailed: pkgcli exit 5: no network\n" }, log: "[ERROR] APTUPDATE", reason: "APT list refresh failed: pkgcli exit 5: no network" },
+                { tag: "timeout", reply: { exitCode: 124, stdout: "started: pkgcli\n" }, log: "[ERROR] APTUPDATE", reason: "APT list refresh timed out; PackageKit may still finish it" },
+                { tag: "early timeout", reply: { exitCode: 124, stdout: "" }, log: "[ERROR] APTUPDATE", reason: "APT list refresh timed out before PackageKit was asked" },
+                { tag: "crash", reply: { exitCode: 2, stdout: "", stderr: "bash: syntax error" }, log: "[ERROR] APTUPDATE", reason: "APT list refresh failed: exit 2 bash: syntax error" }
+            ]
+        }
+
+        function test_25_unsuccessful_list_refresh_never_blocks_the_check(data) {
+            var env = aptRefreshEnv({ retryMode: true }, data.reply)
+            try {
+                wait(40)
+                P5S.DataSourceRegistry.history = []
+                env.main.triggerAutoCheck()
+                wait(80)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("system-sources-refresh"), 1, "A failed refresh must not be retried within the check")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 1)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("update-success-stamp"), 2, "Only a successful refresh may re-probe the list age")
+                compare(env.main.tApt, "1")
+                verify(!env.main.hasError, "Refresh trouble must stay out of the error banner: " + env.main.lastErrorMessage)
+                verify(!env.main.isChecking)
+                verify(!env.main.isRetrying)
+                var line = env.main.debugService.getFormattedLog().split("\n").filter(function(l) { return l.indexOf(data.reason) !== -1 })
+                compare(line.length, 1, "Reason must be in the debug log exactly once")
+                verify(line[0].indexOf(data.log) !== -1, line[0])
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_26_list_refresh_can_be_disabled_and_hang_is_cleared_by_watchdog() {
+            var env = aptRefreshEnv({ refreshAptLists: false }, { hold: true })
+            try {
+                wait(40)
+                P5S.DataSourceRegistry.history = []
+                env.main.triggerAutoCheck()
+                wait(60)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("system-sources-refresh"), 0, "Disabled setting must never start a refresh")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 1)
+                compare(env.main.tApt, "1")
+
+                env.cfg.refreshAptLists = true
+                env.main.triggerAutoCheck()
+                wait(60)
+                verify(env.main.isChecking)
+                findWatchdogTimer(env.main).triggered()
+                verify(!env.main.isChecking, "Watchdog must clear a hung refresh")
+                verify(env.main.checkErrors.apt, "APT was not checked in this cycle, so it must not look healthy")
+                compare(env.main.tApt, "1", "Previous result must be preserved")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_27_hung_refresh_next_to_hung_snap_marks_both_unchecked() {
+            var env = createMain({ startupCheckMode: 0, hasSnap: true, enableSnapUpdates: true, hasFwupd: false, enableFwupdUpdates: false }, function(src) {
+                if (src.indexOf("system-sources-refresh") !== -1 || src.indexOf("snap refresh --list") !== -1) return { hold: true }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                env.main.triggerAutoCheck()
+                wait(60)
+                findWatchdogTimer(env.main).triggered()
+                verify(env.main.checkErrors.snap)
+                verify(env.main.checkErrors.apt, "A hung refresh means APT was not checked, even if another source hangs too")
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_28_debug_off_still_reprobes_age_and_logs_nothing() {
+            var env = aptRefreshEnv({ debugMode: false }, { exitCode: 0, stdout: "started: pkgcli\nrefreshed: pkgcli\n" })
+            try {
+                wait(40)
+                P5S.DataSourceRegistry.history = []
+                env.main.triggerAutoCheck()
+                wait(80)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("update-success-stamp"), 3, "Provider probe, refresh gate and re-probe after the refresh")
+                compare(env.main.tApt, "1")
+                compare(env.main.debugService.getFormattedLog().indexOf("APT list refresh"), -1)
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        // The refresh command embeds the connectivity check, so handlers that hold "ip -o route get" hold the refresh too
+        // and APT never succeeds. Here the refresh is answered, so the skip is caused by the connectivity timeout alone.
+        function test_29_connectivity_timeout_skips_cache_although_apt_succeeded() {
+            var env = createMain({ startupCheckMode: 0, hasSnap: false, hasFlatpak: false, hasFwupd: false, enableFwupdUpdates: false }, function(src) {
+                if (src.indexOf("system-sources-refresh") !== -1) return { exitCode: 0, stdout: "fresh: last refresh 60s ago\n" }
+                if (src.indexOf("ip -o route get") !== -1) return { hold: true }
+                return defaultOnlineHandler(src)
+            })
+            try {
+                wait(40)
+                env.main.lastCheckIso = "2025-02-02T00:00:00.000Z"
+                P5S.DataSourceRegistry.history = []
+                env.main.refreshAll(true)
+                wait(60)
+                compare(P5S.DataSourceRegistry.countHistoryMatching("apt-get -s"), 1)
+                verify(env.main.anyCheckSucceededThisCycle, "Premise: APT must have succeeded")
+                findWatchdogTimer(env.main).triggered()
+                wait(40)
+                verify(env.main.connectivityError)
+                compare(env.main.lastCheckIso, "2025-02-02T00:00:00.000Z")
+                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0)
+            } finally {
+                env.main.destroy()
+                env.cfg.destroy()
+                P5S.DataSourceRegistry.reset()
+            }
+        }
+
+        function test_30_refresh_threshold_is_clamped() {
+            verify(CmdBuilder.buildAptRefreshCmd({ maxAgeMinutes: 0 }).indexOf("max=480;") !== -1)
+            verify(CmdBuilder.buildAptRefreshCmd({ maxAgeMinutes: 5 }).indexOf("max=480;") !== -1)
+            verify(CmdBuilder.buildAptRefreshCmd({ maxAgeMinutes: "x; id" }).indexOf("max=3480;") !== -1)
+        }
     }
 }

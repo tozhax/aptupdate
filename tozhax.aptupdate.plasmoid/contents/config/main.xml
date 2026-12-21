@@ -68,6 +68,16 @@
     <default>false</default>
   </entry>
 
+  <entry name="refreshAptLists" type="Bool">
+    <default>true</default>
+  </entry>
+
+  <entry name="aptListMaxAgeMinutes" type="Int">
+    <default>60</default>
+    <min>10</min>
+    <max>10080</max>
+  </entry>
+
   <entry name="notifyOnRebootRequired" type="Bool">
     <default>true</default>
   </entry>

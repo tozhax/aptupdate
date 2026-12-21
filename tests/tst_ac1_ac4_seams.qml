@@ -3154,5 +3154,27 @@ Item {
                 f.destroy()
             }
         }
+
+        function test_config_command_apt_refresh_setting() {
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
+            compare(comp.status, Component.Ready, comp.errorString())
+            var page = comp.createObject(harness, { width: 500, height: 600, cfg_refreshAptLists: true, cfg_aptListMaxAgeMinutes: 120 })
+            verify(page !== null)
+            try {
+                wait(20)
+                var boxes = walkItems(page, function(it) { return it.checkable === true && String(it.text).indexOf("Refresh old APT package lists") === 0 })
+                var spins = walkItems(page, function(it) { return it.from === 10 && it.to === 10080 })
+                verify(boxes.length >= 1 && spins.length >= 1, "Refresh setting must be on the page")
+                compare(spins[0].value, 120)
+                verify(spins[0].enabled)
+                boxes[0].checked = false
+                compare(page.cfg_refreshAptLists, false)
+                verify(!spins[0].enabled, "Threshold must be disabled with the refresh")
+                spins[0].value = 45
+                compare(page.cfg_aptListMaxAgeMinutes, 45)
+            } finally {
+                page.destroy()
+            }
+        }
     }
 }
