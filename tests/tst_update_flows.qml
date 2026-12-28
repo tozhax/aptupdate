@@ -591,6 +591,20 @@ Item {
             compare(notifySequence([{ numApt: 9 }, { numApt: 3, partial: true }, { numApt: 9 }]), "normal,noop,noop")
         }
 
+        function test_failed_check_does_not_announce_known_updates_again() {
+            var fail = false
+            var m = start({ notifyOnUpdates: true }, [
+                ["apt-get -s", function() { return { exitCode: fail ? 100 : 0, stdout: fail ? "" : "vim 1 -> 2 Ubuntu:26.04/resolute-security amd64\n" } }]
+            ])
+            for (const step of [false, true, false]) {
+                fail = step
+                m.refreshAll(true)
+                wait(700)
+                compare(m.checkErrors.apt, step)
+            }
+            compare(sent("Critical System Updates").length, 1)
+        }
+
         function test_stale_list_limit_respects_the_refresh_age_data() {
             return [
                 { tag: "default, just over 3 days", max: 60, ageH: 73, stale: true },
