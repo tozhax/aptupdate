@@ -356,7 +356,7 @@ Item {
         if (typeof checker !== "undefined" && checker) {
             checker.checkProviders()
         }
-        checkLock()
+        runCmd(CmdBuilder.buildCheckLockCmd() + " # check-start", "helper", "lock-at-start")
         checkConnectivity()
         refreshListsThenCountArch()
         checkReboot()

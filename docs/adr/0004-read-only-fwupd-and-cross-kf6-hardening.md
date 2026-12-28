@@ -1,7 +1,7 @@
 # ADR-0004: Read-Only `fwupd` Firmware Source, Cross-KF6 Badge Compatibility, and Audit Remediation Hardening
 
 **Date**: 2026-11-29
-**Status**: accepted
+**Status**: accepted (job results and cache file amended by [ADR-0007](0007-wall-clock-checks-job-results-and-per-widget-cache.md))
 **Deciders**: Project maintainer (approved during Tier 3 scoping)
 **Proposed By**: Model (Gemini 4 Neon, XHigh)
 **Approved By**: User

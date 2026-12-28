@@ -377,6 +377,7 @@ Item {
             })))
 
             console.log("EXPORT_CMD|cache_read|" + JSON.stringify(CmdBuilder.buildCacheReadCmd("/__STATE_DIR__/7.cache.json", "/__STATE_DIR__/cache.json")))
+            console.log("EXPORT_CMD|results_clean|" + JSON.stringify(CmdBuilder.buildCleanOldResultsCmd("/__STATE_DIR__", "7")))
             console.log("EXPORT_CMD|job_log_read|" + JSON.stringify(CmdBuilder.buildReadJobLogCmd("/__STATE_DIR__", "7_100_1")))
 
             f.destroy()

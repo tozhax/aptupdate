@@ -56,7 +56,14 @@ Item {
   property real itemSize: Math.min(row.height, row.width)
 
   // Separate counts are wider than a square icon: ask the panel for the room instead of drawing over the neighbours.
-  Layout.minimumWidth: (countBadge.visible && countBadge.isSeparateBadge) ? Math.max(row.height, Math.ceil(countBadge.implicitWidth)) : -1
+  // Measured from the counts, not the badge, so the panel does not move while a check replaces them with an icon.
+  readonly property bool showsSeparateCounts: separateResult && !isPanelVertical && !mainDot && !(hideOnZero && !isUpdateNeeded())
+  TextMetrics {
+    id: countMetrics
+    font: badgeLabel.font
+    text: row.countText()
+  }
+  Layout.minimumWidth: showsSeparateCounts ? Math.max(row.height, Math.ceil(countMetrics.advanceWidth) + Kirigami.Units.smallSpacing * 2 + 2) : -1
 
   property bool invertMouseAction: plasmoid.configuration.invertMouseAction
   property bool mainIsRefresh: plasmoid.configuration.mainIsRefresh
@@ -74,7 +81,10 @@ Item {
   }
 
   function generateResult() {
-    if (onRefresh) return ""
+    return onRefresh ? "" : countText()
+  }
+
+  function countText() {
     const healthyTotal = row.healthyApt + row.healthySnap + row.healthyFlatpak + row.healthyFwupd
     if (separateResult && !isPanelVertical) {
       const anySlotFailed = row.aptCheckFailed || row.snapCheckFailed || row.flatpakCheckFailed || row.fwupdCheckFailed

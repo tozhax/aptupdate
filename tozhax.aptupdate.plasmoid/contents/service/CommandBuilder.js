@@ -805,10 +805,22 @@ function isSecurityUpdateList(listAptText) {
 }
 
 function evaluateNotification(state) {
-    var currentTotal = parseNonNegativeInt(state.numApt) +
-        (state.enableSnap && state.hasSnap ? parseNonNegativeInt(state.numSnap) : 0) +
-        (state.enableFlatpak && state.hasFlatpak ? parseNonNegativeInt(state.numFlatpak) : 0) +
-        (state.enableFwupd && state.hasFwupd ? parseNonNegativeInt(state.numFwupd) : 0)
+    var counts = {
+        apt: parseNonNegativeInt(state.numApt),
+        snap: state.enableSnap && state.hasSnap ? parseNonNegativeInt(state.numSnap) : 0,
+        flatpak: state.enableFlatpak && state.hasFlatpak ? parseNonNegativeInt(state.numFlatpak) : 0,
+        fwupd: state.enableFwupd && state.hasFwupd ? parseNonNegativeInt(state.numFwupd) : 0
+    }
+    // A source whose check failed keeps its last known count in the total. Counting it as 0 would announce the same
+    // updates again once it recovers. The notification itself names only what this check has verified.
+    var failed = state.failed || {}
+    var currentTotal = 0
+    var verified = { total: 0 }
+    for (var repo in counts) {
+        currentTotal += counts[repo]
+        verified[repo] = failed[repo] ? 0 : counts[repo]
+        verified.total += verified[repo]
+    }
 
     if (!state.notifyOnUpdates || state.busy) {
         return { action: "skip", previousTotal: state.previousTotal }
@@ -826,18 +838,8 @@ function evaluateNotification(state) {
     var threshold = (!isNaN(rawThresh) && rawThresh >= 1) ? rawThresh : 1
     var isStartup = (state.previousTotal < 0)
     var hasSecurity = isSecurityUpdateList(state.listApt)
-    var lastHasSec = (hasSecurity || state.partial) ? Boolean(state.lastNotifiedHasSecurity) : false
+    var lastHasSec = hasSecurity ? Boolean(state.lastNotifiedHasSecurity) : false
 
-    // A failed source counts as 0 updates here. Forgetting what was announced would announce it again after the next
-    // successful check.
-    if (state.partial && !hasSecurity && currentTotal < threshold) {
-        return {
-            action: "keep",
-            previousTotal: state.previousTotal,
-            lastNotifiedTotal: state.lastNotifiedTotal,
-            lastNotifiedHasSecurity: lastHasSec
-        }
-    }
     if (currentTotal === 0) {
         return {
             action: "reset",
@@ -857,7 +859,9 @@ function evaluateNotification(state) {
 
     var shouldNotify = false
     var isCritical = false
-    if (hasSecurity && !lastHasSec) {
+    if (verified.total === 0) {
+        shouldNotify = false
+    } else if (hasSecurity && !lastHasSec && !failed.apt) {
         shouldNotify = true
         isCritical = true
     } else if (isStartup) {
@@ -879,8 +883,9 @@ function evaluateNotification(state) {
         isCritical: isCritical,
         hasSecurity: hasSecurity,
         currentTotal: currentTotal,
-        previousTotal: state.partial ? Math.max(state.previousTotal, currentTotal) : currentTotal,
-        lastNotifiedTotal: state.partial ? Math.max(state.lastNotifiedTotal, lastNotifiedTotal) : lastNotifiedTotal,
+        verified: verified,
+        previousTotal: currentTotal,
+        lastNotifiedTotal: lastNotifiedTotal,
         lastNotifiedHasSecurity: (shouldNotify && isCritical) ? true : lastHasSec
     }
 }
@@ -901,6 +906,12 @@ function buildSafeReadAndRemoveCmd(filePath, tag) {
 function buildReadJobLogCmd(logDir, nonce) {
     var inner = "for f in '" + bashEscape(logDir) + "'/aptupdate_*_" + String(nonce).replace(/[^a-zA-Z0-9_-]/g, "") + ".log; do " +
         "if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\"; rm -f \"$f\"; fi; done"
+    return "bash -c '" + bashEscape(inner) + "'"
+}
+
+// Terminals that return at once leave their result file unread.
+function buildCleanOldResultsCmd(logDir, instanceId) {
+    var inner = "find '" + bashEscape(logDir) + "' -maxdepth 1 -type f -name 'aptupdate_rc_" + String(instanceId).replace(/[^a-zA-Z0-9_-]/g, "") + "_*' -mtime +0 -delete 2>/dev/null"
     return "bash -c '" + bashEscape(inner) + "'"
 }
 
@@ -926,10 +937,14 @@ function buildSafeKillPgidAndRemoveCmd(pgidFiles) {
     return "bash -c '" + bashEscape(inner) + "'"
 }
 
+function maskUrlCredentials(text) {
+    return String(text === undefined || text === null ? "" : text).replace(/:\/\/[^\/@\s]+@/g, "://***@")
+}
+
 function sanitizeStderrSummary(rawErr, maxLines, maxChars) {
     var limitLines = (maxLines && maxLines > 0) ? maxLines : 4
     var limitChars = (maxChars && maxChars > 0) ? maxChars : 320
-    var cleaned = String(rawErr || "")
+    var cleaned = maskUrlCredentials(rawErr)
         .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
         .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
     var lines = cleaned.split(/\r?\n/)

@@ -1,7 +1,7 @@
 # ADR-0003: Process Lifecycle Isolation, PackageKit D-Bus Lock Checking, Silent Wrapper Exit Integrity, and Safe Reboot Prompting
 
 **Date**: 2026-11-13
-**Status**: accepted
+**Status**: accepted (job results and cache file amended by [ADR-0007](0007-wall-clock-checks-job-results-and-per-widget-cache.md))
 **Deciders**: Project maintainer (approved in Phase 0)
 
 ## Context

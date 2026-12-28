@@ -35,8 +35,7 @@ Item {
     }
 
     function sanitizeSingleLine(text) {
-        return String(text === undefined || text === null ? "" : text).replace(/[\r\n]+/g, " ")
-            .replace(/:\/\/[^\/@\s]+@/g, "://***@").trim()
+        return CmdBuilder.maskUrlCredentials(text).replace(/[\r\n]+/g, " ").trim()
     }
 
     function log(message: string, onError: bool) {

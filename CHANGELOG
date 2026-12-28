@@ -5,7 +5,7 @@
     - Long check intervals never elapsed on computers that are suspended or switched off in between. With "Do not check on startup", an overdue check now runs 10 minutes after login (or after one interval, if shorter).
     - Checks were lost during an update, during a retry, after an early middle click, or when a source was enabled while a check was running.
     - The list was not checked again after a cancelled update, after another package manager finished, or when the network came back.
-    - An update that kept running through a plasmashell restart was invisible, so a second one could be started next to it.
+    - An update that kept running through a plasmashell restart was invisible, so a second one could be started next to it. Terminals set to stay open and systems without systemd user scopes are not covered.
     - `pkexec` errors stayed on screen after a successful retry, and errors of disabled sources were shown.
     - Update notifications stopped after most updates had been installed, and repeated after a single failed check.
     - Packages whose name ends in `+`, such as `g++`, could not be updated on their own.
@@ -16,7 +16,7 @@
   - Changed:
     - Package groups can be opened with the keyboard and are announced by screen readers; settings controls have accessible names.
     - Theme icons chosen for the panel keep their colours, as in the settings preview. Bundled and `-symbolic` icons and icons with a custom colour stay single-coloured.
-    - Each widget has its own cache file, `<widget id>.cache.json`, which also remembers failed sources. The old `cache.json` is still read once.
+    - Each widget has its own cache file, `<widget id>.cache.json`, which also remembers failed sources. The old `cache.json` is still read once; delete it before going back to 1.3.5 or older, which would show its outdated list until the next check.
     - The notice about old APT lists respects a configured refresh age of more than 3 days.
     - Clearer Turkish texts for "do not check on startup" and the terminal options.
 

@@ -1982,15 +1982,16 @@ EOF
 sed 's/\$1/flatpak/' "$TMP_ROOT/bin36/sudo" >"$TMP_ROOT/bin36/flatpak"
 chmod +x "$TMP_ROOT/bin36/"*
 run36() {
-	local cmd out rc=0
+	local cmd rc=0
 	cmd="$(get_cmd "$2")"
 	rm -f "$LOG36/rc36"
-	out="$(printf '\n' | FAIL36="$3" PATH="$TMP_ROOT/bin36:/usr/bin:/bin" bash -c "${cmd//\/__LOG_DIR__/$LOG36}" 2>&1)" || rc=$?
-	if [[ "$rc" -ne 0 ]] || [[ "$(cat "$LOG36/rc36" 2>/dev/null)" != "$4" ]] || [[ "$out" != *"$5"* ]]; then
-		BAD36+=" [$1: rc=$rc file='$(cat "$LOG36/rc36" 2>/dev/null)' out='$out']"
+	out36="$(printf '\n' | FAIL36="$3" PATH="$TMP_ROOT/bin36:/usr/bin:/bin" bash -c "${cmd//\/__LOG_DIR__/$LOG36}" 2>&1)" || rc=$?
+	if [[ "$rc" -ne 0 ]] || [[ "$(cat "$LOG36/rc36" 2>/dev/null)" != "$4" ]] || [[ "$out36" != *"$5"* ]]; then
+		BAD36+=" [$1: rc=$rc file='$(cat "$LOG36/rc36" 2>/dev/null)' out='$out36']"
 	fi
 }
 run36 all-ok term_default_multi "" 0 ""
+[[ "$out36" != *"Press Enter"* ]] || BAD36+=" [a successful update must close without a prompt]"
 run36 apt-fails term_default_multi " apt " 1 "Press Enter to close"
 run36 snap-fails term_default_multi " snap " 2 "Press Enter to close"
 run36 apt-and-flatpak-fail term_default_multi " apt flatpak " 5 "Press Enter to close"
@@ -2055,10 +2056,30 @@ echo mine >"$DIR38/aptupdate_all_7_100_1.log"
 echo other >"$DIR38/aptupdate_all_7_100_2.log"
 [[ "$(bash -c "$LOG38")" == mine ]] || BAD38+=" [wrong job log]"
 [[ ! -e "$DIR38/aptupdate_all_7_100_1.log" && -e "$DIR38/aptupdate_all_7_100_2.log" ]] || BAD38+=" [wrong log removed]"
+CLEAN38="$(get_cmd results_clean)"
+touch -d '2 days ago' "$DIR38/aptupdate_rc_7_1_1" "$DIR38/aptupdate_rc_77_1_1"
+touch "$DIR38/aptupdate_rc_7_2_1"
+bash -c "${CLEAN38//\/__STATE_DIR__/$DIR38}"
+[[ ! -e "$DIR38/aptupdate_rc_7_1_1" && -e "$DIR38/aptupdate_rc_77_1_1" && -e "$DIR38/aptupdate_rc_7_2_1" ]] || BAD38+=" [wrong result files removed: $(ls "$DIR38")]"
 if [[ -n "$BAD38" ]]; then
 	fail "cache and job log reads:$BAD38"
 else
 	pass "Cache fallback and job log reads pick the right file"
+fi
+
+# Test 40: snapd translates its table header from LANG or LC_MESSAGES, which must not become a package
+mkdir -p "$TMP_ROOT/bin40"
+cat >"$TMP_ROOT/bin40/snap" <<'EOF'
+#!/usr/bin/env bash
+if [[ "$LC_MESSAGES" == C && "$LANG" == C ]]; then echo "Name Version Rev"; else echo "Ad Surum Rev"; fi
+[[ "$1" == list ]] && echo "fox 1 1" || echo "fox 2 2"
+EOF
+chmod +x "$TMP_ROOT/bin40/snap"
+OUT40="$(LANG=tr_TR.UTF-8 LC_MESSAGES=tr_TR.UTF-8 PATH="$TMP_ROOT/bin40:/usr/bin:/bin" bash -c "$(get_cmd list_snap)")"
+if [[ "$OUT40" == $'fox\tfox\tsnap\t1\t2' ]]; then
+	pass "Snap list ignores a translated header"
+else
+	fail "Snap list with a translated header: '$OUT40'"
 fi
 
 # Test 39: main.qml on the real command engine with fake package managers, from the first check to a failed update

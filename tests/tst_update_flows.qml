@@ -27,6 +27,12 @@ Item {
     }
     function i18nc(ctx, text) { return i18n(text) }
 
+    // The settings pages read the running widget's configuration
+    property QtObject plasmoid: QtObject {
+        property var configuration: tc.env ? tc.env.cfg : null
+        property int formFactor: 2
+    }
+
     Component {
         id: configFactory
         MockCfg.ConfigDefaults {}
@@ -45,6 +51,7 @@ Item {
         readonly property var baseRules: [
             ["notify-send", { stdout: "" }],
             ["debug.log", { stdout: "" }],
+            ["-mtime +0 -delete", { stdout: "" }],
             ["cache.json", { stdout: "" }],
             ["rm -f \"$f\"", { stdout: "" }],
             ["system-sources-refresh", { stdout: "fresh: last refresh 60s ago\n" }],
@@ -123,6 +130,7 @@ Item {
 
         function test_default_terminal_reports_the_inner_result_data() {
             return [
+                { tag: "declined", rc: "1\n", outer: 0, error: true, text: "declined or did not start (exit code 1)", declined: true },
                 { tag: "failure", rc: "100\n", outer: 0, error: true, text: "exit code 100" },
                 { tag: "success", rc: "0\n", outer: 0, error: false, text: "" },
                 { tag: "no result, terminal ok", rc: "", outer: 0, error: false, text: "" },
@@ -140,7 +148,8 @@ Item {
             compare(m.updateErrors.apt, data.error)
             if (data.error) verify(m.lastErrorMessage.indexOf(data.text) !== -1, m.lastErrorMessage)
             else compare(m.lastErrorMessage, "")
-            compare(sent("Update Failed").length, data.error ? 1 : 0)
+            compare(sent("Update Failed").length, data.error && !data.declined ? 1 : 0)
+            compare(sent("-u normal").filter(function(c) { return c.indexOf("Update Not Completed") !== -1 }).length, data.declined ? 1 : 0)
             verify(!m.isInstalling)
             verify(sent("apt-get -s").length >= 1, "The list must be checked again")
         }
@@ -223,15 +232,18 @@ Item {
 
         function test_silent_result_notifications_data() {
             return [
-                { tag: "cancelled", exit: 126, failed: false, text: "" },
-                { tag: "success", exit: 0, failed: false, text: "All system updates were installed successfully." },
-                { tag: "source skipped", exit: 0, failed: true, text: "Skipped because the last check failed: APT" }
+                { tag: "cancelled", exit: 126, failed: "", text: "" },
+                { tag: "success", exit: 0, failed: "", text: "All system updates were installed successfully." },
+                { tag: "APT skipped", exit: 0, failed: "apt", text: "Skipped because the last check failed: APT" },
+                { tag: "Snap skipped", exit: 0, failed: "snap", text: "Skipped because the last check failed: Snap" },
+                { tag: "Flatpak skipped", exit: 0, failed: "flatpak", text: "Skipped because the last check failed: Flatpak" }
             ]
         }
         function test_silent_result_notifications(data) {
             var m = start({ silentUpdate: true, notifyOnSilentUpdate: true }, [["aptupdate-job-silent-", { exitCode: data.exit }]])
+            m.tApt = "1"
             m.tSnap = "1"
-            if (data.failed) m.setCheckError("apt", true, "mirror down")
+            if (data.failed) m.setCheckError(data.failed, true, "mirror down")
             m.updaterService.launchUpdate()
             wait(60)
             var notes = sent("notify-send").filter(function(s) { return s.indexOf("System Updates") !== -1 })
@@ -241,6 +253,18 @@ Item {
         }
 
         // --- Distribution upgrade ---------------------------------------------------------------------------------
+
+        function test_release_upgrade_success_is_quiet_data() {
+            return [{ tag: "finished", rc: "0\n" }, { tag: "no result", rc: "" }]
+        }
+        function test_release_upgrade_success_is_quiet(data) {
+            var m = start({}, [["konsole", {}], ["aptupdate_rc_", { stdout: data.rc }]])
+            m.updaterService.launchReleaseUpgrade()
+            wait(60)
+            verify(sent("cat \"$f\"").length >= 1, "Premise: the result was read")
+            verify(!m.helperError)
+            compare(sent("Upgrade Error").length, 0)
+        }
 
         function test_release_upgrade_failure_is_reported_and_survives_cancel() {
             var m = start({ silentUpdate: true }, [
@@ -327,14 +351,18 @@ Item {
             compare(sent("apt-get -s").length, 1)
         }
 
-        function test_startup_delay_runs_one_check() {
-            var m = start({ startupCheckMode: 2, startupDelaySeconds: 1 })
+        function test_startup_delay_runs_one_check_data() {
+            return [{ tag: "refused update", launch: "all" }, { tag: "group update", launch: "group" }, { tag: "single update", launch: "one" }]
+        }
+        function test_startup_delay_runs_one_check(data) {
+            var m = start({ startupCheckMode: 2, startupDelaySeconds: 1, silentUpdate: true }, [["aptupdate-job-silent-", {}]])
             verify(m.isStartupDelaying)
-            // Neither a refused nor an accepted update may swallow the startup check
-            m.updaterService.launchUpdate()
+            if (data.launch === "all") m.updaterService.launchUpdate()
+            if (data.launch === "group") m.updaterService.launchGroupUpdate("snap")
+            if (data.launch === "one") m.updaterService.launchOneUpdate("fox", "snap", "fox")
+            compare(sent("aptupdate-job-silent-").length, data.launch === "all" ? 0 : 1)
             verify(m.isStartupDelaying)
-            tryVerify(function() { return sent("snap refresh --list").length === 1 }, 3000)
-            compare(sent("apt-get -s").length, 1)
+            tryVerify(function() { return sent("apt-get -s").length === 1 }, 3000)
         }
 
         function test_check_missed_during_an_update_runs_afterwards() {
@@ -389,9 +417,8 @@ Item {
             m.previousTotal = 0
             verify(!m.popupOpen)
             m.triggerAutoCheck()
-            wait(700)
+            tryVerify(function() { return sent("1 update available").length === 1 }, 3000)
             compare(m.tApt, "1")
-            compare(sent("1 update available").length, 1)
             compare(sent("System Restart Required").length, 1)
         }
 
@@ -450,13 +477,48 @@ Item {
             compare(sent("apt-get -s").length, 1)
         }
 
-        function test_lock_seen_during_a_check_does_not_repeat_the_check() {
-            var m = start({}, [["lock-frontend", function() { return { exitCode: 0, stdout: env && env.main.isChecking ? "1\n" : "0\n" } }]])
+        function test_lock_seen_during_a_check_data() {
+            return [
+                { tag: "foreign, at its start", start: "1\n", later: "", recheck: true },
+                { tag: "its own PackageKit refresh", start: "0\n", later: "1\n", recheck: false }
+            ]
+        }
+        function test_lock_seen_during_a_check(data) {
+            var m = start({}, [["system-sources-refresh", { stdout: "" }], ["# check-start", { stdout: data.start }], ["apt-get -s", { hold: true }], ["lock-frontend", { hold: true }]])
             m.refreshAll()
-            wait(80)
-            verify(sent("lock-frontend").length >= 2)
+            wait(30)
+            verify(m.isChecking)
+            if (data.later) {
+                m.updaterService.checkLock()
+                log.completeMatching("lock-frontend", 0, data.later, "")
+            }
+            verify(m.isPkgManagerBusy, "Premise: a lock was seen during the check")
+            log.completeMatching("apt-get -s", 0, "", "")
+            tryVerify(function() { return !m.isChecking }, 1000)
+            log.completeMatching("lock-frontend", 0, "0\n", "")
             verify(!m.isPkgManagerBusy)
-            verify(!timerNamed("recheckTimer").running)
+            compare(timerNamed("recheckTimer").running, data.recheck)
+        }
+
+        function test_manual_refresh_replaces_the_pending_recheck() {
+            var m = start({ silentUpdate: true }, [["aptupdate-job-silent-", { hold: true }]])
+            m.updaterService.launchGroupUpdate("snap")
+            m.abortUpdate()
+            var recheck = timerNamed("recheckTimer")
+            verify(recheck.running)
+            m.refreshAll()
+            verify(!recheck.running, "One check is enough")
+        }
+
+        function test_recheck_missed_during_an_update_ignores_the_open_popup() {
+            var m = start({ silentUpdate: true }, [["aptupdate-job-silent-", { hold: true }]])
+            m.expanded = true
+            m.updaterService.launchGroupUpdate("snap")
+            timerNamed("recheckTimer").triggered()
+            wait(20)
+            compare(sent("apt-get -s").length, 0)
+            log.completeMatching("aptupdate-job-silent-", 0, "", "")
+            tryVerify(function() { return sent("apt-get -s").length === 1 }, 1000)
         }
 
         function test_cancel_stops_the_scope_and_rechecks() {
@@ -474,7 +536,93 @@ Item {
             compare(sent("apt-get -s").length, 1)
         }
 
+        function test_cancelled_flatpak_update_does_not_go_on() {
+            var m = start({ silentUpdate: true }, [["aptupdate-job-silent-", { hold: true }]])
+            m.updaterService.launchGroupUpdate("flatpak")
+            m.abortUpdate()
+            compare(sent("Update operation was cancelled.").length, 1)
+            compare(sent("may still finish").length, 0)
+        }
+
         // --- Restarted plasmashell --------------------------------------------------------------------------------
+
+        function test_launched_jobs_are_found_again_after_a_restart_data() {
+            return [
+                { tag: "silent", config: { silentUpdate: true }, tracked: true, file: "aptupdate_*_", content: "[FAILED] apt\n", error: "Update failed for: APT" },
+                { tag: "terminal", config: {}, tracked: true, file: "aptupdate_rc_", content: "100\n", error: "exit code 100" },
+                { tag: "kept-open terminal", config: { notCloseCommand: true }, tracked: false }
+            ]
+        }
+        // The launcher names the unit and its files, the restarted widget has to recognise both.
+        function test_launched_jobs_are_found_again_after_a_restart(data) {
+            var m = start(data.config, [["aptupdate-job-", { hold: true }]])
+            m.updaterService.launchGroupUpdate("apt")
+            var launched = sent("aptupdate-job-")[0]
+            var unit = launched.match(/--unit='([^']+)'/)[1]
+            var nonce = unit.replace(/^aptupdate-job-[a-z]+-/, "")
+            if (data.tag === "terminal") verify(launched.indexOf("aptupdate_rc_" + nonce) !== -1, "Premise: the result file carries the same id")
+            if (data.tag === "silent") verify(launched.indexOf("_" + nonce + ".log") !== -1, "Premise: the log carries the same id")
+            cleanup()
+            var alive = true
+            m = start(data.config, [
+                ["list-units", function() { return { exitCode: 0, stdout: alive ? unit + ".scope loaded active running x\n" : "" } }],
+                [String(data.file) + nonce, { stdout: data.content || "" }]
+            ])
+            compare(m.isInstalling, data.tracked)
+            if (!data.tracked) return
+            alive = false
+            timerNamed("adoptedPollTimer").triggered()
+            wait(80)
+            verify(m.lastErrorMessage.indexOf(data.error) !== -1, m.lastErrorMessage)
+        }
+
+        function test_two_running_updates_after_a_restart() {
+            var units = ["aptupdate-job-silent-main_1_1", "aptupdate-job-silent-main_1_2"]
+            var m = start({}, [
+                ["list-units", function() { return { exitCode: 0, stdout: units.map(function(u) { return u + ".scope loaded active running x\n" }).join("") } }],
+                ["main_1_", { stdout: "" }]
+            ])
+            verify(m.adoptScanCmd.indexOf("--state=active,activating,deactivating ") !== -1, "A failed unit is listed for good and must not count as running")
+            units = [units[1]]
+            timerNamed("adoptedPollTimer").triggered()
+            wait(40)
+            verify(m.isInstalling && !m.canUpdate("flatpak"), "The second update is still running")
+            compare(sent("apt-get -s").length, 0)
+            units = []
+            timerNamed("adoptedPollTimer").triggered()
+            wait(60)
+            verify(!m.isInstalling)
+            compare(sent("apt-get -s").length, 1)
+        }
+
+        function test_update_from_before_the_restart_ends_during_a_check() {
+            var alive = true
+            var m = start({ startupCheckMode: 1 }, [
+                ["list-units", function() { return alive ? { hold: true } : { exitCode: 0, stdout: "" } }],
+                ["main_1_1", { stdout: "" }],
+                ["apt-get -s", { hold: true }]
+            ])
+            log.completeMatching("list-units", 0, "aptupdate-job-silent-main_1_1.scope loaded active running x\n", "")
+            verify(m.isChecking && m.isInstalling, "Premise: both run at once")
+            alive = false
+            timerNamed("adoptedPollTimer").triggered()
+            wait(30)
+            log.handler = function(src) { return reply(src, baseRules) }
+            log.completeMatching("apt-get -s", 0, "", "")
+            tryVerify(function() { return sent("snap refresh --list").length >= 1 && sent("apt-get -s").length === 1 }, 1000)
+        }
+
+        function test_failed_unit_query_does_not_end_a_running_update() {
+            var fail = false
+            var m = start({}, [["list-units", function() {
+                return fail ? { exitCode: 1, stdout: "", stderr: "Failed to connect to bus" } : { exitCode: 0, stdout: "aptupdate-job-silent-main_1_1.scope loaded active running x\n" }
+            }]])
+            fail = true
+            timerNamed("adoptedPollTimer").triggered()
+            wait(40)
+            verify(m.isInstalling)
+            compare(sent(".log").length, 0, "The log of a running update must stay")
+        }
 
         function test_running_update_is_tracked_after_a_restart_data() {
             return [
@@ -517,7 +665,10 @@ Item {
 
         // --- Errors, cache, notifications -------------------------------------------------------------------------
 
-        function test_update_during_a_retry_keeps_the_failed_check() {
+        function test_update_during_a_retry_keeps_the_failed_check_data() {
+            return [{ tag: "group" }, { tag: "single" }]
+        }
+        function test_update_during_a_retry_keeps_the_failed_check(data) {
             var m = start({ retryMode: true, silentUpdate: true }, [["apt-get -s", { exitCode: 100, stderr: "mirror down" }], ["aptupdate-job-silent-", {}]])
             m.refreshAll()
             wait(60)
@@ -525,7 +676,8 @@ Item {
             var retry = Array.from(m.data).filter(function(o) { return o && o.pendingJobs !== undefined })[0]
             verify(retry.running, "The retry must really be scheduled")
             verify(!m.checkErrors.apt)
-            m.updaterService.launchGroupUpdate("snap")
+            if (data.tag === "group") m.updaterService.launchGroupUpdate("snap")
+            else m.updaterService.launchOneUpdate("fox", "snap", "fox")
             wait(80)
             verify(m.checkErrors.apt, "The APT list is still unverified")
             verify(m.lastErrorMessage.indexOf("mirror down") !== -1)
@@ -543,6 +695,29 @@ Item {
             m = start({}, [["cache.json", { stdout: json }]])
             verify(m.checkErrors.apt && !m.checkErrors.snap)
             verify(m.hasError)
+        }
+
+        function test_cache_written_during_a_check_keeps_the_failed_sources() {
+            var m = start({}, [["snap refresh --list", { exitCode: 1 }]])
+            m.refreshAll()
+            tryVerify(function() { return !m.isBusy && m.checkErrors.snap }, 1000)
+            wait(60)
+            log.history = []
+            log.handler = function(src) { return reply(src, [["snap refresh --list", { hold: true }], ["release-upgrade-available", { stdout: "New release '26.10' available.\n" }]]) || reply(src, baseRules) }
+            m.refreshAll()
+            wait(60)
+            verify(m.isChecking && !m.checkErrors.snap, "Premise: the running check has cleared the error")
+            verify(sent("cache.XXXXXX")[0].indexOf('"snap":true') !== -1)
+        }
+
+        function test_single_source_check_does_not_postpone_the_full_one() {
+            var full = Date.now() - 23 * 60 * minute
+            var json = JSON.stringify({ tApt: "0", lastCheckIso: new Date().toISOString(), lastFullCheckMs: full })
+            var m = start({ updateInterval: 1, updateIntervalUnit: 2 }, [["cache.json", { stdout: json }]])
+            compare(m.lastCheckAttemptMs, full)
+            m.updaterService.countSnap()
+            tryVerify(function() { return sent("cache.XXXXXX").length === 1 }, 1000)
+            verify(sent("cache.XXXXXX")[0].indexOf('"lastFullCheckMs":' + full) !== -1)
         }
 
         function test_disabled_source_cannot_raise_an_error() {
@@ -585,10 +760,24 @@ Item {
             compare(notifySequence([{ numApt: 20 }, { numApt: 1 }, { numApt: 5 }, { numApt: 11 }]), "normal,noop,noop,normal")
         }
 
-        function test_failed_source_does_not_repeat_notifications() {
+        function test_failed_source_neither_repeats_nor_silences_notifications() {
             var sec = "x 1 -> 2 Ubuntu:26.04/resolute-security amd64"
-            compare(notifySequence([{ numApt: 3, listApt: sec }, { numApt: 0, partial: true }, { numApt: 3, listApt: sec }]), "critical,keep,noop")
-            compare(notifySequence([{ numApt: 9 }, { numApt: 3, partial: true }, { numApt: 9 }]), "normal,noop,noop")
+            var apt = { apt: true }
+            compare(notifySequence([{ numApt: 3, listApt: sec }, { numApt: 3, listApt: sec, failed: apt }, { numApt: 3, listApt: sec }]), "critical,noop,noop")
+            // Unverified packages are not announced, but they are once APT answers again
+            compare(notifySequence([{ numApt: 3, listApt: sec, failed: apt }, { numApt: 3, listApt: sec }]), "noop,critical")
+            // Another source that fails at every check must not hold back new security updates
+            var fw = { enableFwupd: true, hasFwupd: true, numFwupd: 0, failed: { fwupd: true } }
+            compare(notifySequence([{ numApt: 10, listApt: sec }, { numApt: 0 }, { numApt: 4, listApt: sec }].map(function(step) { return Object.assign({}, fw, step) })), "critical,reset,critical")
+        }
+
+        function test_notification_names_only_verified_sources() {
+            var m = start({ notifyOnUpdates: true }, [["snap refresh --list", { stdout: "a\ta\tsnap\t1\t2\n" }], ["apt-get -s", { exitCode: 100 }]])
+            m.previousTotal = 0
+            m.tApt = "7"
+            m.refreshAll(true)
+            tryVerify(function() { return sent("available: ").length === 1 }, 3000)
+            verify(sent("available: ")[0].indexOf("1 update available: 1 Snap") !== -1, sent("available: ")[0])
         }
 
         function test_failed_check_does_not_announce_known_updates_again() {
@@ -599,8 +788,12 @@ Item {
             for (const step of [false, true, false]) {
                 fail = step
                 m.refreshAll(true)
-                wait(700)
+                tryVerify(function() { return !m.isBusy }, 1000)
                 compare(m.checkErrors.apt, step)
+                var debounce = Array.from(m.data).filter(function(o) { return o && o.interval === 500 && o.triggered })[0]
+                verify(debounce.running || step)
+                debounce.stop()
+                m.checkNotification()
             }
             compare(sent("Critical System Updates").length, 1)
         }
@@ -829,6 +1022,10 @@ Item {
             compact.width = compact.Layout.minimumWidth
             wait(20)
             compare(badge.width, badge.implicitWidth)
+            var room = compact.Layout.minimumWidth
+            m.isChecking = true
+            compare(compact.Layout.minimumWidth, room, "The panel must not move while a check runs")
+            m.isChecking = false
             env.cfg.separateResult = false
             verify(compact.Layout.minimumWidth <= 0, "One number needs no extra room")
         }
@@ -856,6 +1053,34 @@ Item {
             compare(button.value, "#ff0000")
             button.value = "blue"
             verify(Qt.colorEqual(button.color, "blue"))
+        }
+
+        function test_colour_settings_stay_as_configured_data() {
+            return [
+                { tag: "configDisplay", keys: ["cfg_iconColor", "cfg_mainDotColor", "cfg_secondDotColor"] },
+                { tag: "configPopup", keys: ["cfg_nameColor", "cfg_sourceColor", "cfg_fvColor", "cfg_separatorColor", "cfg_tvColor"] }
+            ]
+        }
+        function test_colour_settings_stay_as_configured(data) {
+            start({})
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/" + data.tag + ".qml"))
+            compare(comp.status, Component.Ready, comp.errorString())
+            var page = createTemporaryObject(comp, harness)
+            for (const key of data.keys) {
+                page[key] = "white"
+                compare(String(page[key]), "white", key)
+                page[key] = "red"
+                compare(String(page[key]), "red", key)
+            }
+            page.destroy()
+            wait(0)
+        }
+
+        function test_error_details_hide_url_credentials() {
+            var secret = "https://user:secret@example.org/x"
+            compare(CmdBuilder.sanitizeStderrSummary("Failed to fetch " + secret), "Failed to fetch https://***@example.org/x")
+            var cut = CmdBuilder.sanitizeStderrSummary(new Array(301).join("x") + " " + secret)
+            compare(cut.indexOf("secre"), -1, "Shortening must not cut the text before it is masked")
         }
 
         function test_debug_log_hides_url_credentials() {
