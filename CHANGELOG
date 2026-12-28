@@ -1,4 +1,4 @@
-### Unreleased
+### v1.4.0
   - Fixed:
     - A failed update in the default terminal mode was shown as a success, because Konsole exits 0 whatever the command inside it returned. The result is now recorded per source, and `do-release-upgrade` failures are reported too.
     - A widget on the desktop never checked by itself and never sent notifications. An open popup now defers a check for one interval at most.

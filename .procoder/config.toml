@@ -5,3 +5,6 @@ scope = "adopted"
 # CommandBuilder.js opens with the QML-only `.pragma library` line, which eslint
 # cannot parse. qmllint and the QML seam tests cover the file instead.
 skip_tools = ["eslint"]
+
+[release]
+files = ["tozhax.aptupdate.plasmoid/metadata.json", "README.md", "CHANGELOG", "translate/tr.po"]
