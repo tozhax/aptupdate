@@ -899,7 +899,8 @@ function evaluateNotification(state) {
         hasSecurity: hasSecurity,
         currentTotal: currentTotal,
         verified: verified,
-        previousTotal: currentTotal,
+        // A first check that verified nothing is not the startup check yet.
+        previousTotal: (isStartup && verified.total === 0) ? state.previousTotal : currentTotal,
         lastNotifiedTotal: lastNotifiedTotal,
         lastNotifiedHasSecurity: (shouldNotify && isCritical) ? true : lastHasSec
     }

@@ -318,7 +318,7 @@ PlasmoidItem {
                     preservedDetached[k] = entry
                     continue
                 }
-                if (entry.role === "update" && entry.silent && (entry.adopted || entry.repo !== "flatpak")) {
+                if (entry.role === "update" && entry.silent && (entry.adopted || main.jobTargets(entry).some(function (repo) { return repo !== "flatpak" }))) {
                     mayContinue = true
                 }
                 if (entry.unitName && units.indexOf(entry.unitName) === -1) {
@@ -743,6 +743,7 @@ PlasmoidItem {
             pollRc: Boolean(extra && extra.pollRc),
             targetedRepos: (extra && Array.isArray(extra.targetedRepos)) ? extra.targetedRepos : [],
             skippedRepos: (extra && Array.isArray(extra.skippedRepos)) ? extra.skippedRepos : [],
+            oneMeansDeclined: Boolean(extra && extra.oneMeansDeclined),
             adopted: Boolean(extra && extra.adopted)
         }
         var jobs = Object.assign({}, main.activeUpdateJobs)
@@ -842,8 +843,7 @@ PlasmoidItem {
         }
         const targets = main.jobTargets(job)
         const failed = CmdBuilder.failedReposFromExitCode(exitCode, targets)
-        // apt and sudo exit with 1 when the user answers "no" or gives no password; apt's own errors are 100.
-        const declined = exitCode === 1 && targets.length === 1 && targets[0] === "apt"
+        const declined = exitCode === 1 && targets.length === 1 && job.oneMeansDeclined
         const msg = (targets.length > 1 && failed.length > 0)
             ? i18n("Update failed for: %1", CmdBuilder.repoDisplayNames(failed))
             : (declined ? i18n("The update was declined or did not start (exit code %1).", exitCode) : i18n("Update failed with exit code %1.", exitCode))
@@ -1315,13 +1315,7 @@ PlasmoidItem {
             if (numFlatpak > 0) parts.push(numFlatpak + " Flatpak")
             if (numFwupd > 0) parts.push(i18n("%1 Firmware", numFwupd))
 
-            let msg = ""
-            if (parts.length > 0) {
-                const breakdown = parts.join(", ")
-                msg = i18np("%1 update available: %2", "%1 updates available: %2", res.verified.total, breakdown)
-            } else {
-                msg = i18np("%1 update available", "%1 updates available", res.verified.total)
-            }
+            const msg = i18np("%1 update available: %2", "%1 updates available: %2", res.verified.total, parts.join(", "))
 
             if (res.isCritical) {
                 announce(i18n("Critical System Updates"), msg, "security-high", "critical", main.pendingUpdatesKey())
@@ -1708,7 +1702,7 @@ PlasmoidItem {
                         main.releaseUpgradeVersion = ""
                         main.lastNotifiedReleaseUpgradeVersion = ""
                     }
-                    if (main.lastNotifiedReleaseUpgradeVersion !== prevNotifiedVer) {
+                    if (main.lastNotifiedReleaseUpgradeVersion !== prevNotifiedVer && main.lastCheckIso) {
                         main.writeCachePayload(main.lastCheckIso)
                     }
                 } else if (reg.repo === "detached-terminal") {

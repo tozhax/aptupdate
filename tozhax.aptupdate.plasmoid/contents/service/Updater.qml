@@ -48,10 +48,6 @@ Item {
         }
     }
 
-    function bashEscape(s) {
-        return CmdBuilder.bashEscape(s)
-    }
-
     function runCmd(c, role, repo, extra) {
         if (!c) return
         if (typeof main !== "undefined" && typeof main.execTaggedJob === "function") {
@@ -390,6 +386,9 @@ Item {
             logFile: (silentUpdate && meta && safeDir) ? (safeDir + "/" + meta.logFileName) : "",
             rcFile: (!silentUpdate && meta) ? meta.rcFile : "",
             pollRc: !silentUpdate && notCloseCommand,
+            // apt and sudo exit with 1 when the user answers "no" or gives no password; apt's own errors are 100.
+            // Nala and custom commands use 1 for real failures as well.
+            oneMeansDeclined: /\bsudo apt(-get)? /.test(cmdStr) && !/\bnala\b/.test(cmdStr),
             targetedRepos: (meta && Array.isArray(meta.targetedRepos)) ? meta.targetedRepos : [],
             skippedRepos: (meta && Array.isArray(meta.skippedRepos)) ? meta.skippedRepos : []
         }

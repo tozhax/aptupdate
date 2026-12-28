@@ -154,6 +154,23 @@ Item {
             verify(sent("apt-get -s").length >= 1, "The list must be checked again")
         }
 
+        function test_exit_code_one_means_declined_only_for_apt_data() {
+            return [
+                { tag: "apt", config: {}, one: false, declined: true },
+                { tag: "nala", config: { useNala: true, hasNala: true }, one: false, declined: false },
+                { tag: "custom command", config: { updateCommandOne: "my-updater" }, one: true, declined: false }
+            ]
+        }
+        function test_exit_code_one_means_declined_only_for_apt(data) {
+            var m = start(data.config, [["konsole", {}], ["aptupdate_rc_", { stdout: "1\n" }], ["command -v nala ", { stdout: data.config.hasNala ? "1\n" : "0\n" }]])
+            if (data.one) m.updaterService.launchOneUpdate("vim", "apt", "vim")
+            else m.updaterService.launchGroupUpdate("apt")
+            wait(80)
+            verify(m.updateErrors.apt)
+            compare(sent("Update Not Completed").length, data.declined ? 1 : 0)
+            compare(sent("Update Failed").length, data.declined ? 0 : 1)
+        }
+
         function test_terminal_update_all_blames_only_the_failed_source() {
             var m = start({}, [
                 ["konsole", { stdout: "" }],
@@ -536,9 +553,15 @@ Item {
             compare(sent("apt-get -s").length, 1)
         }
 
-        function test_cancelled_flatpak_update_does_not_go_on() {
+        function test_cancelled_flatpak_update_does_not_go_on_data() {
+            return [{ tag: "group" }, { tag: "all" }]
+        }
+        function test_cancelled_flatpak_update_does_not_go_on(data) {
             var m = start({ silentUpdate: true }, [["aptupdate-job-silent-", { hold: true }]])
-            m.updaterService.launchGroupUpdate("flatpak")
+            m.tFlatpak = "1"
+            if (data.tag === "all") m.updaterService.launchUpdate()
+            else m.updaterService.launchGroupUpdate("flatpak")
+            verify(m.isInstalling)
             m.abortUpdate()
             compare(sent("Update operation was cancelled.").length, 1)
             compare(sent("may still finish").length, 0)
@@ -754,7 +777,7 @@ Item {
         }
 
         function test_failed_check_never_replaces_a_cache_it_has_not_read() {
-            var m = start({ startupCheckMode: 1 }, [["cache.json", { hold: true }], ["apt-get -s", { exitCode: 100 }], ["snap refresh --list", { exitCode: 1 }], ["flatpak remote-ls", { exitCode: 1 }]])
+            var m = start({ startupCheckMode: 1 }, [["cache.json", { hold: true }], ["release-upgrade-available", { stdout: "New release '26.10' available.\n" }], ["apt-get -s", { exitCode: 100 }], ["snap refresh --list", { exitCode: 1 }], ["flatpak remote-ls", { exitCode: 1 }]])
             tryVerify(function() { return m.checkErrors.apt && !m.isBusy }, 4000)
             compare(sent("cache.XXXXXX").length, 0, "Nothing is known that could be stored")
         }
@@ -856,8 +879,8 @@ Item {
             compare(sent("System Restart Required").length, 1)
         }
 
-        function notifySequence(steps) {
-            var state = { previousTotal: 0, lastNotifiedTotal: 0, lastNotifiedHasSecurity: false }
+        function notifySequence(steps, previousTotal) {
+            var state = { previousTotal: previousTotal || 0, lastNotifiedTotal: 0, lastNotifiedHasSecurity: false }
             return steps.map(function(step) {
                 var r = CmdBuilder.evaluateNotification(Object.assign({
                     notifyOnUpdates: true, busy: false, expanded: false, threshold: 1, listApt: ""
@@ -877,6 +900,9 @@ Item {
             compare(notifySequence([{ numApt: 3, listApt: sec }, { numApt: 3, listApt: sec, failed: apt }, { numApt: 3, listApt: sec }]), "critical,noop,noop")
             // Unverified packages are not announced, but they are once APT answers again
             compare(notifySequence([{ numApt: 3, listApt: sec, failed: apt }, { numApt: 3, listApt: sec }]), "noop,critical")
+            // A failed first check does not use up the notification at startup
+            var startup = { notifyOnStartup: true, numApt: 2 }
+            compare(notifySequence([Object.assign({ failed: apt }, startup), startup, startup], -1), "noop,normal,noop")
             // Another source that fails at every check must not hold back new security updates
             var fw = { enableFwupd: true, hasFwupd: true, numFwupd: 0, failed: { fwupd: true } }
             compare(notifySequence([{ numApt: 10, listApt: sec }, { numApt: 0 }, { numApt: 4, listApt: sec }].map(function(step) { return Object.assign({}, fw, step) })), "critical,reset,critical")
