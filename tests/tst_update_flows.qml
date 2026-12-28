@@ -697,9 +697,14 @@ Item {
             verify(m.hasError)
         }
 
-        function test_cache_written_during_a_check_keeps_the_failed_sources() {
-            var m = start({}, [["snap refresh --list", { exitCode: 1 }]])
+        function test_cache_written_during_a_check_keeps_the_failed_sources_data() {
+            return [{ tag: "failed", rule: { exitCode: 1 } }, { tag: "timed out", rule: { hold: true } }]
+        }
+        function test_cache_written_during_a_check_keeps_the_failed_sources(data) {
+            var m = start({}, [["snap refresh --list", data.rule]])
             m.refreshAll()
+            wait(60)
+            if (data.rule.hold) Array.from(m.data).filter(function(o) { return o && o.interval === 45000 })[0].triggered()
             tryVerify(function() { return !m.isBusy && m.checkErrors.snap }, 1000)
             wait(60)
             log.history = []
@@ -725,19 +730,42 @@ Item {
         }
         function test_fully_failed_check_survives_a_restart(data) {
             var good = Date.now() - 2 * 60 * minute
-            var old = JSON.stringify({ tApt: "0", lastCheckIso: new Date(good).toISOString(), lastFullCheckMs: good })
-            var only = { enableSnapUpdates: false, enableFlatpakUpdates: false, enableFwupdUpdates: false }
-            var m = start(only, [["cache.json", { stdout: old }], ["apt-get -s", data.rule]])
+            var known = {
+                tApt: "2", tSnap: "1", tFlatpak: "1", tFwupd: "1",
+                listApt: "a 1 -> 2 x\nb 1 -> 2 x\n", listSnap: "s\ts\tsnap\t1\t2\n", listFlatpak: "f\tf\tflatpak\t1\t2\n", listFwupd: "d\tD\tfwupd\t1\t2\n",
+                lastCheckIso: new Date(good).toISOString(), lastFullCheckMs: good
+            }
+            var config = { hasFwupd: true, enableFwupdUpdates: true }
+            var fwupd = ["command -v fwupdmgr ", { stdout: "1\n" }]
+            var m = start(config, [fwupd, ["cache.json", { stdout: JSON.stringify(known) }]].concat(
+                ["apt-get -s", "snap refresh --list", "flatpak remote-ls", "fwupdmgr get-updates"].map(function(c) { return [c, data.rule] })))
             m.refreshAll()
             wait(60)
             if (data.rule.hold) Array.from(m.data).filter(function(o) { return o && o.interval === 45000 })[0].triggered()
             wait(40)
+            compare(sent("cache.XXXXXX").length, 1)
             var json = sent("cache.XXXXXX")[0].match(/\{"tApt".*?"\}/)[0]
+            for (const key in known) compare(JSON.parse(json)[key], known[key], key)
             cleanup()
-            m = start(only, [["cache.json", { stdout: json }]])
-            verify(m.checkErrors.apt && m.hasError, "The widget must not look healthy")
+            m = start(config, [fwupd, ["cache.json", { stdout: json }]])
+            verify(m.checkErrors.apt && m.checkErrors.snap && m.checkErrors.flatpak && m.checkErrors.fwupd && m.hasError, "The widget must not look healthy")
             compare(new Date(m.lastCheckIso).getTime(), good)
             compare(m.lastCheckAttemptMs, good, "After a restart the failed check is overdue, not done")
+        }
+
+        function test_failed_check_never_replaces_a_cache_it_has_not_read() {
+            var m = start({ startupCheckMode: 1 }, [["cache.json", { hold: true }], ["apt-get -s", { exitCode: 100 }], ["snap refresh --list", { exitCode: 1 }], ["flatpak remote-ls", { exitCode: 1 }]])
+            tryVerify(function() { return m.checkErrors.apt && !m.isBusy }, 4000)
+            compare(sent("cache.XXXXXX").length, 0, "Nothing is known that could be stored")
+        }
+
+        function test_good_check_moves_the_full_check_time() {
+            var old = Date.now() - 3 * 60 * minute
+            var m = start({}, [["cache.json", { stdout: JSON.stringify({ tApt: "0", lastCheckIso: new Date(old).toISOString(), lastFullCheckMs: old }) }]])
+            m.refreshAll()
+            tryVerify(function() { return sent("cache.XXXXXX").length === 1 }, 1000)
+            verify(m.lastCheckAttemptMs > old + minute, "Premise")
+            verify(sent("cache.XXXXXX")[0].indexOf('"lastFullCheckMs":' + m.lastCheckAttemptMs + ",") !== -1)
         }
 
         function test_lost_connectivity_probe_is_not_stored_as_a_failed_source() {
@@ -751,7 +779,7 @@ Item {
         }
 
         function test_announcements_are_shared_between_widgets_data() {
-            return [{ tag: "updates" }, { tag: "restart" }, { tag: "release" }, { tag: "own update failed" }]
+            return [{ tag: "updates" }, { tag: "security updates" }, { tag: "restart" }, { tag: "release" }, { tag: "own update failed" }]
         }
         function test_announcements_are_shared_between_widgets(data) {
             var m = start({ updateInterval: 30, silentUpdate: true, notifyOnUpdates: true, notifyOnRebootRequired: true, notifyOnReleaseUpgrade: true }, [
@@ -761,13 +789,46 @@ Item {
                 ["aptupdate-job-silent-", { exitCode: 1 }]
             ])
             if (data.tag === "updates") { m.previousTotal = 0; m.tApt = "2"; m.checkNotification() }
+            if (data.tag === "security updates") { m.tApt = "1"; m.listApt = "x 1 -> 2 Ubuntu:26.04/resolute-security amd64"; m.checkNotification() }
             if (data.tag === "restart") m.updaterService.checkReboot()
             if (data.tag === "release") m.updaterService.checkReleaseUpgrade()
             if (data.tag === "own update failed") m.updaterService.launchGroupUpdate("apt")
             wait(60)
             var note = sent("notify-send")[0]
-            var shared = note.indexOf("notified-") !== -1 && note.indexOf("-mmin -35") !== -1 && note.indexOf("__me='\\''main") !== -1
+            var shared = note.indexOf("notified-") !== -1 && note.indexOf("__me='\\''main") !== -1
             compare(shared, data.tag !== "own update failed", note)
+            compare(note.indexOf("Critical System Updates") !== -1, data.tag === "security updates")
+        }
+
+        // Another widget has announced "1 update available" for one package. The same words about the next one are news.
+        function test_announcement_is_recognised_by_its_packages_not_its_words() {
+            var m = start({ notifyOnUpdates: true, enableSnapUpdates: false })
+            m.listSnap = "leftover of a disabled source"
+            var notes = ["vim 1 -> 2 x", "nano 1 -> 2 x", "vim 1 -> 2 x"].map(function(list) {
+                log.history = []
+                m.previousTotal = 0
+                m.lastNotifiedTotal = 0
+                m.tApt = "1"
+                m.listApt = list
+                m.checkNotification()
+                wait(20)
+                return sent("1 update available: 1 APT")[0]
+            })
+            verify(notes[0] !== notes[1])
+            compare(notes[0], notes[2])
+            var key = m.pendingUpdatesKey()
+            compare(key.indexOf("leftover"), -1)
+            m.setCheckError("apt", true, "x")
+            compare(m.pendingUpdatesKey().indexOf("vim"), -1, "Unverified packages are not part of the news")
+        }
+
+        function test_stored_failure_survives_a_check_that_ends_offline() {
+            var json = JSON.stringify({ tApt: "0", lastCheckIso: new Date().toISOString(), checkErrors: { apt: true } })
+            var m = start({}, [["cache.json", { stdout: json }], ["ip -o route get", { stdout: "0\n" }], ["release-upgrade-available", { stdout: "New release '26.10' available.\n" }], ["apt-get -s", { hold: true }]])
+            m.refreshAll()
+            wait(60)
+            verify(m.isChecking && !m.checkErrors.apt, "Premise")
+            verify(sent("cache.XXXXXX")[0].indexOf('"apt":true') !== -1)
         }
 
         function test_disabled_source_cannot_raise_an_error() {

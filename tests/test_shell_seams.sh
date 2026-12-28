@@ -2088,7 +2088,9 @@ DIR41="$HOME/.cache/aptupdate-test41.$$"
 trap 'rm -rf "$TMP_ROOT" "${RUN39:-}" "$DIR41" /tmp/aptupdate-export-logdir' EXIT
 mkdir -p "$TMP_ROOT/bin41"
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${*: -1}" >>"%s"\n' "$TMP_ROOT/notes41" >"$TMP_ROOT/bin41/notify-send"
-chmod +x "$TMP_ROOT/bin41/notify-send"
+# The slow notifier makes both widgets look for the record before either writes it, unless they lock each other out
+sed -i '2i sleep 0.3' "$TMP_ROOT/bin41/notify-send"
+chmod +x "$TMP_ROOT/bin41/"*
 note41() {
 	local cmd
 	cmd="$(get_cmd "notify_shared_$1")"
@@ -2099,30 +2101,40 @@ count41() {
 	got="$(cat "$TMP_ROOT/notes41" 2>/dev/null | wc -l)"
 	[[ "$got" -eq "$2" ]] || BAD41+=" [$1: $got notifications, want $2]"
 }
-for _ in 1 2 3 4 5; do
-	rm -rf "$DIR41" "$TMP_ROOT/notes41"
-	note41 7 &
-	note41 8 &
-	wait
-	count41 both-at-once 1
-done
+note41 7 &
+note41 8 &
+wait
+count41 both-at-once 1
 rm -rf "$DIR41" "$TMP_ROOT/notes41"
 note41 7
 note41 8
 count41 second-widget 1
 [[ "$(cat "$TMP_ROOT/notes41")" == "3 updates available: it&#39;s 3 APT" ]] || BAD41+=" [text: $(cat "$TMP_ROOT/notes41")]"
 note41 other
-count41 other-text 2
+count41 same-text-about-other-packages 2
 note41 7
 count41 same-widget-again 3
-touch -d '36 minutes ago' "$DIR41"/notified-*
+touch -d '6 days ago' "$DIR41"/notified-*
 note41 8
-count41 after-the-window 4
+count41 days-later 3
+rm -rf "$DIR41" "$TMP_ROOT/notes41"
+mv "$TMP_ROOT/bin41/notify-send" "$TMP_ROOT/notify-ok"
+printf '#!/bin/sh\nexit 1\n' >"$TMP_ROOT/bin41/notify-send"
+chmod +x "$TMP_ROOT/bin41/notify-send"
+PATH="$TMP_ROOT/bin41:/usr/bin:/bin" bash -c "$(get_cmd notify_shared_7 | sed "s#/__STATE_DIR__#$DIR41#g")" && BAD41+=" [failure not returned]"
+mv "$TMP_ROOT/notify-ok" "$TMP_ROOT/bin41/notify-send"
+note41 8
+count41 first-widget-could-not-show-it 1
+rm -rf "$DIR41"
+mkdir -p "$DIR41/notify.lock"
+chmod 0700 "$DIR41"
+note41 other
+count41 unusable-lock 2
 rm -rf "$DIR41"
 mkdir -p "$TMP_ROOT/real41"
 ln -s "$TMP_ROOT/real41" "$DIR41"
 note41 8
-count41 unusable-directory 5
+count41 unusable-directory 3
 [[ -z "$(ls -A "$TMP_ROOT/real41")" ]] || BAD41+=" [symlinked directory was used]"
 if [[ -n "$BAD41" ]]; then
 	fail "shared notifications:$BAD41"

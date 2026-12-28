@@ -624,17 +624,18 @@ function buildNotifyCmd(title, message, icon, urgency) {
         "else exit 1; fi"
 }
 
-// Like buildNotifyCmd, but says nothing if another widget showed the same text within windowMinutes. A widget is never
-// silenced by its own notification, and if the shared directory cannot be used, the notification is shown.
-function buildSharedNotifyCmd(title, message, icon, urgency, sharedDir, widgetId, windowMinutes) {
+// Like buildNotifyCmd, but says nothing if another widget has already shown the news identified by newsKey since the
+// computer started. A widget is never silenced by its own notification. The record is written only after the
+// notification was shown, under a lock, so a failure leaves the news to the other widget.
+function buildSharedNotifyCmd(title, message, icon, urgency, sharedDir, widgetId, newsKey) {
     var dir = buildSafeDirInit(sharedDir, "__nd")
-    var inner = dir.assign + "; __me='" + bashEscape(widgetId) + "'; " +
+    var inner = dir.assign + "; __me='" + bashEscape(widgetId) + "'; __nf=''; " +
         "if " + dir.verify + "; then " +
-          "__nf=\"$__nd/notified-$(printf '%s' '" + bashEscape(title + "\n" + message) + "' | cksum | tr -dc 0-9)\"; " +
-          "exec 9>>\"$__nd/notify.lock\"; flock -w 2 9 2>/dev/null; " +
-          "[ -n \"$(find \"$__nf\" -mmin -" + parseNonNegativeInt(windowMinutes) + " 2>/dev/null)\" ] && [ \"$(cat \"$__nf\")\" != \"$__me\" ] && exit 0; " +
-          "printf '%s' \"$__me\" > \"$__nf\"; find \"$__nd\" -maxdepth 1 -name 'notified-*' -mtime +1 -delete 2>/dev/null; exec 9>&-; " +
-        "fi; " + buildNotifyCmd(title, message, icon, urgency)
+          "__nf=\"$__nd/notified-$(printf '%s' \"$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)\" '" + bashEscape(title + "\n" + newsKey) + "' | cksum | tr -dc 0-9)\"; " +
+          "exec 9>>\"$__nd/notify.lock\"; flock -w 10 9 2>/dev/null; " +
+          "[ -f \"$__nf\" ] && [ \"$(cat \"$__nf\")\" != \"$__me\" ] && exit 0; " +
+        "fi; ( exec 9>&-; " + buildNotifyCmd(title, message, icon, urgency) + " ) || exit $?; " +
+        "if [ -n \"$__nf\" ]; then printf '%s' \"$__me\" > \"$__nf\"; find \"$__nd\" -maxdepth 1 -type f -name 'notified-*' -mtime +30 -delete 2>/dev/null; fi; exit 0"
     return "bash -c '" + bashEscape(inner) + "'"
 }
 

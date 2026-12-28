@@ -425,7 +425,7 @@ PlasmoidItem {
             if (hasVerifiedSuccess) {
                 main.saveCache()
                 notifyDebounceTimer.restart()
-            } else if (!main.connectivityError) {
+            } else if (!main.connectivityError && main.lastCheckIso) {
                 main.writeCachePayload(main.lastCheckIso)
             }
             main.anyCheckSucceededThisCycle = false
@@ -983,6 +983,7 @@ PlasmoidItem {
                     main.setCheckError(repo, true, i18n("Update check failed for this source. Refresh to retry."))
                 }
             }
+            main.finishedCheckErrors = main.checkErrors
             if (main.startupCheckMode !== 1 && main.startupCheckMode !== 2) {
                 const cachedTotal = (parseInt(main.tApt, 10) || 0) +
                     (snapEnabled ? (parseInt(main.tSnap, 10) || 0) : 0) +
@@ -1067,6 +1068,7 @@ PlasmoidItem {
     }
 
     // Called with the previous check time when every source failed: that stores the failure and leaves the rest as it was.
+    // Without a previous time nothing is known, perhaps because the cache could not be read yet, so it must not be called.
     function writeCachePayload(isoStr) {
         const snapEnabled = Boolean(main.enableSnapUpdates && main.hasSnap)
         const flatpakEnabled = Boolean(main.enableFlatpakUpdates && main.hasFlatpak)
@@ -1253,10 +1255,16 @@ PlasmoidItem {
     }
 
     // For news about the system, which every widget finds out by itself, unlike the result of an update it ran.
-    // Two widgets notice it up to one check interval apart.
-    function announce(title, message, icon, urgency) {
-        updater.runCmd(CmdBuilder.buildSharedNotifyCmd(title, message, icon, urgency, main.logDir, main.instanceId,
-            Math.ceil(main.checkIntervalMs / 60000) + 5), "helper", "notify")
+    // newsKey says what the news is about. The text is not enough: "1 update available" can be about another package.
+    function announce(title, message, icon, urgency, newsKey) {
+        updater.runCmd(CmdBuilder.buildSharedNotifyCmd(title, message, icon, urgency, main.logDir, main.instanceId, Qt.md5(newsKey)), "helper", "notify")
+    }
+
+    function pendingUpdatesKey() {
+        const lists = { "apt": main.listApt, "snap": main.listSnap, "flatpak": main.listFlatpak, "fwupd": main.listFwupd }
+        return Object.keys(lists).map(function (repo) {
+            return repo + ":" + (main.isSourceEnabled(repo) && !main.isRepoCheckFailed(repo) ? lists[repo] : "")
+        }).join("\n")
     }
 
     function checkNotification() {
@@ -1316,9 +1324,9 @@ PlasmoidItem {
             }
 
             if (res.isCritical) {
-                announce(i18n("Critical System Updates"), msg, "security-high", "critical")
+                announce(i18n("Critical System Updates"), msg, "security-high", "critical", main.pendingUpdatesKey())
             } else {
-                announce(i18n("System Updates"), msg, "system-software-update", "normal")
+                announce(i18n("System Updates"), msg, "system-software-update", "normal", main.pendingUpdatesKey())
             }
         }
 
@@ -1464,7 +1472,7 @@ PlasmoidItem {
                     if (hadSuccess && !main.allEnabledReposCheckFailed()) {
                         main.saveCache()
                         notifyDebounceTimer.restart()
-                    } else {
+                    } else if (main.lastCheckIso) {
                         main.writeCachePayload(main.lastCheckIso)
                     }
                 }
@@ -1679,7 +1687,7 @@ PlasmoidItem {
                 } else if (reg.repo === "reboot-check") {
                     const isReboot = (outStr.trim() === "1")
                     if (isReboot && !main.previousRebootRequired && plasmoid.configuration.notifyOnRebootRequired && !main.popupOpen) {
-                        announce(i18n("System Restart Required"), i18n("A system restart is required to complete updates."), "system-reboot", "normal")
+                        announce(i18n("System Restart Required"), i18n("A system restart is required to complete updates."), "system-reboot", "normal", "restart")
                     }
                     // With the popup open the notification is only postponed to the next check.
                     main.previousRebootRequired = isReboot && (main.previousRebootRequired || !main.popupOpen)
@@ -1692,7 +1700,7 @@ PlasmoidItem {
                         main.releaseUpgradeAvailable = true
                         main.releaseUpgradeVersion = match[1].trim()
                         if (main.lastNotifiedReleaseUpgradeVersion !== main.releaseUpgradeVersion && plasmoid.configuration.notifyOnReleaseUpgrade && !main.popupOpen) {
-                            announce(i18n("Distribution Upgrade Available"), i18n("Ubuntu %1 is now available for upgrade.", main.releaseUpgradeVersion), "system-software-update", "normal")
+                            announce(i18n("Distribution Upgrade Available"), i18n("Ubuntu %1 is now available for upgrade.", main.releaseUpgradeVersion), "system-software-update", "normal", main.releaseUpgradeVersion)
                             main.lastNotifiedReleaseUpgradeVersion = main.releaseUpgradeVersion
                         }
                     } else {
