@@ -401,9 +401,6 @@ Item {
     }
 
     function launchUpdate() {
-        if (main.startupDelayTimer && main.startupDelayTimer.running) {
-            main.startupDelayTimer.stop()
-        }
         if (!main.canUpdateAll()) {
             var hasInst = (typeof main.hasInstallableUpdate === "function") ? main.hasInstallableUpdate() : main.hasUpdate()
             if (hasInst) {
@@ -437,7 +434,7 @@ Item {
                 return
             }
         }
-        main.clearPendingRetries()
+        main.clearPendingRetries(true)
         if (typeof main.setUpdateErrorState === "function") {
             if (targets.repos.length > 0) {
                 main.genericUpdateErrorMessage = ""
@@ -452,15 +449,12 @@ Item {
     }
 
     function launchGroupUpdate(repo) {
-        if (main.startupDelayTimer && main.startupDelayTimer.running) {
-            main.startupDelayTimer.stop()
-        }
         if (repo !== "apt" && repo !== "snap" && repo !== "flatpak") return
         if (!main.canUpdate(repo)) {
             notifyUpdateBlocked(repo === "apt", repo)
             return
         }
-        main.clearPendingRetries()
+        main.clearPendingRetries(true)
         var cmdToRun = ""
         if (repo === "apt") {
             cmdToRun = getTerminalAptUpgradeCommand()
@@ -508,9 +502,6 @@ Item {
     }
 
     function launchOneUpdate(packageName, repo, appId, branch) {
-        if (main.startupDelayTimer && main.startupDelayTimer.running) {
-            main.startupDelayTimer.stop()
-        }
         if (!packageName && !appId) return
         var rawRepo = String(repo || "").trim()
         if (!rawRepo || rawRepo.toLowerCase() === "fwupd") return
@@ -527,7 +518,7 @@ Item {
             safePackageName = CmdBuilder.sanitizePackageToken(packageName)
         }
         if (!safePackageName) return
-        main.clearPendingRetries()
+        main.clearPendingRetries(true)
 
         var meta = nextJobMeta("one_" + targetRepo)
         if (silentUpdate) {

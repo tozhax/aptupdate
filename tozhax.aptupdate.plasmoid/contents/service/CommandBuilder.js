@@ -826,8 +826,18 @@ function evaluateNotification(state) {
     var threshold = (!isNaN(rawThresh) && rawThresh >= 1) ? rawThresh : 1
     var isStartup = (state.previousTotal < 0)
     var hasSecurity = isSecurityUpdateList(state.listApt)
-    var lastHasSec = hasSecurity ? Boolean(state.lastNotifiedHasSecurity) : false
+    var lastHasSec = (hasSecurity || state.partial) ? Boolean(state.lastNotifiedHasSecurity) : false
 
+    // A failed source counts as 0 updates here. Forgetting what was announced would announce it again after the next
+    // successful check.
+    if (state.partial && !hasSecurity && currentTotal < threshold) {
+        return {
+            action: "keep",
+            previousTotal: state.previousTotal,
+            lastNotifiedTotal: state.lastNotifiedTotal,
+            lastNotifiedHasSecurity: lastHasSec
+        }
+    }
     if (currentTotal === 0) {
         return {
             action: "reset",
@@ -862,14 +872,15 @@ function evaluateNotification(state) {
         }
     }
 
+    var lastNotifiedTotal = shouldNotify ? currentTotal : Math.min(state.lastNotifiedTotal, currentTotal)
     return {
         action: shouldNotify ? (isCritical ? "notify_critical" : "notify_normal") : "noop",
         shouldNotify: shouldNotify,
         isCritical: isCritical,
         hasSecurity: hasSecurity,
         currentTotal: currentTotal,
-        previousTotal: currentTotal,
-        lastNotifiedTotal: shouldNotify ? currentTotal : state.lastNotifiedTotal,
+        previousTotal: state.partial ? Math.max(state.previousTotal, currentTotal) : currentTotal,
+        lastNotifiedTotal: state.partial ? Math.max(state.lastNotifiedTotal, lastNotifiedTotal) : lastNotifiedTotal,
         lastNotifiedHasSecurity: (shouldNotify && isCritical) ? true : lastHasSec
     }
 }
@@ -883,6 +894,13 @@ function buildSafeReadCmd(filePath, tag) {
 function buildSafeReadAndRemoveCmd(filePath, tag) {
     var tagSuffix = tag ? (" # " + String(tag).replace(/[^a-zA-Z0-9._:-]/g, "_")) : ""
     var inner = "f='" + bashEscape(filePath) + "'; if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\" 2>/dev/null || true; rm -f \"$f\" 2>/dev/null || true; fi" + tagSuffix
+    return "bash -c '" + bashEscape(inner) + "'"
+}
+
+// Reads and removes the error log of a job that is only known by the nonce in its unit name.
+function buildReadJobLogCmd(logDir, nonce) {
+    var inner = "for f in '" + bashEscape(logDir) + "'/aptupdate_*_" + String(nonce).replace(/[^a-zA-Z0-9_-]/g, "") + ".log; do " +
+        "if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\"; rm -f \"$f\"; fi; done"
     return "bash -c '" + bashEscape(inner) + "'"
 }
 
@@ -1013,6 +1031,15 @@ function buildAptRefreshCmd(opts) {
         "[ $rc -eq 0 ] && say \"refreshed: $1\"; " +
         "say \"failed: $1 exit $rc: $(printf '%s' \"$out\" | brief)\""
     return "timeout --kill-after=5s " + APT_REFRESH_TIMEOUT_SEC + "s bash -c '" + bashEscape(inner) + "'"
+}
+
+// legacyPath: versions up to 1.3.5 shared one cache between all widgets. A widget without its own cache may start from
+// it, but not from one so old that it lists packages long since updated.
+function buildCacheReadCmd(cacheFilePath, legacyPath) {
+    var inner = "f='" + bashEscape(cacheFilePath) + "'; old='" + bashEscape(legacyPath) + "'; " +
+        "if [ ! -e \"$f\" ] && [ -n \"$(find \"$old\" -maxdepth 0 -mtime -7 2>/dev/null)\" ]; then f=\"$old\"; fi; " +
+        "if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\" 2>/dev/null || true; fi"
+    return "bash -c '" + bashEscape(inner) + "'"
 }
 
 var CACHE_CHUNK_MAX_BYTES = 49152

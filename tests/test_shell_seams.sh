@@ -2002,6 +2002,65 @@ else
 	pass "Terminal update result reaches the rc file when the terminal itself exits 0"
 fi
 
+# Test 37: which processes count as a running package manager. fuser cannot see root's files here, so ps decides.
+BAD37=""
+CHECK_LOCK37="$(get_cmd check_lock)"
+mkdir -p "$TMP_ROOT/bin37"
+for b in bash sh awk grep; do ln -sf "$(command -v "$b")" "$TMP_ROOT/bin37/$b"; done
+printf '#!/bin/sh\nexit 1\n' >"$TMP_ROOT/bin37/fuser"
+cp "$TMP_ROOT/bin37/fuser" "$TMP_ROOT/bin37/pgrep"
+printf '#!/bin/sh\necho "$PS37"\n' >"$TMP_ROOT/bin37/ps"
+chmod +x "$TMP_ROOT/bin37/fuser" "$TMP_ROOT/bin37/pgrep" "$TMP_ROOT/bin37/ps"
+while IFS='|' read -r want line; do
+	got="$(PS37="$line" PATH="$TMP_ROOT/bin37" /bin/sh -c "$CHECK_LOCK37" 2>&1)"
+	[[ "$got" == "$want" ]] || BAD37+=" [$line: got '$got', want $want]"
+done <<'EOF'
+1|dpkg            /usr/bin/dpkg --configure -a
+1|aptitude        aptitude
+1|synaptic        synaptic
+1|aptd            /usr/bin/python3 /usr/sbin/aptd
+1|unattended-upgr /usr/bin/python3 /usr/bin/unattended-upgrade
+1|python3         /usr/bin/python3 /usr/bin/nala upgrade
+1|apt-get         apt-get upgrade -yq
+0|apt-get         apt-get -s --with-new-pkgs upgrade
+0|unattended-upgr /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+0|packagekitd     /usr/libexec/packagekitd
+0|systemd         /sbin/init
+EOF
+if [[ -n "$BAD37" ]]; then
+	fail "package manager detection:$BAD37"
+else
+	pass "Package manager detection knows every front end and ignores idle helpers"
+fi
+
+# Test 38: cache fallback to the file shared by versions up to 1.3.5, and the log of a job from before a restart
+BAD38=""
+DIR38="$TMP_ROOT/state38"
+mkdir -p "$DIR38"
+READ38="$(get_cmd cache_read)"
+READ38="${READ38//\/__STATE_DIR__/$DIR38}"
+echo legacy >"$DIR38/cache.json"
+[[ "$(bash -c "$READ38")" == legacy ]] || BAD38+=" [recent legacy cache not used]"
+touch -d '8 days ago' "$DIR38/cache.json"
+[[ -z "$(bash -c "$READ38")" ]] || BAD38+=" [old legacy cache used]"
+echo own >"$DIR38/7.cache.json"
+touch "$DIR38/cache.json"
+[[ "$(bash -c "$READ38")" == own ]] || BAD38+=" [own cache must win]"
+rm "$DIR38/7.cache.json"
+ln -s "$DIR38/cache.json" "$DIR38/7.cache.json"
+[[ -z "$(bash -c "$READ38")" ]] || BAD38+=" [symlink followed]"
+LOG38="$(get_cmd job_log_read)"
+LOG38="${LOG38//\/__STATE_DIR__/$DIR38}"
+echo mine >"$DIR38/aptupdate_all_7_100_1.log"
+echo other >"$DIR38/aptupdate_all_7_100_2.log"
+[[ "$(bash -c "$LOG38")" == mine ]] || BAD38+=" [wrong job log]"
+[[ ! -e "$DIR38/aptupdate_all_7_100_1.log" && -e "$DIR38/aptupdate_all_7_100_2.log" ]] || BAD38+=" [wrong log removed]"
+if [[ -n "$BAD38" ]]; then
+	fail "cache and job log reads:$BAD38"
+else
+	pass "Cache fallback and job log reads pick the right file"
+fi
+
 if [[ "$FAILURES" -ne 0 ]]; then
 	echo "TOTAL SHELL SEAM FAILURES: $FAILURES"
 	exit 1

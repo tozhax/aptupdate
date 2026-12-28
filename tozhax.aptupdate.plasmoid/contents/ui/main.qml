@@ -25,7 +25,9 @@ PlasmoidItem {
         }
         return base ? (base + "/tozhax.aptupdate.plasmoid") : ""
     }
-    readonly property string cacheFilePath: cacheDir ? (cacheDir + "/cache.json") : ""
+    // One file per widget: two widgets can have different sources enabled.
+    readonly property string instanceId: String(plasmoid.id !== undefined ? plasmoid.id : "p").replace(/[^a-zA-Z0-9_-]/g, "")
+    readonly property string cacheFilePath: cacheDir ? (cacheDir + "/" + instanceId + ".cache.json") : ""
 
     readonly property string logDir: {
         var runtime = StandardPaths.writableLocation(StandardPaths.RuntimeLocation).toString().replace(/^file:\/\//, "")
@@ -84,6 +86,11 @@ PlasmoidItem {
             main.dismissedLongRunningMsg = false
         }
     }
+
+    // On the desktop the widget is always expanded; only a popup is something the user has open for a while.
+    readonly property bool popupOpen: main.expanded && plasmoid.formFactor !== PlasmaCore.Types.Planar
+
+    readonly property bool isBusy: main.isInstalling || main.isOnUpdate || main.isChecking
 
     onIsPkgManagerBusyChanged: {
         if (!isPkgManagerBusy) {
@@ -160,8 +167,17 @@ PlasmoidItem {
         cmd.errorStatus(main.hasError)
     }
 
+    function isSourceEnabled(repo) {
+        if (repo === "snap") return main.enableSnapUpdates
+        if (repo === "flatpak") return main.enableFlatpakUpdates
+        if (repo === "fwupd") return main.enableFwupdUpdates
+        return true
+    }
+
     function setCheckError(repo, err, errMsg) {
         if (!repo || (repo !== "apt" && repo !== "snap" && repo !== "flatpak" && repo !== "fwupd")) return
+        // A check can still fail after its source was turned off.
+        if (err && !main.isSourceEnabled(repo)) return
         var cCopy = Object.assign({}, main.checkErrors)
         var mCopy = Object.assign({}, main.checkErrorMessages)
         cCopy[repo] = Boolean(err)
@@ -253,9 +269,16 @@ PlasmoidItem {
         main.recomputeErrorState()
     }
 
-    function clearPendingRetries() {
+    // recordErrors: the retries will not run, so their sources must be shown as failed instead of healthy.
+    function clearPendingRetries(recordErrors) {
+        const dropped = retryTimer.pendingJobs
         retryTimer.stop()
         retryTimer.pendingJobs = []
+        if (recordErrors) {
+            for (const job of dropped) {
+                main.setCheckError(job.repo, true, job.errDetail || i18n("Update check interrupted by installation."))
+            }
+        }
         main.retryCounts = ({})
         main.anyCheckSucceededThisCycle = false
     }
@@ -283,6 +306,7 @@ PlasmoidItem {
 
     function abortUpdate() {
         if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - aborting update operations", true)
+        var mayContinue = false
         var units = []
         var pgidFiles = []
         var tempFiles = []
@@ -293,6 +317,9 @@ PlasmoidItem {
                 if (entry.role === "helper" && (entry.repo === "detached-terminal" || entry.repo === "release-upgrade")) {
                     preservedDetached[k] = entry
                     continue
+                }
+                if (entry.role === "update" && entry.silent && (entry.adopted || entry.repo !== "flatpak")) {
+                    mayContinue = true
                 }
                 if (entry.unitName && units.indexOf(entry.unitName) === -1) {
                     units.push(entry.unitName)
@@ -351,7 +378,10 @@ PlasmoidItem {
             execTaggedJob(CmdBuilder.buildSafeRemoveCmd(tempFiles[tf]), "helper", "abort-clean")
         }
         updater.checkLock()
-        sendNotify(i18n("Update Aborted"), i18n("Update operation was cancelled."), "dialog-warning", "normal")
+        recheckTimer.restart()
+        sendNotify(i18n("Update Aborted"), mayContinue
+            ? i18n("Update tracking was cancelled. A system package operation that has already started may still finish.")
+            : i18n("Update operation was cancelled."), "dialog-warning", "normal")
     }
 
     function hasPendingProviderProbes() {
@@ -399,6 +429,7 @@ PlasmoidItem {
         } else if (!main.isRetrying && !main.connectivityProbePending) {
             main.anyCheckSucceededThisCycle = false
         }
+        Qt.callLater(main.runPendingAutoCheck)
     }
 
     property bool isInitialized: false
@@ -508,7 +539,9 @@ PlasmoidItem {
             main.listSnap = ""
             main.setCheckError("snap", false)
             cmd.totalSnap("0")
-        } else if (main.hasSnap && !main.isInstalling && !main.isOnUpdate && !main.isChecking) {
+        } else if (main.isBusy) {
+            main.pendingAutoCheck = true
+        } else if (main.hasSnap) {
             updater.countSnap()
         }
     }
@@ -520,7 +553,9 @@ PlasmoidItem {
             main.listFlatpak = ""
             main.setCheckError("flatpak", false)
             cmd.totalFlatpak("0")
-        } else if (main.hasFlatpak && !main.isInstalling && !main.isOnUpdate && !main.isChecking) {
+        } else if (main.isBusy) {
+            main.pendingAutoCheck = true
+        } else if (main.hasFlatpak) {
             updater.countFlatpak()
         }
     }
@@ -532,7 +567,9 @@ PlasmoidItem {
             main.listFwupd = ""
             main.setCheckError("fwupd", false)
             cmd.totalFwupd("0")
-        } else if (main.hasFwupd && !main.isInstalling && !main.isOnUpdate && !main.isChecking) {
+        } else if (main.isBusy) {
+            main.pendingAutoCheck = true
+        } else if (main.hasFwupd) {
             updater.countFwupd()
         }
     }
@@ -549,7 +586,11 @@ PlasmoidItem {
     property int lastNotifiedTotal: 0
     property bool lastNotifiedHasSecurity: false
     property var retryCounts: ({})
+    // A full check that could not start yet. Only refreshAll() clears it, once a check has really started.
     property bool pendingAutoCheck: false
+    property double startedMs: 0
+    property double lastCheckAttemptMs: 0
+    property double deferredSinceMs: 0
     property bool isPrewarmed: false
     property var updatingRepos: ({ "apt": false, "snap": false, "flatpak": false })
     property var updatingPackages: ({})
@@ -640,6 +681,8 @@ PlasmoidItem {
                         anyRcPoll = true
                     }
                 }
+                // After a restart it is not known what a cancel would interrupt, so it asks first like a terminal does.
+                if (jobEntry.adopted) anyTerminal = true
             }
         }
         main.hasActiveSilentUpdate = busy && anySilent
@@ -691,7 +734,8 @@ PlasmoidItem {
             rcFile: (extra && extra.rcFile) ? extra.rcFile : "",
             pollRc: Boolean(extra && extra.pollRc),
             targetedRepos: (extra && Array.isArray(extra.targetedRepos)) ? extra.targetedRepos : [],
-            skippedRepos: (extra && Array.isArray(extra.skippedRepos)) ? extra.skippedRepos : []
+            skippedRepos: (extra && Array.isArray(extra.skippedRepos)) ? extra.skippedRepos : [],
+            adopted: Boolean(extra && extra.adopted)
         }
         var jobs = Object.assign({}, main.activeUpdateJobs)
         jobs[sourceCmd] = info
@@ -710,6 +754,44 @@ PlasmoidItem {
             main.setRepoUpdating(repo, true)
         } else if (type === "single") {
             main.setPackageUpdating(repo, name, appId, true)
+        }
+    }
+
+    // Updates run in their own systemd scope and outlive plasmashell. After a restart they are tracked again until the
+    // scope ends, so the widget neither offers a second update nor hides that one is running.
+    readonly property string adoptScanCmd: "systemctl --user list-units --plain --no-legend 'aptupdate-job-*.scope' 2>/dev/null || true"
+
+    function syncAdoptedJobs(unitList, adoptNew) {
+        const alive = String(unitList).split("\n").map(function (l) { return l.trim().split(/\s+/)[0].replace(/\.scope$/, "") })
+        if (adoptNew) {
+            for (const unit of alive) {
+                const match = unit.match(/^aptupdate-job-(silent|term)-(.+)$/)
+                if (!match || !match[2].startsWith(main.instanceId + "_")) continue
+                main.registerUpdateJob("adopted:" + unit, "all", null, "", "", "", {
+                    silent: match[1] === "silent",
+                    unitName: unit,
+                    rcFile: (match[1] === "term" && main.logDir) ? (main.logDir + "/aptupdate_rc_" + match[2]) : "",
+                    adopted: true
+                })
+            }
+            return
+        }
+        for (const key in main.activeUpdateJobs) {
+            const job = main.activeUpdateJobs[key]
+            if (!job.adopted || alive.indexOf(job.unitName) !== -1) continue
+            const jobs = Object.assign({}, main.activeUpdateJobs)
+            delete jobs[key]
+            main.activeUpdateJobs = jobs
+            const reg = Object.assign({}, main.activeJobsRegistry)
+            delete reg[key]
+            main.activeJobsRegistry = reg
+            if (job.rcFile) {
+                execTaggedJob(CmdBuilder.buildSafeReadAndRemoveCmd(job.rcFile, "final"), "helper", "term-rc-read", { job: job })
+            } else if (job.silent && main.logDir) {
+                const nonce = job.unitName.replace("aptupdate-job-silent-", "")
+                execTaggedJob(CmdBuilder.buildReadJobLogCmd(main.logDir, nonce), "helper", "adopted-log-read")
+            }
+            main.triggerPostUpdateRefresh(job)
         }
     }
 
@@ -881,6 +963,12 @@ PlasmoidItem {
             if (main.lastCheckIso) {
                 main.refreshLastCheckTime()
                 main.hasCheckedOnce = !main.lastCheckOffline
+                main.lastCheckAttemptMs = new Date(main.lastCheckIso).getTime()
+            }
+            for (const repo in (data.checkErrors || {})) {
+                if (data.checkErrors[repo] === true) {
+                    main.setCheckError(repo, true, i18n("Update check failed for this source. Refresh to retry."))
+                }
             }
             if (main.startupCheckMode !== 1 && main.startupCheckMode !== 2) {
                 const cachedTotal = (parseInt(main.tApt, 10) || 0) +
@@ -923,8 +1011,7 @@ PlasmoidItem {
             main.finishInitialCacheLoad()
             return
         }
-        var inner = "f='" + CmdBuilder.bashEscape(main.cacheFilePath) + "'; if [ -f \"$f\" ] && [ ! -L \"$f\" ] && [ -O \"$f\" ]; then cat \"$f\" 2>/dev/null || true; fi"
-        var readCmd = "bash -c '" + CmdBuilder.bashEscape(inner) + "'"
+        var readCmd = CmdBuilder.buildCacheReadCmd(main.cacheFilePath, main.cacheDir + "/cache.json")
         cacheSource.pendingOps[readCmd] = "read"
         cacheSource.connectSource(readCmd)
     }
@@ -954,12 +1041,11 @@ PlasmoidItem {
         var payloadJson = main.pendingCacheWriteJson
         main.pendingCacheWriteJson = ""
         main.cacheWriteSeq += 1
-        var instId = String(plasmoid.id !== undefined ? plasmoid.id : "p").replace(/[^a-zA-Z0-9_-]/g, "")
         var plan = CmdBuilder.buildCacheWriteCommands(
             main.cacheDir,
             main.cacheFilePath,
             payloadJson,
-            instId + "_" + String(main.cacheWriteSeq) + "_" + String(Date.now())
+            main.instanceId + "_" + String(main.cacheWriteSeq) + "_" + String(Date.now())
         )
         if (!plan.commands || plan.commands.length === 0) return
         main.cacheWriteStageFile = plan.stageFile || ""
@@ -982,6 +1068,7 @@ PlasmoidItem {
             listFwupd: fwupdEnabled ? (main.listFwupd || "") : "",
             lastCheckIso: String(isoStr || ""),
             lastCheckOffline: Boolean(main.lastCheckOffline),
+            checkErrors: main.checkErrors,
             lastNotifiedReleaseUpgradeVersion: main.lastNotifiedReleaseUpgradeVersion || ""
         }
         main.pendingCacheWriteJson = JSON.stringify(payload)
@@ -1061,6 +1148,8 @@ PlasmoidItem {
         main.anyCheckSucceededThisCycle = false
         main.lockBlockedUpdate = false
         main.pendingAutoCheck = false
+        main.deferredSinceMs = 0
+        main.lastCheckAttemptMs = Date.now()
         main.clearPendingRetries()
         if (startupDelayTimer.running) {
             startupDelayTimer.stop()
@@ -1088,13 +1177,48 @@ PlasmoidItem {
         debug.log("APTUPDATE - " + plasmoid.id + " - APT list refresh " + status, !refreshed && !status.startsWith("fresh:"))
     }
 
-    function triggerAutoCheck() {
-        if (main.expanded) {
-            if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - popup is expanded, deferring auto-check", false)
+    readonly property double checkIntervalMs: {
+        const unit = main.intervalUnitConfig === 1 ? 3600000 : (main.intervalUnitConfig === 2 ? 86400000 : 60000)
+        return Math.max(60000, (main.intervalConfig || 30) * unit)
+    }
+
+    // Automatic checks wait for the startup delay. Without a startup check, an overdue one still waits 10 minutes.
+    function isStartupHold(nowMs) {
+        if (main.startupCheckMode === 1) return false
+        const hold = main.startupCheckMode === 2 ? main.startupDelaySeconds * 1000 : Math.min(main.checkIntervalMs, 600000)
+        return nowMs >= main.startedMs && nowMs < main.startedMs + hold
+    }
+
+    // Wall-clock time, so that suspended and powered-off hours count. A clock that was set back makes a check due.
+    function isCheckDue(nowMs) {
+        const elapsed = nowMs - main.lastCheckAttemptMs
+        return !main.isStartupHold(nowMs) && (elapsed < 0 || elapsed >= main.checkIntervalMs)
+    }
+
+    function requestCheck() {
+        if (main.isBusy) {
             main.pendingAutoCheck = true
-            return
+        } else {
+            main.refreshAll(true)
         }
-        main.refreshAll(true)
+    }
+
+    function runPendingAutoCheck() {
+        if (main.pendingAutoCheck && !main.popupOpen && !main.isBusy && !main.isRetrying) main.refreshAll(true)
+    }
+
+    // An open popup defers the check so the list does not change under the user, but for one interval at most.
+    function triggerAutoCheck() {
+        if (main.popupOpen) {
+            const nowMs = Date.now()
+            if (main.deferredSinceMs === 0) main.deferredSinceMs = nowMs
+            main.pendingAutoCheck = true
+            if (Math.abs(nowMs - main.deferredSinceMs) < main.checkIntervalMs) {
+                if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - popup is expanded, deferring auto-check", false)
+                return
+            }
+        }
+        main.requestCheck()
     }
 
     function sendNotify(title, message, icon, urgency) {
@@ -1112,7 +1236,8 @@ PlasmoidItem {
         const res = CmdBuilder.evaluateNotification({
             notifyOnUpdates: plasmoid.configuration.notifyOnUpdates,
             busy: (main.activeJobs > 0 || main.isChecking || main.isRetrying || main.isInstalling || main.isOnUpdate),
-            expanded: main.expanded,
+            expanded: main.popupOpen,
+            partial: main.hasAnyRepoCheckError(),
             numApt: effApt,
             numSnap: effSnap,
             numFlatpak: effFlatpak,
@@ -1136,7 +1261,7 @@ PlasmoidItem {
             if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - popup is expanded, suppressing notification", false)
             return
         }
-        if (res.action === "reset" || res.action === "below_threshold") {
+        if (res.action === "reset" || res.action === "below_threshold" || res.action === "keep") {
             main.lastNotifiedTotal = res.lastNotifiedTotal
             main.lastNotifiedHasSecurity = res.lastNotifiedHasSecurity
             main.previousTotal = res.previousTotal
@@ -1210,12 +1335,41 @@ PlasmoidItem {
 
     Timer {
         id: busyPollTimer
+        objectName: "busyPollTimer"
         interval: 5000
         repeat: true
-        running: main.isPkgManagerBusy && !main.isInstalling && !main.isOnUpdate
+        running: (main.isPkgManagerBusy || main.popupOpen) && !main.isBusy
         onTriggered: {
             updater.checkLock()
         }
+    }
+
+    // Packages may have changed outside the widget: a cancelled update went on, or another package manager finished.
+    property bool lockHeldByOther: false
+    Timer {
+        id: recheckTimer
+        objectName: "recheckTimer"
+        interval: 5000
+        onTriggered: main.requestCheck()
+    }
+
+    Timer {
+        id: offlinePollTimer
+        objectName: "offlinePollTimer"
+        interval: 30000
+        repeat: true
+        running: (main.lastCheckOffline || main.connectivityError) && !main.isBusy
+        // The suffix keeps this command apart from the check's own probe: jobs are tracked by their command text.
+        onTriggered: main.execTaggedJob(updater.connectivityCmd + " # offline-poll", "helper", "offline-poll")
+    }
+
+    readonly property bool hasAdoptedJobs: Object.keys(main.activeUpdateJobs).some(function (key) { return main.activeUpdateJobs[key].adopted })
+    Timer {
+        objectName: "adoptedPollTimer"
+        interval: 5000
+        repeat: true
+        running: main.hasAdoptedJobs
+        onTriggered: main.execTaggedJob(main.adoptScanCmd, "helper", "adopt-poll")
     }
 
     Timer {
@@ -1254,7 +1408,7 @@ PlasmoidItem {
                 }
                 const hadSuccess = main.anyCheckSucceededThisCycle
                 main.anyCheckSucceededThisCycle = false
-                main.clearPendingRetries()
+                main.clearPendingRetries(true)
                 main.activeCheckSources = ({})
                 main.activeCheckJobs = 0
                 main.connectivityProbePending = false
@@ -1281,6 +1435,7 @@ PlasmoidItem {
                     main.saveCache()
                     notifyDebounceTimer.restart()
                 }
+                Qt.callLater(main.runPendingAutoCheck)
             }
         }
     }
@@ -1389,6 +1544,7 @@ PlasmoidItem {
                 isUpdating(false)
                 main.isChecking = false
                 checkingStatus(false)
+                Qt.callLater(main.runPendingAutoCheck)
             }
         }
 
@@ -1457,10 +1613,11 @@ PlasmoidItem {
                 } else if (reg.repo === "apt-index") {
                     var tsTrim = outStr.trim()
                     if (/^\d+$/.test(tsTrim) && parseInt(tsTrim, 10) > 0) {
-                        var epochSec = parseInt(tsTrim, 10)
-                        var ageDays = Math.max(0, Math.floor((Math.floor(Date.now() / 1000) - epochSec) / 86400))
-                        main.aptIndexAgeDays = ageDays
-                        main.aptIndexStale = (ageDays > 3)
+                        const ageSec = Math.max(0, Math.floor(Date.now() / 1000) - parseInt(tsTrim, 10))
+                        // Lists younger than the configured refresh age are left alone on purpose, so they are not stale.
+                        const refreshAgeSec = plasmoid.configuration.refreshAptLists ? plasmoid.configuration.aptListMaxAgeMinutes * 60 : 0
+                        main.aptIndexAgeDays = Math.floor(ageSec / 86400)
+                        main.aptIndexStale = ageSec > Math.max(3 * 86400, refreshAgeSec)
                     } else {
                         main.aptIndexAgeDays = 0
                         main.aptIndexStale = false
@@ -1472,12 +1629,26 @@ PlasmoidItem {
             if (reg && reg.role === "helper") {
                 if (reg.repo === "lock") {
                     main.isPkgManagerBusy = (outStr.trim() === "1")
+                    if (!main.isPkgManagerBusy) {
+                        if (main.lockHeldByOther) recheckTimer.restart()
+                        main.lockHeldByOther = false
+                    } else if (!main.isBusy) {
+                        // A lock seen during a check can be the check's own PackageKit refresh.
+                        main.lockHeldByOther = true
+                    }
+                } else if (reg.repo === "offline-poll") {
+                    if (outStr.trim() === "1" && !main.isStartupHold(Date.now())) main.requestCheck()
+                } else if (reg.repo === "adopt-scan" || reg.repo === "adopt-poll") {
+                    main.syncAdoptedJobs(outStr, reg.repo === "adopt-scan")
+                } else if (reg.repo === "adopted-log-read") {
+                    if (outStr.trim() !== "") main.handleSilentUpdateError(outStr, [], "")
                 } else if (reg.repo === "reboot-check") {
                     const isReboot = (outStr.trim() === "1")
-                    if (isReboot && !main.previousRebootRequired && plasmoid.configuration.notifyOnRebootRequired && !main.expanded) {
+                    if (isReboot && !main.previousRebootRequired && plasmoid.configuration.notifyOnRebootRequired && !main.popupOpen) {
                         sendNotify(i18n("System Restart Required"), i18n("A system restart is required to complete updates."), "system-reboot", "normal")
                     }
-                    main.previousRebootRequired = isReboot
+                    // With the popup open the notification is only postponed to the next check.
+                    main.previousRebootRequired = isReboot && (main.previousRebootRequired || !main.popupOpen)
                     main.rebootRequired = isReboot
                     rebootStatus(main.rebootRequired)
                 } else if (reg.repo === "release-check") {
@@ -1486,7 +1657,7 @@ PlasmoidItem {
                     if (match && match[1]) {
                         main.releaseUpgradeAvailable = true
                         main.releaseUpgradeVersion = match[1].trim()
-                        if (main.lastNotifiedReleaseUpgradeVersion !== main.releaseUpgradeVersion && plasmoid.configuration.notifyOnReleaseUpgrade && !main.expanded) {
+                        if (main.lastNotifiedReleaseUpgradeVersion !== main.releaseUpgradeVersion && plasmoid.configuration.notifyOnReleaseUpgrade && !main.popupOpen) {
                             sendNotify(i18n("Distribution Upgrade Available"), i18n("Ubuntu %1 is now available for upgrade.", main.releaseUpgradeVersion), "system-software-update", "normal")
                             main.lastNotifiedReleaseUpgradeVersion = main.releaseUpgradeVersion
                         }
@@ -1802,22 +1973,17 @@ PlasmoidItem {
     }
 
     Timer {
-        id: timer
-        interval: {
-            let mult = 60000
-            if (main.intervalUnitConfig === 1) {
-                mult = 3600000
-            } else if (main.intervalUnitConfig === 2) {
-                mult = 86400000
-            }
-            return Math.min(2147483647, Math.max(60000, (main.intervalConfig || 30) * mult))
-        }
+        objectName: "checkTimer"
+        interval: 60000
         running: true
         repeat: true
-        triggeredOnStart: false
         onTriggered: {
             main.refreshLastCheckTime()
-            main.triggerAutoCheck()
+            if (main.isCheckDue(Date.now())) {
+                main.triggerAutoCheck()
+            } else {
+                main.runPendingAutoCheck()
+            }
         }
     }
 
@@ -1825,10 +1991,14 @@ PlasmoidItem {
         if (main.expanded) {
             main.refreshLastCheckTime()
             main.isPrewarmed = true
-        } else if (main.pendingAutoCheck) {
-            main.pendingAutoCheck = false
-            if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - popup closed, executing deferred auto-check", false)
-            main.refreshAll(true)
+        }
+    }
+
+    onPopupOpenChanged: {
+        if (!main.popupOpen) {
+            main.runPendingAutoCheck()
+        } else if (!main.isBusy) {
+            updater.checkLock()
         }
     }
 
@@ -1915,6 +2085,8 @@ PlasmoidItem {
 
     Component.onCompleted: {
         main.isInitialized = true
+        main.startedMs = Date.now()
+        main.execTaggedJob(main.adoptScanCmd, "helper", "adopt-scan")
         if (main.startupCheckMode === 1) {
             main.deferredStartupRefresh = true
             startupCacheFallbackTimer.start()
