@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
-import org.kde.kquickcontrols as KQuickControls
 import org.kde.plasma.plasmoid
 
 Kirigami.ScrollablePage {
@@ -16,16 +15,16 @@ Kirigami.ScrollablePage {
   property alias cfg_separator: separator.text
 
   property alias cfg_mainDot: mainDot.checked
-  property alias cfg_mainDotColor: mainDotColor.color
+  property alias cfg_mainDotColor: mainDotColor.value
   property alias cfg_mainDotUseCustomColor: mainDotUseCustomColor.checked
   property alias cfg_mainDotPosition: mainDotPosition.currentIndex
 
   property alias cfg_secondDot: secondDot.checked
-  property alias cfg_secondDotColor: secondDotColor.color
+  property alias cfg_secondDotColor: secondDotColor.value
   property alias cfg_secondDotUseCustomColor: secondDotUseCustomColor.checked
   property alias cfg_secondDotPosition: secondDotPosition.currentIndex
 
-  property alias cfg_iconColor: iconColor.color
+  property alias cfg_iconColor: iconColor.value
   property alias cfg_iconUseCustomColor: iconUseCustomColor.checked
 
   property alias cfg_hideOnZero: hideOnZero.checked
@@ -189,6 +188,7 @@ Kirigami.ScrollablePage {
         ConfigIcon {
           id: configMainIconField
           Layout.alignment: Qt.AlignHCenter
+          label: i18n("Main icon: ")
           defaultValue: "software-update-available.svg"
         }
       }
@@ -206,6 +206,7 @@ Kirigami.ScrollablePage {
         ConfigIcon {
           id: configSecondaryIconField
           Layout.alignment: Qt.AlignHCenter
+          label: i18n("Refresh icon: ")
           defaultValue: "view-refresh.svg"
         }
       }
@@ -221,8 +222,9 @@ Kirigami.ScrollablePage {
         checked: false
       }
 
-      KQuickControls.ColorButton {
+      ConfigColorButton {
         id: iconColor
+        label: iconUseCustomColor.text
         enabled: iconUseCustomColor.checked
       }
     }
@@ -268,13 +270,15 @@ Kirigami.ScrollablePage {
           checked: false
         }
 
-        KQuickControls.ColorButton {
+        ConfigColorButton {
           id: mainDotColor
+          label: mainDotUseCustomColor.text
           enabled: mainDotUseCustomColor.checked
         }
 
         Controls.ComboBox {
           id: mainDotPosition
+          Accessible.name: mainDot.text
           enabled: mainDot.checked
           model: [i18n("Top Right"), i18n("Top Left"), i18n("Bottom Right"), i18n("Bottom Left")]
           onActivated: cfg_mainDotPosition = currentIndex
@@ -283,7 +287,7 @@ Kirigami.ScrollablePage {
 
       Controls.CheckBox {
         id: secondDot
-        text: i18n("Separate the dot between the two commands")
+        text: i18n("Show a second dot for Snap, Flatpak and firmware updates")
         checked: false
         visible: mainDot.checked
       }
@@ -298,13 +302,15 @@ Kirigami.ScrollablePage {
           checked: false
         }
 
-        KQuickControls.ColorButton {
+        ConfigColorButton {
           id: secondDotColor
+          label: secondDotUseCustomColor.text
           enabled: secondDotUseCustomColor.checked
         }
 
         Controls.ComboBox {
           id: secondDotPosition
+          Accessible.name: secondDot.text
           enabled: secondDot.checked
           model: [i18n("Top Right"), i18n("Top Left"), i18n("Bottom Right"), i18n("Bottom Left")]
           onActivated: cfg_secondDotPosition = currentIndex
@@ -376,6 +382,7 @@ Kirigami.ScrollablePage {
 
         Controls.TextField {
           id: separator
+          Accessible.name: i18n("Separator: ")
           implicitWidth: Kirigami.Units.gridUnit * 6
         }
       }

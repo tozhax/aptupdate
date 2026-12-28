@@ -55,6 +55,9 @@ Item {
 
   property real itemSize: Math.min(row.height, row.width)
 
+  // Separate counts are wider than a square icon: ask the panel for the room instead of drawing over the neighbours.
+  Layout.minimumWidth: (countBadge.visible && countBadge.isSeparateBadge) ? Math.max(row.height, Math.ceil(countBadge.implicitWidth)) : -1
+
   property bool invertMouseAction: plasmoid.configuration.invertMouseAction
   property bool mainIsRefresh: plasmoid.configuration.mainIsRefresh
 
@@ -182,7 +185,7 @@ Item {
       implicitHeight: badgeContent.implicitHeight + verticalPad * 2
       implicitWidth: Math.max(implicitHeight, badgeContent.implicitWidth + horizontalPad * 2)
       height: implicitHeight
-      width: row.isPanelVertical ? Math.min(implicitWidth, container.width) : implicitWidth
+      width: Math.min(implicitWidth, row.isPanelVertical ? container.width : Math.max(container.width, row.width))
       radius: height / 2
       color: customColor
       border.width: isErrorBadge ? 0 : 1
@@ -218,7 +221,7 @@ Item {
           verticalAlignment: Text.AlignVCenter
           wrapMode: Text.NoWrap
           elide: Text.ElideRight
-          Layout.fillWidth: row.isPanelVertical
+          Layout.fillWidth: true
           Layout.alignment: Qt.AlignCenter
         }
       }

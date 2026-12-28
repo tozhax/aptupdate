@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
-import org.kde.kquickcontrols as KQuickControls
 import org.kde.plasma.plasmoid
 
 Kirigami.ScrollablePage {
@@ -10,20 +9,20 @@ Kirigami.ScrollablePage {
     id: popupConfigPage
 
     property alias cfg_nameUseCustomColor: nameUseCustomColor.checked
-    property alias cfg_nameColor: nameColor.color
+    property alias cfg_nameColor: nameColor.value
 
     property alias cfg_sourceUseCustomColor: sourceUseCustomColor.checked
-    property alias cfg_sourceColor: sourceColor.color
+    property alias cfg_sourceColor: sourceColor.value
 
     property alias cfg_fvUseCustomColor: fvUseCustomColor.checked
-    property alias cfg_fvColor: fvColor.color
+    property alias cfg_fvColor: fvColor.value
 
     property alias cfg_separatorUseCustomColor: separatorUseCustomColor.checked
-    property alias cfg_separatorColor: separatorColor.color
+    property alias cfg_separatorColor: separatorColor.value
     property alias cfg_separatorText: separatorText.text
 
     property alias cfg_tvUseCustomColor: tvUseCustomColor.checked
-    property alias cfg_tvColor: tvColor.color
+    property alias cfg_tvColor: tvColor.value
 
     property alias cfg_groupUpdates: groupUpdatesBox.checked
     property alias cfg_adaptiveGrouping: adaptiveGroupingBox.checked
@@ -213,8 +212,9 @@ Kirigami.ScrollablePage {
                 checked: false
             }
 
-            KQuickControls.ColorButton {
+            ConfigColorButton {
                 id: nameColor
+                label: nameUseCustomColor.text
                 enabled: nameUseCustomColor.checked
             }
         }
@@ -229,8 +229,9 @@ Kirigami.ScrollablePage {
                 checked: false
             }
 
-            KQuickControls.ColorButton {
+            ConfigColorButton {
                 id: sourceColor
+                label: sourceUseCustomColor.text
                 enabled: sourceUseCustomColor.checked
             }
         }
@@ -245,8 +246,9 @@ Kirigami.ScrollablePage {
                 checked: false
             }
 
-            KQuickControls.ColorButton {
+            ConfigColorButton {
                 id: fvColor
+                label: fvUseCustomColor.text
                 enabled: fvUseCustomColor.checked
             }
         }
@@ -261,8 +263,9 @@ Kirigami.ScrollablePage {
                 checked: false
             }
 
-            KQuickControls.ColorButton {
+            ConfigColorButton {
                 id: separatorColor
+                label: separatorUseCustomColor.text
                 enabled: separatorUseCustomColor.checked
             }
         }
@@ -283,8 +286,9 @@ Kirigami.ScrollablePage {
                 checked: false
             }
 
-            KQuickControls.ColorButton {
+            ConfigColorButton {
                 id: tvColor
+                label: tvUseCustomColor.text
                 enabled: tvUseCustomColor.checked
             }
         }
@@ -320,6 +324,7 @@ Kirigami.ScrollablePage {
 
             Controls.SpinBox {
                 id: adaptiveGroupingThresholdSpin
+                Accessible.name: i18n("Auto-expand threshold: ")
                 from: 1
                 to: 25
                 value: 5

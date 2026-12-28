@@ -13,6 +13,10 @@ Item {
     anchors.centerIn: parent
     property var source
 
+    function isBundled(src) {
+        return src.indexOf("/") === -1 && /\.(svgz?|png|jpe?g|webp|ico)$/i.test(src)
+    }
+
     Kirigami.Icon {
         id: svgItem
         opacity: 1
@@ -22,7 +26,9 @@ Item {
         smooth: true
         isMask: {
             let src = String(root.source || "")
-            return !src.startsWith("/") && !src.startsWith("~/") && !src.includes("://")
+            if (src.startsWith("/") || src.startsWith("~/") || src.includes("://")) return false
+            // Other theme icons keep their own colours, as in the settings preview.
+            return iconUseCustomColor || src === "" || root.isBundled(src) || src.endsWith("-symbolic")
         }
         color: iconUseCustomColor ? iconColor : Kirigami.Theme.textColor
         source: {
@@ -33,7 +39,7 @@ Item {
                 let home = StandardPaths.standardLocations(StandardPaths.HomeLocation)[0].toString().replace(/^file:\/\//, "")
                 return "file://" + home + src.slice(1)
             }
-            if (src.indexOf("/") === -1 && /\.(svgz?|png|jpe?g|webp|ico)$/i.test(src)) {
+            if (root.isBundled(src)) {
                 return Qt.resolvedUrl("../../assets/" + src)
             }
             return src

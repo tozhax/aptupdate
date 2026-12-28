@@ -845,7 +845,7 @@ PlasmoidItem {
     function applyMissingTerminalResult(job, terminalExitCode) {
         const targets = main.jobTargets(job)
         let msg = ""
-        if (job.pollRc) {
+        if (job.pollRc && job.rcFile) {
             msg = i18n("Could not read terminal update exit status.")
         } else if (terminalExitCode !== 0) {
             msg = i18n("Update failed with exit code %1.", terminalExitCode)
@@ -1904,10 +1904,8 @@ PlasmoidItem {
                         if (job.rcFile) execTaggedJob(CmdBuilder.buildSafeRemoveCmd(job.rcFile), "helper", "rc-clean")
                     } else if (job.rcFile) {
                         execTaggedJob(CmdBuilder.buildSafeReadAndRemoveCmd(job.rcFile, "final"), "helper", "term-rc-read", { job: job, outerExitCode: exitCode })
-                    } else if (exitCode !== 0) {
-                        main.applyMissingTerminalResult(job, exitCode)
                     } else {
-                        main.clearJobErrors(job)
+                        main.applyMissingTerminalResult(job, exitCode)
                     }
                 } else {
                     if (exitCode === 0 || exitCode === 126) {
@@ -2045,8 +2043,14 @@ PlasmoidItem {
     Plasmoid.status: (hasUpdate() || main.hasError || main.rebootRequired || main.releaseUpgradeAvailable) ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 
     compactRepresentation: Compact {}
+    // Plasma reads the size hints from this item; a Loader does not pass on those of the item it loads.
     fullRepresentation: Loader {
         id: fullLoader
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 18
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 12
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 24
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 24
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 35
         active: Boolean(main.expanded || main.isPrewarmed)
         source: "Full.qml"
     }

@@ -46,7 +46,7 @@ ColumnLayout {
             id: tooltipMaintext
             level: 3
             elide: Text.ElideRight
-            text: (main.hasError && root.noUpdateAvailable()) ? i18n("Update Error") : (main.lastCheckOffline ? i18n("Offline") : (root.noUpdateAvailable() ? (root.releaseUpgradeAvailable ? i18n("Upgrade Available") : i18n("No updates available")) : i18n("Updates are available")))
+            text: (main.hasError && root.noUpdateAvailable()) ? i18n("Update Error") : (main.lastCheckOffline ? i18n("Offline") : (root.noUpdateAvailable() ? (root.releaseUpgradeAvailable ? i18n("Upgrade Available") : (main.hasCheckedOnce === false ? i18n("Waiting for update check…") : i18n("No updates available"))) : i18n("Updates are available")))
         }
 
         RowLayout {

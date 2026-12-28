@@ -45,6 +45,9 @@ PlasmaComponents.ItemDelegate {
         text: listItem.sourceCheckErrorText
     }
 
+    Accessible.name: listItem.name
+    Accessible.description: listItem.fv + " → " + listItem.tv
+
     width: ListView.view ? ListView.view.width : (parent ? parent.width : implicitWidth)
 
     function updateOne() {
@@ -155,7 +158,10 @@ PlasmaComponents.ItemDelegate {
                 id: actionToolButton
                 icon.name: listItem.repo === "fwupd" ? "system-software-update" : "system-run-symbolic"
                 display: PlasmaComponents.AbstractButton.IconOnly
-                text: listItem.repo === "fwupd" ? i18n("Open in Discover") : i18n("Update %1", listItem.name)
+                text: listItem.repo === "fwupd" ? i18n("Open in Discover") : i18n("Update")
+                // The button renders its text as rich text, even while only the icon shows. A package name, which its
+                // publisher chooses, must not end up there.
+                Accessible.name: listItem.repo === "fwupd" ? text : i18n("Update %1", listItem.name)
                 enabled: listItem.repo === "fwupd" ? !listItem.sourceCheckFailed : main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
                 onClicked: listItem.repo === "fwupd" ? updater.launchFwupdGuidance(false) : listItem.updateOne()
                 PlasmaComponents.ToolTip {
@@ -166,11 +172,13 @@ PlasmaComponents.ItemDelegate {
                             ? i18n("Open KDE Discover (or terminal) to review and install firmware updates")
                             : ((main.lastCheckOffline || main.connectivityError)
                                 ? i18n("Offline: cannot install updates.")
+                                : main.isChecking
+                                ? i18n("Checking for updates…")
                                 : ((listItem.repo === "apt" && main.isPkgManagerBusy)
                                     ? i18n("Package manager is currently in use by another process.")
                                     : (!main.canUpdatePackage(listItem.repo, listItem.name, listItem.appId)
                                         ? i18n("An update is already in progress.")
-                                        : actionToolButton.text))))
+                                        : i18n("Update %1", listItem.name)))))
                 }
             }
         }

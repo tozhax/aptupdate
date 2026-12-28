@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Layouts
 import QtTest
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid as PlasmoidMod
 import org.kde.plasma.plasma5support as P5S
@@ -42,6 +44,7 @@ Item {
         // Replies in order; the first rule whose text occurs in the command wins.
         readonly property var baseRules: [
             ["notify-send", { stdout: "" }],
+            ["debug.log", { stdout: "" }],
             ["cache.json", { stdout: "" }],
             ["rm -f \"$f\"", { stdout: "" }],
             ["system-sources-refresh", { stdout: "fresh: last refresh 60s ago\n" }],
@@ -88,6 +91,10 @@ Item {
             wait(40)
             log.history = []
             return env.main
+        }
+
+        function init() {
+            failOnWarning(/Binding loop|TypeError|ReferenceError|Cannot assign|Unable to assign/)
         }
 
         function cleanup() {
@@ -615,6 +622,233 @@ Item {
             actions[1].trigger()
             wait(30)
             compare(sent("apt-get -s").length, 1)
+        }
+
+        // --- Popup, panel and settings ----------------------------------------------------------------------------
+
+        function walk(item, pred, out) {
+            out = out || []
+            if (!item) return out
+            if (pred(item) && out.indexOf(item) === -1) out.push(item)
+            for (const list of [item.children, item.contentData]) {
+                for (var i = 0; list && i < list.length; i++) walk(list[i], pred, out)
+            }
+            return out
+        }
+        function showPopup(m, width, height) {
+            var loader = m.fullRepresentation
+            loader.parent = harness
+            loader.width = width || 440
+            loader.height = height || 500
+            m.expanded = true
+            tryVerify(function() { return loader.item !== null })
+            wait(50)
+            return loader.item
+        }
+        function shown(root, text) {
+            return walk(root, function(it) { return it.visible && it.text !== undefined && String(it.text) === text }).length > 0
+        }
+        function card(full, repo) { return walk(full, function(it) { return it.repo === repo && it.openFraction !== undefined })[0] }
+        function rows(full) { return walk(full, function(it) { return typeof it.updateOne === "function" }) }
+        function aptList(n) {
+            var lines = []
+            for (var i = 0; i < n; i++) lines.push("pkg" + i + " 1 -> 2 Ubuntu amd64")
+            return lines.join("\n")
+        }
+
+        function test_popup_size_hints_reach_plasma() {
+            var hints = start({}).fullRepresentation.Layout
+            var unit = Kirigami.Units.gridUnit
+            compare([hints.minimumWidth, hints.minimumHeight, hints.preferredWidth, hints.preferredHeight, hints.maximumWidth].join(),
+                [18 * unit, 12 * unit, 24 * unit, 24 * unit, 35 * unit].join())
+        }
+
+        function test_package_name_is_never_markup() {
+            var m = start({})
+            var name = "X<img src=\"http://127.0.0.1:9/x.png\">"
+            m.tFlatpak = "1"
+            m.listFlatpak = "org.x.App\t" + name + "\tflatpak\t1\t2\tstable"
+            var full = showPopup(m)
+            var row = rows(full)[0]
+            compare(row.name, name)
+            var button = walk(row, function(it) { return it.icon && it.icon.name === "system-run-symbolic" })[0]
+            compare(button.text, "Update")
+            compare(button.Accessible.name, "Update " + name)
+            var raw = walk(full, function(it) { return it.text !== undefined && String(it.text).indexOf("<img") !== -1 && it.textFormat !== Text.PlainText })
+            compare(raw.length, 0)
+        }
+
+        function test_rows_belong_to_the_source_that_listed_them() {
+            var m = start({})
+            m.tApt = "1"
+            m.listApt = "foo 1 -> 2 Acme snap tools:1.0/stable flatpak amd64"
+            compare(rows(showPopup(m)).map(function(r) { return r.repo }).join(), "apt")
+        }
+
+        function test_group_header_works_with_the_keyboard() {
+            var m = start({ adaptiveGrouping: false })
+            m.tApt = "2"
+            m.listApt = aptList(2)
+            var full = showPopup(m)
+            var apt = card(full, "apt")
+            var header = walk(apt, function(it) { return it.activeFocusOnTab && it.Accessible.role === Accessible.Button && it.Accessible.name === "APT (2)" })[0]
+            verify(header, "The header must be reachable with Tab and named for screen readers")
+            compare(header.Accessible.description, "Collapsed")
+            header.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            verify(apt.isExpanded)
+            compare(header.Accessible.description, "Expanded")
+            keyClick(Qt.Key_Return)
+            verify(!apt.isExpanded)
+        }
+
+        function test_reloaded_list_keeps_the_groups_the_user_opened() {
+            var m = start({ adaptiveGroupingThreshold: 5 })
+            m.tApt = "20"
+            m.listApt = aptList(20)
+            var full = showPopup(m)
+            var apt = card(full, "apt")
+            verify(!apt.isExpanded)
+            apt.toggleExpanded()
+            m.listApt = aptList(19)
+            verify(apt.isExpanded, "Updating one package must not close the group")
+            m.listSnap = "a\ta\tsnap\t1\t2"
+            verify(apt.isExpanded)
+            verify(card(full, "snap").isExpanded, "Untouched groups still follow the threshold")
+            m.expanded = false
+            verify(!apt.isExpanded, "Closing the popup resets every group")
+        }
+
+        function test_banners_leave_room_for_the_list() {
+            var m = start({})
+            m.tApt = "3"
+            m.listApt = aptList(3)
+            m.rebootRequired = true
+            m.releaseUpgradeAvailable = true
+            m.aptIndexStale = true
+            m.setCheckError("snap", true, new Array(9).join("a long mirror error message that needs its own line\n"))
+            m.setCheckError("flatpak", true, new Array(9).join("another long error message that needs its own line\n"))
+            var full = showPopup(m, 330, 300)
+            wait(400)
+            var list = walk(full, function(it) { return it.flickable !== undefined && it.visible })[0]
+            verify(list.height >= 80, "Room for the list: " + list.height)
+            var error = walk(full, function(it) { return it.maximumLineCount === 6 })[0]
+            verify(error.truncated, "A long error is shortened")
+        }
+
+        function test_narrow_popup_elides_instead_of_overflowing() {
+            var m = start({ hasFwupd: true, enableFwupdUpdates: true }, [["command -v fwupdmgr ", { stdout: "1\n" }]])
+            m.lastCheckIso = new Date().toISOString()
+            m.lastCheckTime = "a very long localised date and time that does not fit into the narrow header of the popup"
+            m.listFwupd = "d\tDevice\tfwupd\t1\t2"
+            m.setCheckError("fwupd", true, "x")
+            var full = showPopup(m, 18 * Kirigami.Units.gridUnit, 300)
+            wait(50)
+            var over = walk(full, function(it) {
+                return it.visible && it.text && it.width > 0 && it.parent && it.mapToItem(full, 0, 0).x + it.width > full.width + 1
+            }).map(function(it) { return String(it.text) })
+            compare(over.join("|"), "")
+        }
+
+        function test_up_to_date_needs_a_finished_online_check_data() {
+            return [
+                { tag: "checked", prop: "", visible: true },
+                { tag: "offline", prop: "lastCheckOffline", visible: false },
+                { tag: "checking", prop: "isChecking", visible: false },
+                { tag: "installing", prop: "isInstalling", visible: false }
+            ]
+        }
+        function test_up_to_date_needs_a_finished_online_check(data) {
+            var m = start({})
+            m.hasCheckedOnce = true
+            if (data.prop) m[data.prop] = true
+            compare(shown(showPopup(m), "You're up-to-date !"), data.visible)
+        }
+
+        function test_tooltip_does_not_claim_an_unmade_check() {
+            var m = start({})
+            verify(!m.hasCheckedOnce)
+            var tip = m.toolTipItem.item
+            m.toolTipItem.parent = harness
+            verify(shown(tip, "Waiting for update check…") && !shown(tip, "No updates available"))
+            m.hasCheckedOnce = true
+            verify(shown(tip, "No updates available"))
+        }
+
+        function test_row_button_explains_a_running_check() {
+            var m = start({})
+            m.tApt = "1"
+            m.listApt = aptList(1)
+            var row = rows(showPopup(m))[0]
+            var tips = function() { return walk(row, function(it) { return it.icon && it.icon.name === "system-run-symbolic" })[0].resources }
+            var texts = function() {
+                return Array.from(tips()).filter(function(o) { return o && o.text !== undefined }).map(function(o) { return String(o.text) }).join("|")
+            }
+            compare(texts(), "Update pkg0")
+            m.isChecking = true
+            compare(texts(), "Checking for updates…")
+        }
+
+        function test_release_banner_starts_the_upgrade_terminal() {
+            var m = start({}, [["do-release-upgrade", { hold: true }]])
+            m.releaseUpgradeAvailable = true
+            var full = showPopup(m)
+            var banner = walk(full, function(it) { return it.actions && it.actions.length === 1 && it.actions[0].text === "Open in Terminal" })[0]
+            banner.actions[0].trigger()
+            compare(sent("sudo do-release-upgrade").length, 1)
+        }
+
+        function test_separate_counts_get_their_own_room() {
+            var m = start({ separateResult: true, separator: " ~ " })
+            m.tApt = "128"
+            m.tSnap = "12"
+            m.tFlatpak = "14"
+            var compact = m.compactRepresentation
+            compact.parent = harness
+            compact.height = 32
+            compact.width = 32
+            wait(20)
+            var badge = walk(compact, function(it) { return it.isSeparateBadge !== undefined })[0]
+            verify(badge.implicitWidth > 32, "Premise: the counts are wider than the icon")
+            verify(badge.width <= 32, "Must not draw over the neighbours")
+            verify(compact.Layout.minimumWidth >= badge.implicitWidth, "The panel is asked for the room")
+            compact.width = compact.Layout.minimumWidth
+            wait(20)
+            compare(badge.width, badge.implicitWidth)
+            env.cfg.separateResult = false
+            verify(compact.Layout.minimumWidth <= 0, "One number needs no extra room")
+        }
+
+        function test_theme_icons_keep_their_colours_data() {
+            return [
+                { tag: "bundled", src: "software-update-available.svg", custom: false, mask: true },
+                { tag: "symbolic", src: "view-refresh-symbolic", custom: false, mask: true },
+                { tag: "app icon", src: "org.kde.discover", custom: false, mask: false },
+                { tag: "app icon with a custom colour", src: "org.kde.discover", custom: true, mask: true }
+            ]
+        }
+        function test_theme_icons_keep_their_colours(data) {
+            var compact = start({ icon: data.src, iconUseCustomColor: data.custom }).compactRepresentation
+            compare(walk(compact, function(it) { return it.isMask !== undefined && it.smooth && it.parent.iconColor !== undefined })[0].isMask, data.mask)
+        }
+
+        function test_colour_setting_changes_only_when_picked() {
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/ConfigColorButton.qml"))
+            var button = createTemporaryObject(comp, harness, { value: "white", label: "Icon" })
+            compare(button.value, "white", "Loading a page must not count as a change")
+            verify(Qt.colorEqual(button.color, "white"))
+            compare(button.Accessible.name, "Icon")
+            button.accepted("#ff0000")
+            compare(button.value, "#ff0000")
+            button.value = "blue"
+            verify(Qt.colorEqual(button.color, "blue"))
+        }
+
+        function test_debug_log_hides_url_credentials() {
+            var m = start({})
+            m.debugService.log("fetch https://user:secret@example.org/x failed", true)
+            verify(m.debugService.getFormattedLog().indexOf("https://***@example.org/x") !== -1)
+            wait(200)
         }
 
         // --- Command text -----------------------------------------------------------------------------------------

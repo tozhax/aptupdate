@@ -231,6 +231,7 @@ Kirigami.ScrollablePage {
 
           Controls.SpinBox {
             id: updateIntervalSpin
+            Accessible.name: i18n("Update every: ")
             from: 1
             to: updateIntervalUnitCombo.currentIndex === 0 ? 1440 : (updateIntervalUnitCombo.currentIndex === 1 ? 168 : 24)
             editable: true
@@ -238,6 +239,7 @@ Kirigami.ScrollablePage {
 
           Controls.ComboBox {
             id: updateIntervalUnitCombo
+            Accessible.name: i18n("Update every: ")
             model: [i18n("Minute(s)"), i18n("Hour(s)"), i18n("Day(s)")]
           }
         }
@@ -252,6 +254,7 @@ Kirigami.ScrollablePage {
 
           Controls.ComboBox {
             id: startupCheckModeCombo
+            Accessible.name: i18n("Startup check: ")
             model: [
               i18n("Do not check on startup"),
               i18n("Check immediately"),
@@ -271,6 +274,7 @@ Kirigami.ScrollablePage {
 
           Controls.SpinBox {
             id: startupDelaySecondsSpin
+            Accessible.name: i18n("Startup delay: ")
             from: 5
             to: 3600
             stepSize: 5
@@ -379,6 +383,7 @@ Kirigami.ScrollablePage {
 
       Controls.SpinBox {
         id: aptListMaxAgeSpin
+        Accessible.name: i18n("Refresh lists older than: ")
         from: 10
         to: 10080
         stepSize: 10

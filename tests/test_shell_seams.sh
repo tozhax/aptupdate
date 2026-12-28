@@ -2061,6 +2061,33 @@ else
 	pass "Cache fallback and job log reads pick the right file"
 fi
 
+# Test 39: main.qml on the real command engine with fake package managers, from the first check to a failed update
+# The widget refuses /tmp for its result files, so this one needs a directory elsewhere.
+mkdir -p "$HOME/.cache"
+RUN39="$(mktemp -d "$HOME/.cache/aptupdate-test.XXXXXX")"
+trap 'rm -rf "$TMP_ROOT" "$RUN39" /tmp/aptupdate-export-logdir' EXIT
+mkdir -p "$RUN39/bin" "$RUN39/imports/org/kde/plasma" "$RUN39/cache" "$RUN39/runtime"
+chmod 0700 "$RUN39/runtime"
+"$ROOT_DIR/tests/mocks_exec/build.sh"
+ln -s "$ROOT_DIR/tests/mocks_exec/org/kde/plasma/plasmoid" "$RUN39/imports/org/kde/plasma/plasmoid"
+fake39() { printf '#!/usr/bin/env bash\n%s\n' "$2" >"$RUN39/bin/$1" && chmod +x "$RUN39/bin/$1"; }
+fake39 apt-get '[[ " $* " == *" -s "* ]] || { echo "real apt-get call: $*" >&2; exit 99; }; echo "Inst vim [1] (2 Ubuntu:26.04/resolute [amd64])"'
+fake39 snap 'case "$1" in list) printf "Name Version Rev\nfox 1 1\n";; refresh) printf "Name Version Rev\nfox 2 2\n";; esac'
+fake39 sudo '[[ "$1" == apt ]] && exit 100; exit 0'
+fake39 konsole 'shift; "$@" </dev/null; exit 0'
+fake39 ip 'echo "1.1.1.1 dev x"'
+fake39 systemd-run 'while [[ "$1" != -- ]]; do shift; done; shift; exec "$@"'
+fake39 flatpak 'exit 0'
+for b in pkexec fwupdmgr pkgcli pkcon pkcheck systemctl; do fake39 "$b" 'exit 1'; done
+for b in ps pgrep fuser notify-send; do fake39 "$b" 'exit 1'; done
+if OUT39="$(PATH="$RUN39/bin:/usr/bin:/bin" XDG_CACHE_HOME="$RUN39/cache" XDG_RUNTIME_DIR="$RUN39/runtime" QT_QPA_PLATFORM=offscreen \
+	/usr/lib/qt6/bin/qmltestrunner -import "$RUN39/imports" -input "$ROOT_DIR/tests/helpers/RealEngineTest.qml" 2>&1)" &&
+	grep -q '"tApt":"1"' "$RUN39/cache/tozhax.aptupdate.plasmoid/"*.cache.json; then
+	pass "main.qml checks, updates and reports a failure on the real command engine"
+else
+	fail "main.qml on the real command engine: $OUT39"
+fi
+
 if [[ "$FAILURES" -ne 0 ]]; then
 	echo "TOTAL SHELL SEAM FAILURES: $FAILURES"
 	exit 1
