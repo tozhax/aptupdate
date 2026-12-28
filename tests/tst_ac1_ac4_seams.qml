@@ -3155,6 +3155,67 @@ Item {
             }
         }
 
+        function test_adaptive_group_reexpands_after_check_recovery() {
+            var cfg = PlasmoidMod.Plasmoid.configuration
+            cfg.hasSnap = true
+            cfg.enableSnapUpdates = true
+            main.isPrewarmed = true
+            main.expanded = true
+            main.listApt = "bash 1 -> 2 x\nvim 1 -> 2 x"
+            main.listSnap = "firefox\tfirefox\tsnap\t130\t131"
+
+            var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/Full.qml"))
+            compare(comp.status, Component.Ready, comp.errorString())
+            var f = comp.createObject(harness, { width: 440, height: 500 })
+            verify(f !== null)
+            var cardFor = function(repo) {
+                return walkItems(f, function(it) { return it.repo === repo && it.isExpanded !== undefined && it.openFraction !== undefined })[0]
+            }
+            var setAptFailed = function(failed) {
+                main.checkErrors = { apt: failed, snap: false, flatpak: false, fwupd: false }
+            }
+            try {
+                wait(30)
+                var aptCard = cardFor("apt")
+                var snapCard = cardFor("snap")
+                verify(aptCard.isExpanded && snapCard.isExpanded, "Groups within the threshold must start expanded")
+                snapCard.toggleExpanded()
+
+                // 1. Same list after recovery: no list change signal, only the error flag clears
+                setAptFailed(true)
+                verify(!aptCard.isExpanded, "A failed check must collapse the group")
+                setAptFailed(false)
+                verify(aptCard.isExpanded, "A recovered group within the threshold must auto-expand again")
+                verify(!snapCard.isExpanded, "Recovery of one source must not reset a group the user collapsed")
+
+                // 2. main.qml order: the new list arrives while the error flag is still set
+                setAptFailed(true)
+                main.listApt = "bash 1 -> 3 x\nvim 1 -> 3 x"
+                verify(!aptCard.isExpanded)
+                setAptFailed(false)
+                verify(aptCard.isExpanded, "A new list followed by the cleared error must auto-expand")
+
+                // 3. Above the threshold the recovered group stays collapsed
+                cfg.adaptiveGroupingThreshold = 1
+                setAptFailed(true)
+                setAptFailed(false)
+                verify(!aptCard.isExpanded, "A recovered group above the threshold must stay collapsed")
+
+                // 4. Accordion off: recovery neither expands a group nor closes one the user opened
+                cfg.adaptiveGroupingThreshold = 5
+                cfg.adaptiveGrouping = false
+                setAptFailed(true)
+                setAptFailed(false)
+                verify(!aptCard.isExpanded, "Recovery must not auto-expand when the adaptive accordion is off")
+                setAptFailed(true)
+                aptCard.toggleExpanded()
+                setAptFailed(false)
+                verify(aptCard.isExpanded, "Recovery must keep a group the user opened")
+            } finally {
+                f.destroy()
+            }
+        }
+
         function test_config_command_apt_refresh_setting() {
             var comp = Qt.createComponent(Qt.resolvedUrl("../tozhax.aptupdate.plasmoid/contents/ui/config/configCommand.qml"))
             compare(comp.status, Component.Ready, comp.errorString())
