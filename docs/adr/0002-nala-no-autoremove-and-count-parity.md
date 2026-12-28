@@ -15,11 +15,13 @@ We keep `apt-get -s --with-new-pkgs` for APT counting and listing so security an
 ## Alternatives Considered
 
 ### Alternative 1: Keep Nala Default `--autoremove` Without Modification
+
 - **Pros**: Shorter generated command string matching stock `nala upgrade`.
 - **Cons**: Clicking Update in a status widget can silently uninstall packages that standard `apt upgrade` keeps intact.
 - **Why not**: Unannounced package removal violates safe upgrade expectations (`mistake-proofing` boundary).
 
 ### Alternative 2: Switch to `nala full-upgrade` or Drop `--with-new-pkgs` from Counts
+
 - **Pros**: Aligns displayed count with Nala execution if counts drop `--with-new-pkgs`, or installs new dependencies under `full-upgrade`.
 - **Cons**: `nala full-upgrade` invokes `dist-upgrade` conflict resolution that can remove existing packages; dropping `--with-new-pkgs` from `countArchCmd` conceals critical kernel/security updates from the user.
 - **Why not**: Either introduces silent package-removal risk or creates a security blind spot in the update counter.
@@ -27,12 +29,15 @@ We keep `apt-get -s --with-new-pkgs` for APT counting and listing so security an
 ## Consequences
 
 ### Positive
+
 - Prevents unexpected automatic package removals when `useNala` is enabled.
 - Preserves accurate visibility of kernel and new-dependency security updates in the badge and list.
 - Eliminates ambiguity via aligned UI (`configCommand.qml`) and `README.md` guidance.
 
 ### Negative
+
 - If pending upgrades require new dependencies, running `nala upgrade` leaves those packages pending until upgraded with standard `apt` or silent `pkexec` mode.
 
 ### Risks
+
 - **Users puzzled why count remains non-zero after a Nala run**: Mitigated by explicit inline warning in `configCommand.qml` and troubleshooting notes in `README.md`.

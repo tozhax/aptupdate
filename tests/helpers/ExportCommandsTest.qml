@@ -361,6 +361,29 @@ Item {
                 listsDir: "__LISTS_DIR__"
             })))
 
+            console.log("EXPORT_CMD|term_default_multi|" + JSON.stringify(CmdBuilder.buildTerminalCommand({
+                innerCmd: CmdBuilder.buildEffectiveUpdateCmd({ aptCount: 1, snapCount: 1, flatpakCount: 1, enableSnapUpdates: true, hasSnap: true, enableFlatpakUpdates: true, hasFlatpak: true }),
+                termCmd: "faketerm -e zsh -c",
+                logDir: "/__LOG_DIR__",
+                rcFile: "/__LOG_DIR__/rc36"
+            })))
+            console.log("EXPORT_CMD|term_release_upgrade|" + JSON.stringify(CmdBuilder.buildTerminalCommand({
+                innerCmd: "sudo do-release-upgrade",
+                termCmd: "faketerm -e bash -c",
+                errPrompt: "CLOSE36",
+                alwaysPause: true,
+                logDir: "/__LOG_DIR__",
+                rcFile: "/__LOG_DIR__/rc36"
+            })))
+
+            for (const widget of ["7", "8"]) {
+                console.log("EXPORT_CMD|notify_shared_" + widget + "|" + JSON.stringify(CmdBuilder.buildSharedNotifyCmd("System Updates", "3 updates available: it's 3 APT", "x", "normal", "/__STATE_DIR__", widget, "vim 2")))
+            }
+            console.log("EXPORT_CMD|notify_shared_other|" + JSON.stringify(CmdBuilder.buildSharedNotifyCmd("System Updates", "3 updates available: it's 3 APT", "x", "normal", "/__STATE_DIR__", "8", "vim 3")))
+            console.log("EXPORT_CMD|cache_read|" + JSON.stringify(CmdBuilder.buildCacheReadCmd("/__STATE_DIR__/7.cache.json", "/__STATE_DIR__/cache.json")))
+            console.log("EXPORT_CMD|results_clean|" + JSON.stringify(CmdBuilder.buildCleanOldResultsCmd("/__STATE_DIR__", "7")))
+            console.log("EXPORT_CMD|job_log_read|" + JSON.stringify(CmdBuilder.buildReadJobLogCmd("/__STATE_DIR__", "7_100_1")))
+
             f.destroy()
             u.destroy()
         }

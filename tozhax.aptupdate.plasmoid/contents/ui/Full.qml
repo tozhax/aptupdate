@@ -92,11 +92,6 @@ PlasmaExtras.Representation {
   focus: true
   anchors.fill: parent
 
-  Layout.minimumHeight: Kirigami.Units.gridUnit * 12
-  Layout.minimumWidth: Kirigami.Units.gridUnit * 18
-  Layout.preferredWidth: Kirigami.Units.gridUnit * 24
-  Layout.maximumWidth: Kirigami.Units.gridUnit * 35
-
   function updateAll() {
     if (!onRefresh) {
       updater.launchUpdate()
@@ -118,11 +113,13 @@ PlasmaExtras.Representation {
     return Boolean(adaptive && !card.checkFailed && card.itemCount > 0 && card.itemCount <= threshold)
   }
 
-  function applyAdaptiveGrouping() {
-    aptGroupCard.isExpanded = shouldAutoExpand(aptGroupCard)
-    snapGroupCard.isExpanded = shouldAutoExpand(snapGroupCard)
-    flatpakGroupCard.isExpanded = shouldAutoExpand(flatpakGroupCard)
-    fwupdGroupCard.isExpanded = shouldAutoExpand(fwupdGroupCard)
+  // keepUserChoice: a reloaded list leaves the groups alone that the user opened or closed.
+  function applyAdaptiveGrouping(keepUserChoice) {
+    for (const card of [aptGroupCard, snapGroupCard, flatpakGroupCard, fwupdGroupCard]) {
+      if (keepUserChoice && card.userToggled && card.itemCount > 0) continue
+      card.userToggled = false
+      card.isExpanded = shouldAutoExpand(card)
+    }
   }
 
   function reloadPackages() {
@@ -134,22 +131,22 @@ PlasmaExtras.Representation {
     let combined = ""
     if (main.listApt) {
       combined = main.listApt
-      injectList(main.listApt)
+      injectList(main.listApt, "apt")
     }
     if (main.enableSnapUpdates && main.hasSnap && main.listSnap) {
       combined += (combined ? "\n" : "") + main.listSnap
-      injectList(main.listSnap)
+      injectList(main.listSnap, "snap")
     }
     if (main.enableFlatpakUpdates && main.hasFlatpak && main.listFlatpak) {
       combined += (combined ? "\n" : "") + main.listFlatpak
-      injectList(main.listFlatpak)
+      injectList(main.listFlatpak, "flatpak")
     }
     if (full.fwupdEnabled && full.rawListFwupd) {
       combined += (combined ? "\n" : "") + full.rawListFwupd
-      injectList(full.rawListFwupd)
+      injectList(full.rawListFwupd, "fwupd")
     }
     full.packageList = combined
-    applyAdaptiveGrouping()
+    applyAdaptiveGrouping(true)
   }
 
   Component.onCompleted: {
@@ -157,7 +154,7 @@ PlasmaExtras.Representation {
     reloadPackages()
   }
 
-  function injectList(list: string) {
+  function injectList(list: string, source: string) {
     if (!list) return
     const lines = list.trim().split("\n")
 
@@ -187,7 +184,7 @@ PlasmaExtras.Representation {
         const parts = line.split("\t")
         appId = parts[0] ? parts[0].trim() : ""
         name = parts[1] ? parts[1].trim() : appId
-        repoType = parts[2] ? parts[2].trim() : "flatpak"
+        repoType = parts[2] ? parts[2].trim() : source
         if (parts[3] !== undefined && parts[3].trim() === "->") {
           fv = "-"
           tv = (parts[4] !== undefined && parts[4].trim() !== "") ? parts[4].trim() : "-"
@@ -213,15 +210,7 @@ PlasmaExtras.Representation {
         appId = name
         fv = packageDetails[1] || ""
         tv = packageDetails[3] || packageDetails[2] || ""
-        const isSnap = (fv === "snap" || line.indexOf(" snap ") !== -1)
-        const isFlatpak = (fv === "flatpak" || line.indexOf(" flatpak ") !== -1)
-        if (isSnap) {
-          repoType = "snap"
-        } else if (isFlatpak) {
-          repoType = "flatpak"
-        } else {
-          repoType = "apt"
-        }
+        repoType = source
         website = CmdBuilder.getPackageInfoUrl(repoType, name, appId, main.osId, main.osIdLike)
       }
 
@@ -273,6 +262,7 @@ PlasmaExtras.Representation {
     property bool isFwupd: false
     property string subtitleText: ""
     property bool isExpanded: false
+    property bool userToggled: false
 
     readonly property int itemCount: card.listModel ? card.listModel.count : 0
     readonly property bool showBody: card.isExpanded && card.itemCount > 0
@@ -303,6 +293,7 @@ PlasmaExtras.Representation {
     // A recovered source gets the adaptive rule again; only this card, and never closing one the user opened.
     onCheckFailedChanged: {
       if (card.checkFailed) {
+        card.userToggled = false
         card.isExpanded = false
       } else if (full.shouldAutoExpand(card)) {
         card.isExpanded = true
@@ -311,6 +302,7 @@ PlasmaExtras.Representation {
 
     function toggleExpanded() {
       if (card.itemCount <= 0) return
+      card.userToggled = true
       card.animateToggle = true
       card.isExpanded = !card.isExpanded
       card.animateToggle = false
@@ -324,11 +316,30 @@ PlasmaExtras.Representation {
       Layout.fillWidth: true
       implicitHeight: headerRow.implicitHeight + Kirigami.Units.smallSpacing * 2
 
+      activeFocusOnTab: card.itemCount > 0
+      Keys.onSpacePressed: card.toggleExpanded()
+      Keys.onReturnPressed: card.toggleExpanded()
+      Keys.onEnterPressed: card.toggleExpanded()
+      Accessible.role: Accessible.Button
+      Accessible.name: groupTitle.text
+      Accessible.description: card.checkFailed ? card.errorText : (card.isExpanded ? i18n("Expanded") : i18n("Collapsed"))
+      Accessible.focusable: activeFocusOnTab
+      Accessible.onPressAction: card.toggleExpanded()
+
       Rectangle {
         anchors.fill: parent
         radius: Kirigami.Units.smallSpacing
         color: card.checkFailed ? Kirigami.Theme.disabledTextColor : card.headerTint
         opacity: 0.15
+      }
+
+      Rectangle {
+        anchors.fill: parent
+        visible: cardHeader.activeFocus
+        radius: Kirigami.Units.smallSpacing
+        color: "transparent"
+        border.width: 1
+        border.color: Kirigami.Theme.focusColor
       }
 
       MouseArea {
@@ -374,6 +385,10 @@ PlasmaExtras.Representation {
         }
 
         Controls.Label {
+          id: groupTitle
+          Layout.fillWidth: true
+          Layout.maximumWidth: Math.ceil(implicitWidth)
+          elide: Text.ElideRight
           text: (card.checkFailed && card.itemCount === 0) ? card.emptyTitleText : card.titleText
           font.bold: true
           opacity: card.checkFailed ? 0.55 : 1.0
@@ -381,6 +396,9 @@ PlasmaExtras.Representation {
 
         Controls.Label {
           visible: card.checkFailed
+          Layout.fillWidth: true
+          Layout.maximumWidth: Math.ceil(implicitWidth)
+          elide: Text.ElideRight
           text: i18n("Unavailable")
           textFormat: Text.PlainText
           color: Kirigami.Theme.disabledTextColor
@@ -586,6 +604,8 @@ PlasmaExtras.Representation {
 
       Controls.Label {
         id: lastCheckLabel
+        Layout.fillWidth: true
+        elide: Text.ElideRight
         visible: main.lastCheckTime !== ""
         text: main.lastCheckOffline ? i18n("Last online check: %1", main.lastCheckTime) : i18n("Last check: %1", main.lastCheckTime)
         textFormat: Text.PlainText
@@ -694,150 +714,163 @@ PlasmaExtras.Representation {
     visible: true
   }
 
-  Column {
-    id: bannerColumn
+  // Banners never take more than half of the popup, so the package list stays reachable; the rest scrolls.
+  Flickable {
+    id: bannerArea
     anchors.top: headerSeparator.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    spacing: 0
+    height: Math.min(contentHeight, Math.floor(full.height / 2))
+    contentWidth: width
+    contentHeight: bannerColumn.implicitHeight
+    boundsBehavior: Flickable.StopAtBounds
+    interactive: contentHeight > height
+    clip: interactive
+    Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
-    Components.DismissibleMessage {
-      id: confirmTerminalCancelMsg
-      width: parent.width
-      visible: full.pendingTerminalCancelConfirm && full.hasActiveTerminalUpdate
-      type: Kirigami.MessageType.Warning
-      onDismissRequested: full.pendingTerminalCancelConfirm = false
-      text: i18n("Close the active update terminal and abort tracking? Interrupting an ongoing package transaction can leave packages half-configured.")
-      actions: [
-        Kirigami.Action {
-          text: i18n("Terminate Terminal")
-          icon.name: "dialog-cancel"
-          onTriggered: {
-            full.pendingTerminalCancelConfirm = false
-            main.abortUpdate()
-          }
-        },
-        Kirigami.Action {
-          text: i18n("Keep Running")
-          icon.name: "dialog-ok"
-          onTriggered: full.pendingTerminalCancelConfirm = false
-        }
-      ]
-    }
+    Column {
+      id: bannerColumn
+      width: bannerArea.width
+      spacing: 0
 
-    Components.DismissibleMessage {
-      id: longRunningUpdateMsg
-      width: parent.width
-      visible: Boolean(main.silentUpdateLongRunning) && Boolean(main.hasActiveSilentUpdate) && !Boolean(main.dismissedLongRunningMsg)
-      type: Kirigami.MessageType.Warning
-      onDismissRequested: main.dismissedLongRunningMsg = true
-      text: i18n("Background update is still running (over 10 minutes). Wait for it to finish before restarting or closing.")
-    }
-
-    Components.DismissibleMessage {
-      id: releaseUpgradeMsg
-      width: parent.width
-      visible: !CmdBuilder.isDebianFamilyNonUbuntu(main.osId, main.osIdLike) && main.releaseUpgradeAvailable && !main.dismissedReleaseUpgradeMsg
-      type: Kirigami.MessageType.Information
-      onDismissRequested: main.dismissedReleaseUpgradeMsg = true
-      text: main.releaseUpgradeVersion !== "" ? i18n("Upgrade Available: Ubuntu %1", main.releaseUpgradeVersion) : i18n("Distribution upgrade available")
-      actions: [
-        Kirigami.Action {
-          text: i18n("Open in Terminal")
-          icon.name: "utilities-terminal"
-          onTriggered: {
-            var baseTerm = CmdBuilder.ensureShellDashC(plasmoid.configuration.termCmd)
-            if (!baseTerm) {
-              updater.sendNotify(i18n("Update Error"), i18n("No terminal command is configured."), "dialog-error", "critical")
-              return
+      Components.DismissibleMessage {
+        id: confirmTerminalCancelMsg
+        width: parent.width
+        visible: full.pendingTerminalCancelConfirm && full.hasActiveTerminalUpdate
+        type: Kirigami.MessageType.Warning
+        onDismissRequested: full.pendingTerminalCancelConfirm = false
+        text: i18n("Close the active update terminal and abort tracking? Interrupting an ongoing package transaction can leave packages half-configured.")
+        actions: [
+          Kirigami.Action {
+            text: i18n("Terminate Terminal")
+            icon.name: "dialog-cancel"
+            onTriggered: {
+              full.pendingTerminalCancelConfirm = false
+              main.abortUpdate()
             }
-            var closePrompt = i18n("Press Enter to close...")
-            var innerScript = "sudo do-release-upgrade; echo ''; echo '" + updater.bashEscape(closePrompt) + "'; read -r"
-            var fullTermCmd = baseTerm + " '" + updater.bashEscape(innerScript) + "'"
-            if (typeof main.execTaggedJob === "function") {
-              main.execTaggedJob(fullTermCmd, "helper", "release-upgrade")
-            } else {
-              cmd.exec(fullTermCmd)
+          },
+          Kirigami.Action {
+            text: i18n("Keep Running")
+            icon.name: "dialog-ok"
+            onTriggered: full.pendingTerminalCancelConfirm = false
+          }
+        ]
+      }
+
+      Components.DismissibleMessage {
+        id: longRunningUpdateMsg
+        width: parent.width
+        visible: Boolean(main.silentUpdateLongRunning) && Boolean(main.hasActiveSilentUpdate) && !Boolean(main.dismissedLongRunningMsg)
+        type: Kirigami.MessageType.Warning
+        onDismissRequested: main.dismissedLongRunningMsg = true
+        text: i18n("Background update is still running (over 10 minutes). Wait for it to finish before restarting or closing.")
+      }
+
+      Components.DismissibleMessage {
+        id: releaseUpgradeMsg
+        width: parent.width
+        visible: !CmdBuilder.isDebianFamilyNonUbuntu(main.osId, main.osIdLike) && main.releaseUpgradeAvailable && !main.dismissedReleaseUpgradeMsg
+        type: Kirigami.MessageType.Information
+        onDismissRequested: main.dismissedReleaseUpgradeMsg = true
+        text: main.releaseUpgradeVersion !== "" ? i18n("Upgrade Available: Ubuntu %1", main.releaseUpgradeVersion) : i18n("Distribution upgrade available")
+        actions: [
+          Kirigami.Action {
+            text: i18n("Open in Terminal")
+            icon.name: "utilities-terminal"
+            onTriggered: updater.launchReleaseUpgrade()
+          }
+        ]
+      }
+
+      Components.DismissibleMessage {
+        id: rebootMsg
+        width: parent.width
+        visible: full.rebootRequired && !main.dismissedRebootMsg
+        type: Kirigami.MessageType.Warning
+        onDismissRequested: main.dismissedRebootMsg = true
+        text: i18n("A system restart is required to complete updates.")
+        actions: [
+          Kirigami.Action {
+            text: i18n("Restart...")
+            icon.name: "system-reboot"
+            onTriggered: updater.promptReboot()
+          }
+        ]
+      }
+
+      Components.DismissibleMessage {
+        id: busyLockMsg
+        width: parent.width
+        visible: main.isPkgManagerBusy && ((parseInt(main.tApt, 10) || 0) > 0 || main.lockBlockedUpdate) && !main.dismissedBusyLockMsg
+        type: Kirigami.MessageType.Information
+        onDismissRequested: main.dismissedBusyLockMsg = true
+        text: i18n("Package manager is currently in use by another process.")
+      }
+
+      Components.DismissibleMessage {
+        id: offlineMsg
+        width: parent.width
+        visible: main.lastCheckOffline && packageListModel.count > 0 && !main.dismissedOfflineMsg
+        type: Kirigami.MessageType.Warning
+        onDismissRequested: main.dismissedOfflineMsg = true
+        text: i18n("Offline: displaying cached updates without verifying remote repositories.")
+      }
+
+      Components.DismissibleMessage {
+        id: staleIndexMsg
+        width: parent.width
+        visible: !main.lastCheckOffline && main.aptIndexStale && !main.dismissedStaleIndexMsg
+        type: Kirigami.MessageType.Information
+        onDismissRequested: main.dismissedStaleIndexMsg = true
+        text: i18n("Local APT package index is %1 days old. Run a refresh when online.", main.aptIndexAgeDays)
+      }
+
+      Rectangle {
+        id: partialErrorBox
+        width: parent.width
+        visible: full.hasAnyError && !main.dismissedErrorMsg
+        implicitHeight: partialErrorRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+        color: Qt.alpha(Kirigami.Theme.negativeBackgroundColor, 0.35)
+        border.width: 1
+        border.color: Kirigami.Theme.negativeTextColor
+        radius: Kirigami.Units.smallSpacing
+
+        RowLayout {
+          id: partialErrorRow
+          anchors.fill: parent
+          anchors.margins: Kirigami.Units.smallSpacing
+          spacing: Kirigami.Units.smallSpacing
+
+          Kirigami.Icon {
+            source: full.allSourcesCheckFailed ? "dialog-error" : "dialog-warning"
+            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+          }
+
+          Controls.Label {
+            Layout.fillWidth: true
+            id: partialErrorLabel
+            text: full.errorMessage || i18n("One or more package sources failed to update.")
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            maximumLineCount: 6
+            elide: Text.ElideRight
+
+            HoverHandler {
+              id: partialErrorHover
+              enabled: partialErrorLabel.truncated
+            }
+
+            PlasmaComponents.ToolTip {
+              visible: partialErrorHover.hovered
+              textFormat: Text.PlainText
+              text: partialErrorLabel.text
             }
           }
-        }
-      ]
-    }
 
-    Components.DismissibleMessage {
-      id: rebootMsg
-      width: parent.width
-      visible: full.rebootRequired && !main.dismissedRebootMsg
-      type: Kirigami.MessageType.Warning
-      onDismissRequested: main.dismissedRebootMsg = true
-      text: i18n("A system restart is required to complete updates.")
-      actions: [
-        Kirigami.Action {
-          text: i18n("Restart...")
-          icon.name: "system-reboot"
-          onTriggered: updater.promptReboot()
-        }
-      ]
-    }
-
-    Components.DismissibleMessage {
-      id: busyLockMsg
-      width: parent.width
-      visible: main.isPkgManagerBusy && ((parseInt(main.tApt, 10) || 0) > 0 || main.lockBlockedUpdate) && !main.dismissedBusyLockMsg
-      type: Kirigami.MessageType.Information
-      onDismissRequested: main.dismissedBusyLockMsg = true
-      text: i18n("Package manager is currently in use by another process.")
-    }
-
-    Components.DismissibleMessage {
-      id: offlineMsg
-      width: parent.width
-      visible: main.lastCheckOffline && packageListModel.count > 0 && !main.dismissedOfflineMsg
-      type: Kirigami.MessageType.Warning
-      onDismissRequested: main.dismissedOfflineMsg = true
-      text: i18n("Offline: displaying cached updates without verifying remote repositories.")
-    }
-
-    Components.DismissibleMessage {
-      id: staleIndexMsg
-      width: parent.width
-      visible: !main.lastCheckOffline && main.aptIndexStale && !main.dismissedStaleIndexMsg
-      type: Kirigami.MessageType.Information
-      onDismissRequested: main.dismissedStaleIndexMsg = true
-      text: i18n("Local APT package index is %1 days old. Run a refresh when online.", main.aptIndexAgeDays)
-    }
-
-    Rectangle {
-      id: partialErrorBox
-      width: parent.width
-      visible: full.hasAnyError && !main.dismissedErrorMsg
-      implicitHeight: partialErrorRow.implicitHeight + Kirigami.Units.smallSpacing * 2
-      color: Qt.alpha(Kirigami.Theme.negativeBackgroundColor, 0.35)
-      border.width: 1
-      border.color: Kirigami.Theme.negativeTextColor
-      radius: Kirigami.Units.smallSpacing
-
-      RowLayout {
-        id: partialErrorRow
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing
-        spacing: Kirigami.Units.smallSpacing
-
-        Kirigami.Icon {
-          source: full.allSourcesCheckFailed ? "dialog-error" : "dialog-warning"
-          Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-          Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-        }
-
-        Controls.Label {
-          Layout.fillWidth: true
-          text: full.errorMessage || i18n("One or more package sources failed to update.")
-          textFormat: Text.PlainText
-          wrapMode: Text.Wrap
-        }
-
-        Components.DismissButton {
-          onClicked: main.dismissedErrorMsg = true
+          Components.DismissButton {
+            onClicked: main.dismissedErrorMsg = true
+          }
         }
       }
     }
@@ -845,7 +878,7 @@ PlasmaExtras.Representation {
 
   Item {
     id: contentArea
-    anchors.top: bannerColumn.bottom
+    anchors.top: bannerArea.bottom
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right

@@ -1,7 +1,7 @@
 # ADR-0006: Refresh Old APT Lists Through PackageKit Before Checking
 
 **Date**: 2026-12-21
-**Status**: accepted
+**Status**: accepted (decision 7 amended by [ADR-0007](0007-wall-clock-checks-job-results-and-per-widget-cache.md))
 **Deciders**: Project maintainer (requirements), implementation choices proposed by the model
 **Proposed By**: Model (Claude Opus 5.6)
 **Approved By**: User (merged in PR #1)

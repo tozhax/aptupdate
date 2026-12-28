@@ -89,6 +89,16 @@ Item {
             return { main: m, cfg: cfg }
         }
 
+        // A fully failed check stores the failure, but neither a new check time nor new counts
+        function compareFailureOnlyCacheWrite(iso, aptCount) {
+            var writes = P5S.DataSourceRegistry.history.map(function(h) { return String(h.source) }).filter(function(c) { return c.indexOf("cache.XXXXXX") !== -1 })
+            compare(writes.length, 1, "Total check failure must store the failed sources once")
+            var data = JSON.parse(writes[0].match(/\{"tApt".*?"\}/)[0])
+            compare(data.lastCheckIso, iso, "Total check failure must keep the time of the last good check")
+            compare(data.tApt, aptCount)
+            compare(data.checkErrors.apt, true)
+        }
+
         function defaultOnlineHandler(src) {
             if (src.indexOf("command -v snap") !== -1) return { exitCode: 0, stdout: "1\n" }
             if (src.indexOf("command -v flatpak") !== -1) return { exitCode: 0, stdout: "1\n" }
@@ -1879,7 +1889,7 @@ Item {
                 wait(80)
                 verify(env.main.allEnabledReposCheckFailed(), "All enabled sources failing must set allEnabledReposCheckFailed()=true")
                 compare(env.main.lastCheckIso, frozenIso, "Total check failure must NOT advance lastCheckIso")
-                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "Total check failure must skip saveCache()")
+                compareFailureOnlyCacheWrite(frozenIso, env.main.tApt)
             } finally {
                 env.main.destroy()
                 env.cfg.destroy()
@@ -1922,7 +1932,7 @@ Item {
                 verify(envB.main.allEnabledReposCheckFailed(), "APT-only listArch failure must mark allEnabledReposCheckFailed()=true")
                 compare(envB.main.tApt, "0", "Failed listArch must not commit split-brain tApt='2' while listApt is empty")
                 compare(envB.main.lastCheckIso, "2025-01-01T00:00:00.000Z", "APT-only listArch failure must not advance lastCheckIso")
-                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "APT-only listArch failure must skip saveCache()")
+                compareFailureOnlyCacheWrite("2025-01-01T00:00:00.000Z", "0")
 
                 // Watchdog timeout on hung listArch after countArch("2") -> skips saveCache() and keeps lastCheckIso frozen
                 holdListArchB = true
@@ -1936,7 +1946,7 @@ Item {
                 verify(envB.main.isRepoCheckFailed("apt"), "Hung listArch watchdog timeout must mark APT check-failed")
                 compare(envB.main.tApt, "0", "Hung listArch watchdog timeout must not commit split-brain tApt")
                 compare(envB.main.lastCheckIso, "2025-01-01T00:00:00.000Z", "Hung listArch watchdog timeout must not advance lastCheckIso")
-                compare(P5S.DataSourceRegistry.countHistoryMatching("cache.XXXXXX"), 0, "Hung listArch watchdog timeout must skip saveCache()")
+                compareFailureOnlyCacheWrite("2025-01-01T00:00:00.000Z", "0")
             } finally {
                 envB.main.destroy()
                 envB.cfg.destroy()

@@ -180,6 +180,7 @@ Kirigami.ScrollablePage {
 
             Controls.SpinBox {
                 id: notificationThresholdSpin
+                Accessible.name: i18n("Minimum pending updates required to notify: ")
                 from: 1
                 to: 20
                 value: 1

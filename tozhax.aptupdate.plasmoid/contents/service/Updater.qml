@@ -37,17 +37,15 @@ Item {
         var useScope = (typeof main !== "undefined" && Boolean(main.hasSystemdScope))
         var instId = (typeof plasmoid !== "undefined" && plasmoid.id !== undefined) ? String(plasmoid.id).replace(/[^a-zA-Z0-9_-]/g, "") : "p"
         var nonce = instId + "_" + String(Date.now()) + "_" + jobSeq
+        // "hold" terminals stay open after the update, so a restarted widget must not wait for them.
+        var kind = silentUpdate ? "silent" : (notCloseCommand ? "hold" : "term")
         return {
             seq: jobSeq,
-            unitName: useScope ? ("aptupdate-job-" + nonce) : "",
+            unitName: useScope ? ("aptupdate-job-" + kind + "-" + nonce) : "",
             pgidFile: (!useScope && dir) ? (dir + "/aptupdate_pgid_" + nonce) : "",
             logFileName: "aptupdate_" + (prefix || "job") + "_" + nonce + ".log",
             rcFile: (dir ? (dir + "/aptupdate_rc_" + nonce) : "")
         }
-    }
-
-    function bashEscape(s) {
-        return CmdBuilder.bashEscape(s)
     }
 
     function runCmd(c, role, repo, extra) {
@@ -142,6 +140,10 @@ Item {
         if (runApt) repos.push("apt")
         if (runSnap) repos.push("snap")
         if (runFlatpak) repos.push("flatpak")
+        var skipped = []
+        if (aptFailed) skipped.push("apt")
+        if (enableSnapUpdates && hasSnapNow && isRepoCheckFailed("snap")) skipped.push("snap")
+        if (enableFlatpakUpdates && hasFlatpakNow && isRepoCheckFailed("flatpak")) skipped.push("flatpak")
         return {
             hasSnap: hasSnapNow,
             hasFlatpak: hasFlatpakNow,
@@ -152,7 +154,8 @@ Item {
             runApt: runApt,
             runSnap: runSnap,
             runFlatpak: runFlatpak,
-            repos: repos
+            repos: repos,
+            skipped: skipped
         }
     }
 
@@ -190,6 +193,7 @@ Item {
             logFileName: logFileName || "aptupdate_last_error_all.log",
             unitName: unitName || "",
             pgidFile: pgidFile || "",
+            inhibitReason: i18n("Installing system updates"),
             useScope: (typeof main !== "undefined" && Boolean(main.hasSystemdScope))
         }
         if (hasOverrides) {
@@ -297,6 +301,23 @@ Item {
         runCmd(c, "helper", "fwupd-guidance", { targetRepo: useTerm ? "terminal" : "discover" })
     }
 
+    function launchReleaseUpgrade() {
+        var meta = nextJobMeta("release")
+        var c = CmdBuilder.buildTerminalCommand({
+            innerCmd: "sudo do-release-upgrade",
+            termCmd: termCmd,
+            errPrompt: i18n("Press Enter to close..."),
+            alwaysPause: true,
+            logDir: (typeof main !== "undefined" && main.logDir) ? main.logDir : "",
+            rcFile: meta.rcFile
+        })
+        if (!c) {
+            sendNotify(i18n("Update Error"), i18n("No terminal command is configured."), "dialog-error", "critical")
+            return
+        }
+        runCmd(c, "helper", "release-upgrade", { rcFile: meta.rcFile })
+    }
+
     function checkReboot() {
         runCmd("test -f /var/run/reboot-required && echo 1 || echo 0", "helper", "reboot-check")
     }
@@ -331,7 +352,7 @@ Item {
         if (typeof checker !== "undefined" && checker) {
             checker.checkProviders()
         }
-        checkLock()
+        runCmd(CmdBuilder.buildCheckLockCmd() + " # check-start", "helper", "lock-at-start")
         checkConnectivity()
         refreshListsThenCountArch()
         checkReboot()
@@ -363,8 +384,13 @@ Item {
             unitName: meta ? meta.unitName : "",
             pgidFile: (meta && meta.pgidFile) ? meta.pgidFile : "",
             logFile: (silentUpdate && meta && safeDir) ? (safeDir + "/" + meta.logFileName) : "",
-            rcFile: (!silentUpdate && notCloseCommand && meta) ? meta.rcFile : "",
-            targetedRepos: (meta && Array.isArray(meta.targetedRepos)) ? meta.targetedRepos : []
+            rcFile: (!silentUpdate && meta) ? meta.rcFile : "",
+            pollRc: !silentUpdate && notCloseCommand,
+            // apt and sudo exit with 1 when the user answers "no" or gives no password; apt's own errors are 100.
+            // Nala and custom commands use 1 for real failures as well.
+            oneMeansDeclined: /\bsudo apt(-get)? /.test(cmdStr) && !/\bnala\b/.test(cmdStr),
+            targetedRepos: (meta && Array.isArray(meta.targetedRepos)) ? meta.targetedRepos : [],
+            skippedRepos: (meta && Array.isArray(meta.skippedRepos)) ? meta.skippedRepos : []
         }
         if (main.registerUpdateJob.length >= 7) {
             main.registerUpdateJob(cmdStr, jobType, repo, pkg, appId, branch, extra)
@@ -374,9 +400,6 @@ Item {
     }
 
     function launchUpdate() {
-        if (main.startupDelayTimer && main.startupDelayTimer.running) {
-            main.startupDelayTimer.stop()
-        }
         if (!main.canUpdateAll()) {
             var hasInst = (typeof main.hasInstallableUpdate === "function") ? main.hasInstallableUpdate() : main.hasUpdate()
             if (hasInst) {
@@ -390,6 +413,7 @@ Item {
         var targets = getHealthyUpdateTargets()
         var meta = nextJobMeta("all")
         meta.targetedRepos = targets.repos
+        meta.skippedRepos = targets.skipped
         var finalCmd = ""
         if (silentUpdate) {
             finalCmd = getEffectiveSilentUpdateCommand(undefined, undefined, undefined, meta.unitName, meta.logFileName, meta.pgidFile)
@@ -409,7 +433,7 @@ Item {
                 return
             }
         }
-        main.clearPendingRetries()
+        main.clearPendingRetries(true)
         if (typeof main.setUpdateErrorState === "function") {
             if (targets.repos.length > 0) {
                 main.genericUpdateErrorMessage = ""
@@ -424,15 +448,12 @@ Item {
     }
 
     function launchGroupUpdate(repo) {
-        if (main.startupDelayTimer && main.startupDelayTimer.running) {
-            main.startupDelayTimer.stop()
-        }
         if (repo !== "apt" && repo !== "snap" && repo !== "flatpak") return
         if (!main.canUpdate(repo)) {
             notifyUpdateBlocked(repo === "apt", repo)
             return
         }
-        main.clearPendingRetries()
+        main.clearPendingRetries(true)
         var cmdToRun = ""
         if (repo === "apt") {
             cmdToRun = getTerminalAptUpgradeCommand()
@@ -462,7 +483,7 @@ Item {
                 var aptCmd = CmdBuilder.buildSilentAptUpgradeCmd(includePhasedUpdates, "")
                 innerScript = CmdBuilder.buildPkexecStep(aptCmd, "apt")
             }
-            var silentGroupCmd = buildSilentWrapper(meta.logFileName, innerScript, "Installing " + repo + " updates", meta.unitName, meta.pgidFile)
+            var silentGroupCmd = buildSilentWrapper(meta.logFileName, innerScript, i18n("Installing %1 updates", CmdBuilder.repoDisplayNames([repo])), meta.unitName, meta.pgidFile)
             lastUpdateCmd = silentGroupCmd
             registerJobWithMeta(silentGroupCmd, "group", repo, "", "", "", meta)
             cmd.exec(silentGroupCmd)
@@ -480,9 +501,6 @@ Item {
     }
 
     function launchOneUpdate(packageName, repo, appId, branch) {
-        if (main.startupDelayTimer && main.startupDelayTimer.running) {
-            main.startupDelayTimer.stop()
-        }
         if (!packageName && !appId) return
         var rawRepo = String(repo || "").trim()
         if (!rawRepo || rawRepo.toLowerCase() === "fwupd") return
@@ -499,7 +517,7 @@ Item {
             safePackageName = CmdBuilder.sanitizePackageToken(packageName)
         }
         if (!safePackageName) return
-        main.clearPendingRetries()
+        main.clearPendingRetries(true)
 
         var meta = nextJobMeta("one_" + targetRepo)
         if (silentUpdate) {
@@ -520,7 +538,7 @@ Item {
                 var aptCmd = CmdBuilder.buildSilentAptUpgradeCmd(includePhasedUpdates, safePackageName)
                 innerScript = CmdBuilder.buildPkexecStep(aptCmd, "apt")
             }
-            var silentSingleCmd = buildSilentWrapper(meta.logFileName, innerScript, "Installing " + safePackageName, meta.unitName, meta.pgidFile)
+            var silentSingleCmd = buildSilentWrapper(meta.logFileName, innerScript, i18n("Installing %1", safePackageName), meta.unitName, meta.pgidFile)
             lastUpdateCmd = silentSingleCmd
             registerJobWithMeta(silentSingleCmd, "single", targetRepo, packageName, appId, branch || "", meta)
             cmd.exec(silentSingleCmd)

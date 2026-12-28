@@ -10,3 +10,6 @@ tasks.md
 HANDOFF.md
 MISTAKES.md
 tests/mocks_exec/**/*.so
+.procoder/state/
+.procoder/index/
+.lycheecache

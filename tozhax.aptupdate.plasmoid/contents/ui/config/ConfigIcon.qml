@@ -11,6 +11,9 @@ Button {
 
   property string defaultValue: "software-update-available.svg"
   property string value: ""
+  property string label: ""
+
+  Accessible.name: configIcon.label
 
   readonly property bool isPanel: plasmoid.formFactor === PlasmaCore.Types.Vertical || plasmoid.formFactor === PlasmaCore.Types.Horizontal
 
@@ -58,12 +61,12 @@ Button {
     y: +parent.height
 
     MenuItem {
-      text: i18ndc("plasma_applet_org.kde.plasma.kickoff", "@item:inmenu Open icon chooser dialog", "Choose...")
+      text: i18n("Choose…")
       icon.name: "document-open-folder"
       onClicked: iconDialog.open()
     }
     MenuItem {
-      text: i18ndc("plasma_applet_org.kde.plasma.kickoff", "@item:inmenu Reset icon to default", "Clear Icon")
+      text: i18n("Reset to default icon")
       icon.name: "edit-clear"
       onClicked: configIcon.value = configIcon.defaultValue
     }

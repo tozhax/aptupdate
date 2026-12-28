@@ -1,0 +1,7 @@
+[gate]
+scope = "adopted"
+
+[lint]
+# CommandBuilder.js opens with the QML-only `.pragma library` line, which eslint
+# cannot parse. qmllint and the QML seam tests cover the file instead.
+skip_tools = ["eslint"]

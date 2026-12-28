@@ -1,0 +1,2 @@
+# Starts with the QML-only `.pragma library` line, which prettier cannot parse.
+tozhax.aptupdate.plasmoid/contents/service/CommandBuilder.js

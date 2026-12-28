@@ -55,6 +55,16 @@ Item {
 
   property real itemSize: Math.min(row.height, row.width)
 
+  // Separate counts are wider than a square icon: ask the panel for the room instead of drawing over the neighbours.
+  // Measured from the counts, not the badge, so the panel does not move while a check replaces them with an icon.
+  readonly property bool showsSeparateCounts: separateResult && !isPanelVertical && !mainDot && !(hideOnZero && !isUpdateNeeded())
+  TextMetrics {
+    id: countMetrics
+    font: badgeLabel.font
+    text: row.countText()
+  }
+  Layout.minimumWidth: showsSeparateCounts ? Math.max(row.height, Math.ceil(countMetrics.advanceWidth) + Kirigami.Units.smallSpacing * 2 + 2) : -1
+
   property bool invertMouseAction: plasmoid.configuration.invertMouseAction
   property bool mainIsRefresh: plasmoid.configuration.mainIsRefresh
 
@@ -71,7 +81,10 @@ Item {
   }
 
   function generateResult() {
-    if (onRefresh) return ""
+    return onRefresh ? "" : countText()
+  }
+
+  function countText() {
     const healthyTotal = row.healthyApt + row.healthySnap + row.healthyFlatpak + row.healthyFwupd
     if (separateResult && !isPanelVertical) {
       const anySlotFailed = row.aptCheckFailed || row.snapCheckFailed || row.flatpakCheckFailed || row.fwupdCheckFailed
@@ -182,7 +195,7 @@ Item {
       implicitHeight: badgeContent.implicitHeight + verticalPad * 2
       implicitWidth: Math.max(implicitHeight, badgeContent.implicitWidth + horizontalPad * 2)
       height: implicitHeight
-      width: row.isPanelVertical ? Math.min(implicitWidth, container.width) : implicitWidth
+      width: Math.min(implicitWidth, row.isPanelVertical ? container.width : Math.max(container.width, row.width))
       radius: height / 2
       color: customColor
       border.width: isErrorBadge ? 0 : 1
@@ -218,7 +231,7 @@ Item {
           verticalAlignment: Text.AlignVCenter
           wrapMode: Text.NoWrap
           elide: Text.ElideRight
-          Layout.fillWidth: row.isPanelVertical
+          Layout.fillWidth: true
           Layout.alignment: Qt.AlignCenter
         }
       }
