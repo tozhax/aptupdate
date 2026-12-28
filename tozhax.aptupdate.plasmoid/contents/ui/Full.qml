@@ -107,7 +107,7 @@ PlasmaExtras.Representation {
     if (!onRefresh && !main.isInstalling && !main.isOnUpdate) main.refreshAll()
   }
 
-  function applyAdaptiveGrouping() {
+  function shouldAutoExpand(card) {
     const adaptive = (typeof plasmoid !== "undefined" && plasmoid.configuration && plasmoid.configuration.adaptiveGrouping !== undefined)
       ? plasmoid.configuration.adaptiveGrouping
       : (full.adaptiveGrouping !== undefined ? full.adaptiveGrouping : true)
@@ -115,17 +115,14 @@ PlasmaExtras.Representation {
       ? plasmoid.configuration.adaptiveGroupingThreshold
       : (full.adaptiveGroupingThreshold !== undefined ? full.adaptiveGroupingThreshold : 5)
 
-    if (adaptive) {
-      aptGroupCard.isExpanded = (!full.aptCheckFailed && aptListModel.count > 0 && aptListModel.count <= threshold)
-      snapGroupCard.isExpanded = (!full.snapCheckFailed && snapListModel.count > 0 && snapListModel.count <= threshold)
-      flatpakGroupCard.isExpanded = (!full.flatpakCheckFailed && flatpakListModel.count > 0 && flatpakListModel.count <= threshold)
-      fwupdGroupCard.isExpanded = (!full.fwupdCheckFailed && fwupdListModel.count > 0 && fwupdListModel.count <= threshold)
-    } else {
-      aptGroupCard.isExpanded = false
-      snapGroupCard.isExpanded = false
-      flatpakGroupCard.isExpanded = false
-      fwupdGroupCard.isExpanded = false
-    }
+    return Boolean(adaptive && !card.checkFailed && card.itemCount > 0 && card.itemCount <= threshold)
+  }
+
+  function applyAdaptiveGrouping() {
+    aptGroupCard.isExpanded = shouldAutoExpand(aptGroupCard)
+    snapGroupCard.isExpanded = shouldAutoExpand(snapGroupCard)
+    flatpakGroupCard.isExpanded = shouldAutoExpand(flatpakGroupCard)
+    fwupdGroupCard.isExpanded = shouldAutoExpand(fwupdGroupCard)
   }
 
   function reloadPackages() {
@@ -303,7 +300,14 @@ PlasmaExtras.Representation {
     }
     onOpenFractionChanged: if (card.openFraction <= 0 && !card.showBody) card.bodyActive = false
 
-    onCheckFailedChanged: if (checkFailed) isExpanded = false
+    // A recovered source gets the adaptive rule again; only this card, and never closing one the user opened.
+    onCheckFailedChanged: {
+      if (card.checkFailed) {
+        card.isExpanded = false
+      } else if (full.shouldAutoExpand(card)) {
+        card.isExpanded = true
+      }
+    }
 
     function toggleExpanded() {
       if (card.itemCount <= 0) return
