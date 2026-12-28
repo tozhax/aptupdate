@@ -29,12 +29,14 @@ sudo apt install git gettext qml6-tools
 ### Local Installation & Testing
 
 1. Clone your fork or the repository:
+
    ```bash
    git clone https://github.com/tozhax/aptupdate.git
    cd aptupdate
    ```
 
 2. Link or copy the plasmoid directory to your local Plasma applets path:
+
    ```bash
    mkdir -p ~/.local/share/plasma/plasmoids/
    ln -s "$(pwd)/tozhax.aptupdate.plasmoid" ~/.local/share/plasma/plasmoids/
@@ -43,6 +45,7 @@ sudo apt install git gettext qml6-tools
    ```
 
 3. Restart `plasmashell` to reload QML changes:
+
    ```bash
    systemctl --user restart plasma-plasmashell.service
    ```

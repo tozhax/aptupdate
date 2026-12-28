@@ -15,11 +15,13 @@ What is the change being proposed and/or applied?
 ## Alternatives Considered
 
 ### Alternative 1: [Name]
+
 - **Pros**: [benefits]
 - **Cons**: [drawbacks]
 - **Why not**: [specific reason rejected]
 
 ### Alternative 2: [Name]
+
 - **Pros**: [benefits]
 - **Cons**: [drawbacks]
 - **Why not**: [specific reason rejected]
@@ -27,10 +29,13 @@ What is the change being proposed and/or applied?
 ## Consequences
 
 ### Positive
+
 - [benefit]
 
 ### Negative
+
 - [trade-off]
 
 ### Risks
+
 - [risk and mitigation]

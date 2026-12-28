@@ -31,16 +31,19 @@ An independent external review of `v1.2.3` (`1424378`), verified empirically aga
 ## Alternatives Considered
 
 ### Alternative 1: Revert `Compact.qml` to `WorkspaceComponents.BadgeOverlay`
+
 - **Pros**: One-component swap back to `v1.2.0`.
 - **Cons**: `BadgeOverlay.qml` is a workspace-private component whose implementation changed in Plasma 6.7 (now wrapping `Kirigami.Badge`) and lacks `type: Error`, `icon.name`, and `customTextColor` in Plasma 6.0–6.6, reintroducing the `MISTAKES.md` (2026-11-13) glyph right-shift and losing error-badge styling.
 - **Why not**: A 35-line self-contained QtQuick `Rectangle` + `Kirigami.Icon` + `Label` pill avoids both KF 6.25 breakage and Plasma workspace private-API drift.
 
 ### Alternative 2: Include Developer Package Managers (`brew`, `mise`, `rustup`, `npm`, `bun`, `pnpm`, `uv`, `pipx`, `pip`, `cargo-update`) in V1
+
 - **Pros**: Single UI surface for OS and developer toolchains.
 - **Cons**: Non-interactive Plasma shells do not source `~/.bashrc` (`nvm`/`bun`/`mise`/`cargo` `PATH` gaps), `uv`/`pipx` lack fast offline `outdated` APIs, `pip` is PEP-668-blocked on Debian/Ubuntu with no `$VIRTUAL_ENV`, `npm`/`cargo`/`brew` execute third-party install/build scripts under the user account (different trust boundary from signed OS repositories), and hardcoding 10 more sources would require a full plugin-registry rewrite first.
 - **Why not**: High failure/security/maintenance cost for a Plasma update counter when `topgrade` already solves developer-tool upgrades in terminal.
 
 ### Alternative 3: Use `/var/lib/apt/periodic/update-success-stamp` Exclusively Without Fallback
+
 - **Pros**: Simple single-file `stat` on Ubuntu/Kubuntu.
 - **Cons**: `/etc/apt/apt.conf.d/15update-stamp` is owned by `update-notifier-common`, which is absent on vanilla Debian; pure Debian users would always read `0` and silently lose stale-index warnings.
 - **Why not**: Violates the widget's documented Kubuntu/Ubuntu/Debian support contract.
@@ -48,14 +51,17 @@ An independent external review of `v1.2.3` (`1424378`), verified empirically aga
 ## Consequences
 
 ### Positive
+
 - Restores Plasma 6.0–6.6 / Kubuntu 26.04 LTS compatibility and adds CI enforcement to catch future API regressions before release.
 - Adds safe, read-only LVFS firmware awareness (`fwupd`) with zero risk of unconfirmed firmware flashing.
 - Closes every verified High, Medium, and Low audit defect while keeping existing user widget IDs and configurations intact.
 
 ### Negative
+
 - Increases `CommandBuilder.js`, `Checker.qml`, `Updater.qml`, `main.qml`, `Full.qml`, and `configCommand.qml` complexity moderately to support the 4th (`fwupd`) source and chunked cache writes.
 - Existing tests pinned to removed `Qt.DefaultLocaleShortDate`, drifted `ConfigDefaults.qml`, hardcoded `<repo-root>/...` paths, and the superseded 10-minute auto-abort watchdog require authorized contract updates (recorded in `tasks.md`).
 
 ### Risks
+
 - **`fwupdmgr get-updates --json` schema differences across `fwupd` 1.9.x vs 2.x:** Mitigated by parsing defensively in `CommandBuilder.js` (handling both exit `0` and `2`, missing `Releases`, and empty `Devices`) and covering both `1.9.x` and `2.x` fixture payloads in `tests/test_shell_seams.sh` and `tests/tst_ac1_ac4_seams.qml`.
 - **Discover absent on minimal Debian/Ubuntu KDE installs:** Mitigated by checking `command -v plasma-discover` before launching `plasma-discover --mode update`, falling back to the configured terminal with `fwupdmgr refresh; fwupdmgr get-updates`.

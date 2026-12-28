@@ -11,7 +11,7 @@
 
 Profiling the `v1.3.2` install and refresh flows across all three installable ecosystems (APT, Snap, Flatpak) identified three sources of avoidable latency and lock contention:
 
-1. **Sequential silent Flatpak execution:** In `CommandBuilder.buildEffectiveSilentUpdateCmd()`, `flatpak update -y` ran strictly *after* `pkexec` exited (i.e., after both `apt-get update && apt-get upgrade` and `snap refresh` completed) solely so the wrapper could inspect `pkstatus != 126` (Polkit cancellation). Because Flatpak operates against OSTree and user-session / `flatpak-system-helper` state independent of `dpkg` and `snapd`, waiting for APT and Snap to finish added the entire Flatpak duration onto multi-ecosystem background upgrades.
+1. **Sequential silent Flatpak execution:** In `CommandBuilder.buildEffectiveSilentUpdateCmd()`, `flatpak update -y` ran strictly _after_ `pkexec` exited (i.e., after both `apt-get update && apt-get upgrade` and `snap refresh` completed) solely so the wrapper could inspect `pkstatus != 126` (Polkit cancellation). Because Flatpak operates against OSTree and user-session / `flatpak-system-helper` state independent of `dpkg` and `snapd`, waiting for APT and Snap to finish added the entire Flatpak duration onto multi-ecosystem background upgrades.
 2. **Same-repo single-package concurrency:** `main.qml` `canUpdate(repo)` guarded against `isRepoBusy(repo)`, whereas `canUpdatePackage(repo, name, appId)` checked only `isPackageBusy(repo, name, appId)` and `Updater.qml` `launchOneUpdate()` called `canUpdatePackage(repo, ...)` before normalizing `targetRepo`. Triggering two single packages in the same repo sequentially launched concurrent `apt`/`apt-get` (or `snap`/`flatpak`) invocations that stalled on `DPkg::Lock::Timeout=10` and failed with lock conflicts.
 3. **Duplicate `apt-get -s` simulations:** While Snap, Flatpak, and `fwupd` already used single-pass check commands (`countX()` -> `listX()`), `Updater.qml` `countArch()` still executed `apt-get -s --with-new-pkgs -o DPkg::Lock::Timeout=10 upgrade` once to count lines and a second time via `listArch()` whenever `count > 0`, adding redundant simulation overhead and requiring `pendingAptCount` split-brain bookkeeping.
 
@@ -37,16 +37,19 @@ Profiling the `v1.3.2` install and refresh flows across all three installable ec
 ## Alternatives Considered
 
 ### Alternative 1: Start Flatpak Immediately Alongside `pkexec` Without Waiting for Auth
+
 - **Pros**: Simpler shell wrapper with no readiness pipe.
 - **Cons**: Modifies installed Flatpak apps before the user approves (or after the user cancels) the Polkit prompt.
 - **Why not**: Violates user cancellation (`pkstatus == 126`) and authorization intent.
 
 ### Alternative 2: Coordinate Readiness via `mkfifo` in `$logdir`
+
 - **Pros**: POSIX-compatible without Bash process substitution.
 - **Cons**: Requires external `mkfifo` binary and temporary directory creation/cleanup (`mktemp -d`), failing in minimal `PATH` environments without `mkfifo` and increasing wrapper length.
 - **Why not**: `buildSilentWrapper` already executes `$__pipe` inside `bash -c`, making kernel-pipe `exec 3< <(...)` shorter, faster, and self-contained.
 
 ### Alternative 3: Run APT and Snap in Parallel Inside `pkexec`
+
 - **Pros**: Shorter runtime when both APT and Snap have large updates.
 - **Cons**: On Ubuntu/Kubuntu, APT upgrades to `snapd` or deb-to-snap transitional packages (`firefox`, `thunderbird`, `chromium`) invoke `snapd` during package maintainer scripts, risking daemon restart collisions or change conflicts.
 - **Why not**: Safety outweighs the smaller marginal gain compared to parallelizing independent Flatpak.
@@ -54,13 +57,16 @@ Profiling the `v1.3.2` install and refresh flows across all three installable ec
 ## Consequences
 
 ### Positive
+
 - Multi-ecosystem silent updates overlap Flatpak downloads/deployments with APT and Snap after a single Polkit approval while keeping cancellation (`126`), `pkexec` failure (`127`), error attribution, stderr capture, and PGID/scope abort guarantees intact.
 - Eliminates same-repo single-package `DPkg::Lock::Timeout=10` stalls and lock collisions without reducing cross-repo concurrency.
 - Halves `apt-get -s` executions whenever APT updates are pending and makes count/list split-brain structurally impossible.
 
 ### Negative
+
 - Increases `CommandBuilder.js` silent multi-repo branch logic slightly (kept under the `< 3200`-char unwrapped `buildSilentWrapper` body budget; scoped `systemd-run` adds ~100–150 chars and `setsid` PGID wrapper adds ~600 chars).
 - Required two authorized legacy test updates (`tests/tst_main_state_seams.qml:422` mock filter and `tests/tst_ac1_ac4_seams.qml:1013-1021` deduplicated single APT preview count assertion at `:1021`).
 
 ### Risks
+
 - **Bash version differences in process-substitution `wait` exit status:** Verified across 480 stress iterations (`0`/`1`/`2`/`3`/`126`/`127`, fast exit and post-background-job exit) on host Bash 5.3 and enforced in `ubuntu:26.04` GitHub Actions CI via `tests/test_shell_seams.sh`.
