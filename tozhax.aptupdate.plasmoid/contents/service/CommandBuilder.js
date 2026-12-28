@@ -624,6 +624,20 @@ function buildNotifyCmd(title, message, icon, urgency) {
         "else exit 1; fi"
 }
 
+// Like buildNotifyCmd, but says nothing if another widget showed the same text within windowMinutes. A widget is never
+// silenced by its own notification, and if the shared directory cannot be used, the notification is shown.
+function buildSharedNotifyCmd(title, message, icon, urgency, sharedDir, widgetId, windowMinutes) {
+    var dir = buildSafeDirInit(sharedDir, "__nd")
+    var inner = dir.assign + "; __me='" + bashEscape(widgetId) + "'; " +
+        "if " + dir.verify + "; then " +
+          "__nf=\"$__nd/notified-$(printf '%s' '" + bashEscape(title + "\n" + message) + "' | cksum | tr -dc 0-9)\"; " +
+          "exec 9>>\"$__nd/notify.lock\"; flock -w 2 9 2>/dev/null; " +
+          "[ -n \"$(find \"$__nf\" -mmin -" + parseNonNegativeInt(windowMinutes) + " 2>/dev/null)\" ] && [ \"$(cat \"$__nf\")\" != \"$__me\" ] && exit 0; " +
+          "printf '%s' \"$__me\" > \"$__nf\"; find \"$__nd\" -maxdepth 1 -name 'notified-*' -mtime +1 -delete 2>/dev/null; exec 9>&-; " +
+        "fi; " + buildNotifyCmd(title, message, icon, urgency)
+    return "bash -c '" + bashEscape(inner) + "'"
+}
+
 function buildCountArchCmd(includePhasedUpdates) {
     var phased = includePhasedUpdates ? " -o APT::Get::Always-Include-Phased-Updates=true" : ""
     var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; trap 'rm -f \"$errf\"; exit 130' INT; trap 'rm -f \"$errf\"; exit 143' TERM; trap 'rm -f \"$errf\"; exit 129' HUP; " +

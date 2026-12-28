@@ -376,6 +376,10 @@ Item {
                 rcFile: "/__LOG_DIR__/rc36"
             })))
 
+            for (const widget of ["7", "8"]) {
+                console.log("EXPORT_CMD|notify_shared_" + widget + "|" + JSON.stringify(CmdBuilder.buildSharedNotifyCmd("System Updates", "3 updates available: it's 3 APT", "x", "normal", "/__STATE_DIR__", widget, 35)))
+            }
+            console.log("EXPORT_CMD|notify_shared_other|" + JSON.stringify(CmdBuilder.buildSharedNotifyCmd("System Updates", "4 updates available", "x", "normal", "/__STATE_DIR__", "8", 35)))
             console.log("EXPORT_CMD|cache_read|" + JSON.stringify(CmdBuilder.buildCacheReadCmd("/__STATE_DIR__/7.cache.json", "/__STATE_DIR__/cache.json")))
             console.log("EXPORT_CMD|results_clean|" + JSON.stringify(CmdBuilder.buildCleanOldResultsCmd("/__STATE_DIR__", "7")))
             console.log("EXPORT_CMD|job_log_read|" + JSON.stringify(CmdBuilder.buildReadJobLogCmd("/__STATE_DIR__", "7_100_1")))

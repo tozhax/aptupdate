@@ -720,6 +720,56 @@ Item {
             verify(sent("cache.XXXXXX")[0].indexOf('"lastFullCheckMs":' + full) !== -1)
         }
 
+        function test_fully_failed_check_survives_a_restart_data() {
+            return [{ tag: "failed", rule: { exitCode: 100 } }, { tag: "timed out", rule: { hold: true } }]
+        }
+        function test_fully_failed_check_survives_a_restart(data) {
+            var good = Date.now() - 2 * 60 * minute
+            var old = JSON.stringify({ tApt: "0", lastCheckIso: new Date(good).toISOString(), lastFullCheckMs: good })
+            var only = { enableSnapUpdates: false, enableFlatpakUpdates: false, enableFwupdUpdates: false }
+            var m = start(only, [["cache.json", { stdout: old }], ["apt-get -s", data.rule]])
+            m.refreshAll()
+            wait(60)
+            if (data.rule.hold) Array.from(m.data).filter(function(o) { return o && o.interval === 45000 })[0].triggered()
+            wait(40)
+            var json = sent("cache.XXXXXX")[0].match(/\{"tApt".*?"\}/)[0]
+            cleanup()
+            m = start(only, [["cache.json", { stdout: json }]])
+            verify(m.checkErrors.apt && m.hasError, "The widget must not look healthy")
+            compare(new Date(m.lastCheckIso).getTime(), good)
+            compare(m.lastCheckAttemptMs, good, "After a restart the failed check is overdue, not done")
+        }
+
+        function test_lost_connectivity_probe_is_not_stored_as_a_failed_source() {
+            var m = start({}, [["ip -o route get", { hold: true }], ["apt-get -s", { exitCode: 100 }], ["snap refresh --list", { exitCode: 1 }]])
+            m.refreshAll()
+            wait(60)
+            Array.from(m.data).filter(function(o) { return o && o.interval === 45000 })[0].triggered()
+            wait(40)
+            verify(m.connectivityError)
+            compare(sent("cache.XXXXXX").length, 0)
+        }
+
+        function test_announcements_are_shared_between_widgets_data() {
+            return [{ tag: "updates" }, { tag: "restart" }, { tag: "release" }, { tag: "own update failed" }]
+        }
+        function test_announcements_are_shared_between_widgets(data) {
+            var m = start({ updateInterval: 30, silentUpdate: true, notifyOnUpdates: true, notifyOnRebootRequired: true, notifyOnReleaseUpgrade: true }, [
+                ["reboot-required", { stdout: "1\n" }],
+                ["release-upgrade-available", { stdout: "New release '26.10' available.\n" }],
+                ["cat \"$f\"", { stdout: "[FAILED] apt\n" }],
+                ["aptupdate-job-silent-", { exitCode: 1 }]
+            ])
+            if (data.tag === "updates") { m.previousTotal = 0; m.tApt = "2"; m.checkNotification() }
+            if (data.tag === "restart") m.updaterService.checkReboot()
+            if (data.tag === "release") m.updaterService.checkReleaseUpgrade()
+            if (data.tag === "own update failed") m.updaterService.launchGroupUpdate("apt")
+            wait(60)
+            var note = sent("notify-send")[0]
+            var shared = note.indexOf("notified-") !== -1 && note.indexOf("-mmin -35") !== -1 && note.indexOf("__me='\\''main") !== -1
+            compare(shared, data.tag !== "own update failed", note)
+        }
+
         function test_disabled_source_cannot_raise_an_error() {
             var m = start({}, [["snap refresh --list", { hold: true }]])
             m.refreshAll()

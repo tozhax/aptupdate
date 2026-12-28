@@ -8,6 +8,8 @@
     - An update that kept running through a plasmashell restart was invisible, so a second one could be started next to it. Terminals set to stay open and systems without systemd user scopes are not covered.
     - `pkexec` errors stayed on screen after a successful retry, and errors of disabled sources were shown.
     - Update notifications stopped after most updates had been installed, and repeated after a single failed check.
+    - Two widgets showed every notification about pending updates, a restart or a new release twice.
+    - After a check in which every source failed, a restart showed the previous result as if nothing had happened.
     - Packages whose name ends in `+`, such as `g++`, could not be updated on their own.
     - Terminal commands ending in `zsh -c`, `fish -c` or `dash -c` opened a terminal without running the update.
     - A Flatpak app name containing HTML could make the popup load a remote image.

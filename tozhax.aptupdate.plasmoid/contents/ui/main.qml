@@ -425,6 +425,8 @@ PlasmoidItem {
             if (hasVerifiedSuccess) {
                 main.saveCache()
                 notifyDebounceTimer.restart()
+            } else if (!main.connectivityError) {
+                main.writeCachePayload(main.lastCheckIso)
             }
             main.anyCheckSucceededThisCycle = false
         } else if (!main.isRetrying && !main.connectivityProbePending) {
@@ -592,6 +594,7 @@ PlasmoidItem {
     property bool pendingIgnoresPopup: false
     property double startedMs: 0
     property double lastCheckAttemptMs: 0
+    property double lastGoodCheckMs: 0
     property double deferredSinceMs: 0
     property bool isPrewarmed: false
     property var updatingRepos: ({ "apt": false, "snap": false, "flatpak": false })
@@ -973,6 +976,7 @@ PlasmoidItem {
                 main.hasCheckedOnce = !main.lastCheckOffline
                 // lastCheckIso also moves when a single source is checked again, for example after its update.
                 main.lastCheckAttemptMs = Number(data.lastFullCheckMs) || new Date(main.lastCheckIso).getTime()
+                main.lastGoodCheckMs = main.lastCheckAttemptMs
             }
             for (const repo in (data.checkErrors || {})) {
                 if (data.checkErrors[repo] === true) {
@@ -1062,6 +1066,7 @@ PlasmoidItem {
         main.dispatchNextCacheWriteStep()
     }
 
+    // Called with the previous check time when every source failed: that stores the failure and leaves the rest as it was.
     function writeCachePayload(isoStr) {
         const snapEnabled = Boolean(main.enableSnapUpdates && main.hasSnap)
         const flatpakEnabled = Boolean(main.enableFlatpakUpdates && main.hasFlatpak)
@@ -1077,7 +1082,7 @@ PlasmoidItem {
             listFwupd: fwupdEnabled ? (main.listFwupd || "") : "",
             lastCheckIso: String(isoStr || ""),
             lastCheckOffline: Boolean(main.lastCheckOffline),
-            lastFullCheckMs: main.lastCheckAttemptMs,
+            lastFullCheckMs: main.lastGoodCheckMs,
             // A running check has already cleared the errors of the previous one.
             checkErrors: main.isChecking ? main.finishedCheckErrors : main.checkErrors,
             lastNotifiedReleaseUpgradeVersion: main.lastNotifiedReleaseUpgradeVersion || ""
@@ -1094,6 +1099,7 @@ PlasmoidItem {
         const isoStr = now.toISOString()
 
         main.lastCheckIso = isoStr
+        main.lastGoodCheckMs = main.lastCheckAttemptMs
         main.refreshLastCheckTime(now)
         main.hasCheckedOnce = true
         main.hasScannedThisSession = true
@@ -1246,6 +1252,13 @@ PlasmoidItem {
         updater.sendNotify(title, message, icon, urgency)
     }
 
+    // For news about the system, which every widget finds out by itself, unlike the result of an update it ran.
+    // Two widgets notice it up to one check interval apart.
+    function announce(title, message, icon, urgency) {
+        updater.runCmd(CmdBuilder.buildSharedNotifyCmd(title, message, icon, urgency, main.logDir, main.instanceId,
+            Math.ceil(main.checkIntervalMs / 60000) + 5), "helper", "notify")
+    }
+
     function checkNotification() {
         if (main.connectivityError || main.lastCheckOffline || main.allEnabledReposCheckFailed()) return
         const res = CmdBuilder.evaluateNotification({
@@ -1303,9 +1316,9 @@ PlasmoidItem {
             }
 
             if (res.isCritical) {
-                sendNotify(i18n("Critical System Updates"), msg, "security-high", "critical")
+                announce(i18n("Critical System Updates"), msg, "security-high", "critical")
             } else {
-                sendNotify(i18n("System Updates"), msg, "system-software-update", "normal")
+                announce(i18n("System Updates"), msg, "system-software-update", "normal")
             }
         }
 
@@ -1446,9 +1459,14 @@ PlasmoidItem {
                 } else if (!timedOutApt && !timedOutSnap && !timedOutFlatpak && !timedOutFwupd && clearedCount > 0) {
                     main.setCheckError("apt", true, timeoutMsg)
                 }
-                if (hadSuccess && !main.lastCheckOffline && !main.isInstalling && !main.isOnUpdate && !main.allEnabledReposCheckFailed()) {
-                    main.saveCache()
-                    notifyDebounceTimer.restart()
+                main.finishedCheckErrors = main.checkErrors
+                if (!main.lastCheckOffline && !main.connectivityError && !main.isInstalling && !main.isOnUpdate) {
+                    if (hadSuccess && !main.allEnabledReposCheckFailed()) {
+                        main.saveCache()
+                        notifyDebounceTimer.restart()
+                    } else {
+                        main.writeCachePayload(main.lastCheckIso)
+                    }
                 }
                 Qt.callLater(main.runPendingAutoCheck)
             }
@@ -1661,7 +1679,7 @@ PlasmoidItem {
                 } else if (reg.repo === "reboot-check") {
                     const isReboot = (outStr.trim() === "1")
                     if (isReboot && !main.previousRebootRequired && plasmoid.configuration.notifyOnRebootRequired && !main.popupOpen) {
-                        sendNotify(i18n("System Restart Required"), i18n("A system restart is required to complete updates."), "system-reboot", "normal")
+                        announce(i18n("System Restart Required"), i18n("A system restart is required to complete updates."), "system-reboot", "normal")
                     }
                     // With the popup open the notification is only postponed to the next check.
                     main.previousRebootRequired = isReboot && (main.previousRebootRequired || !main.popupOpen)
@@ -1674,7 +1692,7 @@ PlasmoidItem {
                         main.releaseUpgradeAvailable = true
                         main.releaseUpgradeVersion = match[1].trim()
                         if (main.lastNotifiedReleaseUpgradeVersion !== main.releaseUpgradeVersion && plasmoid.configuration.notifyOnReleaseUpgrade && !main.popupOpen) {
-                            sendNotify(i18n("Distribution Upgrade Available"), i18n("Ubuntu %1 is now available for upgrade.", main.releaseUpgradeVersion), "system-software-update", "normal")
+                            announce(i18n("Distribution Upgrade Available"), i18n("Ubuntu %1 is now available for upgrade.", main.releaseUpgradeVersion), "system-software-update", "normal")
                             main.lastNotifiedReleaseUpgradeVersion = main.releaseUpgradeVersion
                         }
                     } else {

@@ -2082,11 +2082,59 @@ else
 	fail "Snap list with a translated header: '$OUT40'"
 fi
 
+# Test 41: two widgets announce the same updates once, and one widget may repeat itself
+BAD41=""
+DIR41="$HOME/.cache/aptupdate-test41.$$"
+trap 'rm -rf "$TMP_ROOT" "${RUN39:-}" "$DIR41" /tmp/aptupdate-export-logdir' EXIT
+mkdir -p "$TMP_ROOT/bin41"
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "${*: -1}" >>"%s"\n' "$TMP_ROOT/notes41" >"$TMP_ROOT/bin41/notify-send"
+chmod +x "$TMP_ROOT/bin41/notify-send"
+note41() {
+	local cmd
+	cmd="$(get_cmd "notify_shared_$1")"
+	PATH="$TMP_ROOT/bin41:/usr/bin:/bin" bash -c "${cmd//\/__STATE_DIR__/${2:-$DIR41}}" || BAD41+=" [exit $? for $1]"
+}
+count41() {
+	local got
+	got="$(cat "$TMP_ROOT/notes41" 2>/dev/null | wc -l)"
+	[[ "$got" -eq "$2" ]] || BAD41+=" [$1: $got notifications, want $2]"
+}
+for _ in 1 2 3 4 5; do
+	rm -rf "$DIR41" "$TMP_ROOT/notes41"
+	note41 7 &
+	note41 8 &
+	wait
+	count41 both-at-once 1
+done
+rm -rf "$DIR41" "$TMP_ROOT/notes41"
+note41 7
+note41 8
+count41 second-widget 1
+[[ "$(cat "$TMP_ROOT/notes41")" == "3 updates available: it&#39;s 3 APT" ]] || BAD41+=" [text: $(cat "$TMP_ROOT/notes41")]"
+note41 other
+count41 other-text 2
+note41 7
+count41 same-widget-again 3
+touch -d '36 minutes ago' "$DIR41"/notified-*
+note41 8
+count41 after-the-window 4
+rm -rf "$DIR41"
+mkdir -p "$TMP_ROOT/real41"
+ln -s "$TMP_ROOT/real41" "$DIR41"
+note41 8
+count41 unusable-directory 5
+[[ -z "$(ls -A "$TMP_ROOT/real41")" ]] || BAD41+=" [symlinked directory was used]"
+if [[ -n "$BAD41" ]]; then
+	fail "shared notifications:$BAD41"
+else
+	pass "Two widgets announce the same updates once"
+fi
+
 # Test 39: main.qml on the real command engine with fake package managers, from the first check to a failed update
 # The widget refuses /tmp for its result files, so this one needs a directory elsewhere.
 mkdir -p "$HOME/.cache"
 RUN39="$(mktemp -d "$HOME/.cache/aptupdate-test.XXXXXX")"
-trap 'rm -rf "$TMP_ROOT" "$RUN39" /tmp/aptupdate-export-logdir' EXIT
+trap 'rm -rf "$TMP_ROOT" "$RUN39" "$DIR41" /tmp/aptupdate-export-logdir' EXIT
 mkdir -p "$RUN39/bin" "$RUN39/imports/org/kde/plasma" "$RUN39/cache" "$RUN39/runtime"
 chmod 0700 "$RUN39/runtime"
 "$ROOT_DIR/tests/mocks_exec/build.sh"
