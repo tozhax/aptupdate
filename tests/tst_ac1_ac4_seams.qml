@@ -685,7 +685,7 @@ Item {
                 wait(20)
                 var retryLbls = walkItems(f, function(it) { return it.visible && it.text && String(it.text).indexOf("Retrying failed check") !== -1 })
                 verify(retryLbls.length >= 1, "Retrying feedback label missing when main.isRetrying=true")
-                var upToDateLbls = walkItems(f, function(it) { return it.visible && it.text && String(it.text).indexOf("system is up to date") !== -1 })
+                var upToDateLbls = walkItems(f, function(it) { return it.visible && it.text && String(it.text).indexOf("You're up-to-date !") !== -1 })
                 compare(upToDateLbls.length, 0)
 
                 // 2. Empty model + error uses PlainText & hides upToDate/waiting labels
@@ -697,8 +697,12 @@ Item {
                 var errLbls = walkItems(f, function(it) { return it.visible && it.text && String(it.text).indexOf("<img src=x") !== -1 })
                 verify(errLbls.length >= 1, "Error label missing on empty model error state")
                 compare(errLbls[0].textFormat, Text.PlainText)
-                var upLblsOnErr = walkItems(f, function(it) { return it.visible && it.text && String(it.text).indexOf("system is up to date") !== -1 })
+                // A failure outside the sources keeps the label (Milestone 59); a failed source check must hide it
+                main.checkErrors = { apt: true, snap: true, flatpak: true }
+                wait(20)
+                var upLblsOnErr = walkItems(f, function(it) { return it.visible && it.text && String(it.text).indexOf("You're up-to-date !") !== -1 })
                 compare(upLblsOnErr.length, 0)
+                main.checkErrors = { apt: false, snap: false, flatpak: false }
 
                 // 3. Offline placeholder without error
                 main.hasError = false
@@ -2096,7 +2100,7 @@ Item {
             compare(flaggedNala.indexOf("--no-remove"), -1, "nala must never receive --no-remove")
 
             compare(CmdBuilder.sanitizePackageToken("bash-"), "bash", "Trailing '-' removal suffix must be stripped")
-            compare(CmdBuilder.sanitizePackageToken("curl+"), "curl", "Trailing '+' install suffix must be stripped")
+            compare(CmdBuilder.sanitizePackageToken("curl+"), "curl+", "Trailing '+' is part of real names such as g++ and must be kept")
 
             var tildeTerm = CmdBuilder.buildTerminalCommand({
                 innerCmd: "true", notCloseCommand: false, termCmd: "~/bin/myterm -e bash -c",

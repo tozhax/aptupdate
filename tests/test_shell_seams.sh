@@ -1964,6 +1964,44 @@ else
 	pass "APT list refresh gate honours threshold, attempt stamp, offline, lock, polkit, missing client, failure and timeout without prompting"
 fi
 
+# Test 36: a terminal that always exits 0 still leaves the update's own result in the rc file, one bit per source
+BAD36=""
+LOG36="$XDG_RUNTIME_DIR/term36"
+mkdir -p "$TMP_ROOT/bin36"
+cat >"$TMP_ROOT/bin36/faketerm" <<'EOF'
+#!/usr/bin/env bash
+shift
+"$@"
+exit 0
+EOF
+cat >"$TMP_ROOT/bin36/sudo" <<'EOF'
+#!/usr/bin/env bash
+[[ "$FAIL36" == *" $1 "* ]] && exit 100
+exit 0
+EOF
+sed 's/\$1/flatpak/' "$TMP_ROOT/bin36/sudo" >"$TMP_ROOT/bin36/flatpak"
+chmod +x "$TMP_ROOT/bin36/"*
+run36() {
+	local cmd out rc=0
+	cmd="$(get_cmd "$2")"
+	rm -f "$LOG36/rc36"
+	out="$(printf '\n' | FAIL36="$3" PATH="$TMP_ROOT/bin36:/usr/bin:/bin" bash -c "${cmd//\/__LOG_DIR__/$LOG36}" 2>&1)" || rc=$?
+	if [[ "$rc" -ne 0 ]] || [[ "$(cat "$LOG36/rc36" 2>/dev/null)" != "$4" ]] || [[ "$out" != *"$5"* ]]; then
+		BAD36+=" [$1: rc=$rc file='$(cat "$LOG36/rc36" 2>/dev/null)' out='$out']"
+	fi
+}
+run36 all-ok term_default_multi "" 0 ""
+run36 apt-fails term_default_multi " apt " 1 "Press Enter to close"
+run36 snap-fails term_default_multi " snap " 2 "Press Enter to close"
+run36 apt-and-flatpak-fail term_default_multi " apt flatpak " 5 "Press Enter to close"
+run36 upgrade-ok term_release_upgrade "" 0 CLOSE36
+run36 upgrade-fails term_release_upgrade " do-release-upgrade " 100 CLOSE36
+if [[ -n "$BAD36" ]]; then
+	fail "terminal update result:$BAD36"
+else
+	pass "Terminal update result reaches the rc file when the terminal itself exits 0"
+fi
+
 if [[ "$FAILURES" -ne 0 ]]; then
 	echo "TOTAL SHELL SEAM FAILURES: $FAILURES"
 	exit 1

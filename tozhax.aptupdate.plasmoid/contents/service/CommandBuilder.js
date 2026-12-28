@@ -12,8 +12,9 @@ function parseNonNegativeInt(val) {
     return (isNaN(n) || n < 0) ? 0 : n
 }
 
+// A trailing "-" means "remove" to APT and is stripped. A trailing "+" stays: it is part of real names (g++, memtest86+).
 function sanitizePackageToken(name) {
-    return String(name || "").replace(/[^a-zA-Z0-9.+:_-]/g, "").replace(/^-+/, "").replace(/[-+]+$/, "")
+    return String(name || "").replace(/[^a-zA-Z0-9.+:_-]/g, "").replace(/^-+/, "").replace(/-+$/, "")
 }
 
 function sanitizeBranchToken(branch) {
@@ -148,8 +149,10 @@ function injectAptOptions(rawCmd, includePhasedUpdates, forceNoAutoremoveNala, f
     return out
 }
 
+// The update scripts are written for bash, so another shell at the end of the launcher is replaced by it.
 function ensureShellDashC(baseTerm) {
     var trimmed = String(baseTerm || "").trim()
+        .replace(/(^|\s)(?:[^\s]*\/)?(?:zsh|dash|ash|m?ksh|fish|t?csh)\s+-[^\s]*c$/, "$1bash -c")
     if (!trimmed) return ""
     if (!/(^|\s)(?:[^\s]*\/)?(?:bash|sh)\s+-[^\s]*c(?=\s|$)/.test(trimmed)) {
         return trimmed + " bash -c"
@@ -193,21 +196,38 @@ function buildEffectiveUpdateCmd(opts) {
 
     var parts = []
     if (aptCount > 0 || (snapCount === 0 && flatpakCount === 0)) {
-        parts.push(buildTerminalAptUpgradeCmd(opts))
+        parts.push({ repo: "apt", cmd: buildTerminalAptUpgradeCmd(opts) })
     }
     if (enableSnap && snapCount > 0) {
-        parts.push("sudo snap refresh")
+        parts.push({ repo: "snap", cmd: "sudo snap refresh" })
     }
     if (enableFlatpak && flatpakCount > 0) {
-        parts.push("flatpak update -y")
+        parts.push({ repo: "flatpak", cmd: "flatpak update -y" })
     }
     if (parts.length === 0) return ""
-    if (parts.length === 1) return parts[0]
+    if (parts.length === 1) return parts[0].cmd
     var wrapped = []
     for (var i = 0; i < parts.length; i++) {
-        wrapped.push("(" + parts[i] + ") || err=1")
+        wrapped.push("(" + parts[i].cmd + ") || err=$((err | " + TERMINAL_REPO_BITS[parts[i].repo] + "))")
     }
-    return "err=0; " + wrapped.join("; ") + "; [ $err -eq 0 ]"
+    return "err=0; " + wrapped.join("; ") + "; (exit $err)"
+}
+
+// Exit code bits of a terminal update that covers more than one source.
+var TERMINAL_REPO_BITS = { "apt": 1, "snap": 2, "flatpak": 4 }
+
+// Which of the targeted sources failed, or [] when the exit code does not say (signal, terminal crash).
+function failedReposFromExitCode(exitCode, targets) {
+    var list = targets || []
+    if (exitCode === 0) return []
+    if (list.length < 2) return list
+    if (exitCode < 0 || exitCode > 7) return []
+    return list.filter(function (repo) { return (exitCode & TERMINAL_REPO_BITS[repo]) !== 0 })
+}
+
+function repoDisplayNames(repos) {
+    var names = { "apt": "APT", "snap": "Snap", "flatpak": "Flatpak" }
+    return (repos || []).map(function (repo) { return names[repo] || repo }).join(", ")
 }
 
 function buildSilentAptUpgradeCmd(includePhasedUpdates, singlePkgToken) {
@@ -441,7 +461,7 @@ function buildEffectiveSilentUpdateCmd(opts) {
 
     if (!subshellCmd) return ""
     var logName = (opts && opts.logFileName) ? opts.logFileName : "aptupdate_last_error_all.log"
-    return buildSilentWrapper(opts ? opts.logDir : "", logName, subshellCmd, "Installing system updates", opts ? opts.unitName : "", Boolean(opts && opts.useScope), opts ? opts.pgidFile : "")
+    return buildSilentWrapper(opts ? opts.logDir : "", logName, subshellCmd, (opts && opts.inhibitReason) || "Installing system updates", opts ? opts.unitName : "", Boolean(opts && opts.useScope), opts ? opts.pgidFile : "")
 }
 
 function hasLeadingEnvAssignment(cmdStr) {
@@ -490,39 +510,38 @@ function buildTerminalCommand(opts) {
     var baseTerm = ensureShellDashC(rawTerm)
     if (!baseTerm) return ""
 
-    var script = ""
+    var rcFile = String((opts && opts.rcFile) || "").trim()
+    var setupRc = ""
+    var saveRc = "; __rc=$?"
+    if (rcFile) {
+        var dirInit = buildSafeDirInit(opts ? opts.logDir : "", "__rcdir")
+        var rcIdx = rcFile.lastIndexOf("/")
+        var rcBaseName = (rcIdx !== -1 ? rcFile.slice(rcIdx + 1) : rcFile).replace(/[^a-zA-Z0-9._-]/g, "_")
+        setupRc = dirInit.assign + "; "
+        saveRc =
+            "; __rc=$?; " +
+            "if " + dirInit.verify + "; then " +
+              "__rc_target=\"$__rcdir/" + rcBaseName + "\"; " +
+              "if ! test -L \"$__rc_target\" && ! test -d \"$__rc_target\"; then " +
+                "__rctmp=\"$(mktemp \"$__rcdir/aptupdate_rc_tmp.XXXXXX\" 2>/dev/null)\" && { printf '%s\\n' \"$__rc\" > \"$__rctmp\" && chmod 0600 \"$__rctmp\" && mv -f \"$__rctmp\" \"$__rc_target\"; } || rm -f \"$__rctmp\" 2>/dev/null; " +
+              "fi; " +
+            "fi"
+    }
+
+    var ending = ""
     if (notClose) {
         var suffix = String((opts && opts.termNoCloseSuffix) || "").trim()
-        var rcFile = String((opts && opts.rcFile) || "").trim()
-        var setupRc = ""
-        var saveRc = "; __rc=$?"
-        if (rcFile) {
-            var dirInit = buildSafeDirInit(opts ? opts.logDir : "", "__rcdir")
-            var rcIdx = rcFile.lastIndexOf("/")
-            var rcBaseName = (rcIdx !== -1 ? rcFile.slice(rcIdx + 1) : rcFile).replace(/[^a-zA-Z0-9._-]/g, "_")
-            setupRc = dirInit.assign + "; "
-            saveRc =
-                "; __rc=$?; " +
-                "if " + dirInit.verify + "; then " +
-                  "__rc_target=\"$__rcdir/" + rcBaseName + "\"; " +
-                  "if ! test -L \"$__rc_target\" && ! test -d \"$__rc_target\"; then " +
-                    "__rctmp=\"$(mktemp \"$__rcdir/aptupdate_rc_tmp.XXXXXX\" 2>/dev/null)\" && { printf '%s\\n' \"$__rc\" > \"$__rctmp\" && chmod 0600 \"$__rctmp\" && mv -f \"$__rctmp\" \"$__rc_target\"; } || rm -f \"$__rctmp\" 2>/dev/null; " +
-                  "fi; " +
-                "fi"
+        if (/^(?:&&|\|\|)/.test(suffix)) {
+            ending = "; (exit $__rc) " + suffix
+        } else if (suffix) {
+            ending = /^[;|&]/.test(suffix) ? (" " + suffix) : ("; " + suffix)
         }
-        var normSuffix = ""
-        if (suffix) {
-            if (/^(?:&&|\|\|)/.test(suffix)) {
-                normSuffix = "; (exit $__rc) " + suffix
-            } else {
-                normSuffix = /^[;|&]/.test(suffix) ? (" " + suffix) : ("; " + suffix)
-            }
-        }
-        script = setupRc + "( " + innerCmd + " )" + saveRc + normSuffix + "; exit $__rc"
     } else {
-        var errPrompt = String((opts && opts.errPrompt) || "An error occurred during update. Press Enter to close...")
-        script = "( " + innerCmd + " ) || { st=$?; echo ''; echo '" + bashEscape(errPrompt) + "'; read -r; exit $st; }"
+        var prompt = String((opts && opts.errPrompt) || "An error occurred during update. Press Enter to close...")
+        var pause = "echo ''; echo '" + bashEscape(prompt) + "'; read -r"
+        ending = (opts && opts.alwaysPause) ? ("; " + pause) : ("; if [ $__rc -ne 0 ]; then " + pause + "; fi")
     }
+    var script = setupRc + "( " + innerCmd + " )" + saveRc + ending + "; exit $__rc"
 
     var fullCmd = baseTerm + " '" + bashEscape(script) + "'"
     var termBin = extractExecutableToken(baseTerm)
@@ -625,7 +644,7 @@ function buildListArchCmd(includePhasedUpdates) {
 
 function buildListSnapCmd() {
     var inner = "set -o pipefail; errf=$(mktemp) || exit 1; trap 'rm -f \"$errf\"' EXIT; trap 'rm -f \"$errf\"; exit 130' INT; trap 'rm -f \"$errf\"; exit 143' TERM; trap 'rm -f \"$errf\"; exit 129' HUP; " +
-        "(LC_ALL=C snap list 2>/dev/null || true; echo '---SEP---'; LC_ALL=C timeout --kill-after=5s 20s snap refresh --list 2>\"$errf\") | " +
+        "(LANG=C LC_MESSAGES=C LC_ALL=C snap list 2>/dev/null || true; echo '---SEP---'; LANG=C LC_MESSAGES=C LC_ALL=C timeout --kill-after=5s 20s snap refresh --list 2>\"$errf\") | " +
         "awk 'BEGIN { in_up=0 } $0 == \"---SEP---\" { in_up=1; next } !in_up { if ($1 != \"Name\" && NF>=2) { inst[$1]=$2 } next } in_up { if ($1 != \"Name\" && $1 != \"All\" && NF>=2 && $1 != \"\") { name=$1; tv=$2; fv=(name in inst ? inst[name] : \"-\"); print name \"\\t\" name \"\\tsnap\\t\" fv \"\\t\" tv } }'; " +
         "rc=$?; if [ $rc -ne 0 ]; then tail -n 8 \"$errf\" >&2; fi; exit $rc"
     return "bash -c '" + bashEscape(inner) + "'"

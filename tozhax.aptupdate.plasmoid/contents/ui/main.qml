@@ -290,7 +290,7 @@ PlasmoidItem {
         for (var k in main.activeJobsRegistry) {
             var entry = main.activeJobsRegistry[k]
             if (entry) {
-                if (entry.role === "helper" && entry.repo === "detached-terminal") {
+                if (entry.role === "helper" && (entry.repo === "detached-terminal" || entry.repo === "release-upgrade")) {
                     preservedDetached[k] = entry
                     continue
                 }
@@ -426,7 +426,9 @@ PlasmoidItem {
             unitName: "",
             pgidFile: "",
             logFile: "",
-            rcFile: ""
+            rcFile: (extra && extra.rcFile) ? String(extra.rcFile) : "",
+            job: (extra && extra.job) ? extra.job : null,
+            outerExitCode: (extra && extra.outerExitCode) ? extra.outerExitCode : 0
         }
         main.activeJobsRegistry = reg
         cmd.exec(cmdStr)
@@ -634,7 +636,7 @@ PlasmoidItem {
                     anySilent = true
                 } else {
                     anyTerminal = true
-                    if (jobEntry.rcFile) {
+                    if (jobEntry.rcFile && jobEntry.pollRc) {
                         anyRcPoll = true
                     }
                 }
@@ -687,7 +689,9 @@ PlasmoidItem {
             pgidFile: (extra && extra.pgidFile) ? extra.pgidFile : "",
             logFile: (extra && extra.logFile) ? extra.logFile : "",
             rcFile: (extra && extra.rcFile) ? extra.rcFile : "",
-            targetedRepos: (extra && Array.isArray(extra.targetedRepos)) ? extra.targetedRepos : []
+            pollRc: Boolean(extra && extra.pollRc),
+            targetedRepos: (extra && Array.isArray(extra.targetedRepos)) ? extra.targetedRepos : [],
+            skippedRepos: (extra && Array.isArray(extra.skippedRepos)) ? extra.skippedRepos : []
         }
         var jobs = Object.assign({}, main.activeUpdateJobs)
         jobs[sourceCmd] = info
@@ -729,7 +733,50 @@ PlasmoidItem {
         return false
     }
 
-    function handleSilentUpdateError(output, failedReposHint, stderrFallback) {
+    function jobTargets(job) {
+        if (!job) return []
+        if (job.type === "all") return job.targetedRepos || []
+        return job.repo ? [job.repo] : []
+    }
+
+    function clearJobErrors(job) {
+        if (job.type === "all") main.genericUpdateErrorMessage = ""
+        main.setUpdateErrorState(false, "", main.jobTargets(job))
+    }
+
+    // exitCode is the update command's own exit code, read from the job's rc file.
+    function applyTerminalResult(job, exitCode) {
+        if (exitCode === 0) {
+            main.clearJobErrors(job)
+            return
+        }
+        const targets = main.jobTargets(job)
+        const failed = CmdBuilder.failedReposFromExitCode(exitCode, targets)
+        const msg = (targets.length > 1 && failed.length > 0)
+            ? i18n("Update failed for: %1", CmdBuilder.repoDisplayNames(failed))
+            : i18n("Update failed with exit code %1.", exitCode)
+        main.setUpdateErrorState(true, msg, failed)
+        sendNotify(i18n("Update Failed"), msg, "dialog-error", "critical")
+    }
+
+    // The terminal closed without leaving a result, for example because its window was closed mid-update.
+    function applyMissingTerminalResult(job, terminalExitCode) {
+        const targets = main.jobTargets(job)
+        let msg = ""
+        if (job.pollRc) {
+            msg = i18n("Could not read terminal update exit status.")
+        } else if (terminalExitCode !== 0) {
+            msg = i18n("Update failed with exit code %1.", terminalExitCode)
+        } else {
+            // Some terminals hand the window to a running process and exit at once, so this is neither success nor failure.
+            if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - terminal closed without an update result", true)
+            return
+        }
+        main.setUpdateErrorState(true, msg, targets.length === 1 ? targets : [])
+        sendNotify(i18n("Update Failed"), msg, "dialog-error", "critical")
+    }
+
+    function handleSilentUpdateError(output, failedReposHint, stderrFallback, targetedRepos) {
         var classified = CmdBuilder.classifySilentLog(output)
         if (classified.status === "cancelled") {
             if (main.isOnDebug) debug.log("APTUPDATE - " + plasmoid.id + " - update cancelled by user", false)
@@ -741,9 +788,14 @@ PlasmoidItem {
 
         if (classified.status === "pkexec_failed") {
             var pkMsg = i18n("Authorization or elevation helper failed (pkexec exit code %1).", classified.code)
-            var pkRepos = (classified.failedRepos && classified.failedRepos.length > 0) ? classified.failedRepos : []
+            // pkexec only runs APT and Snap; Flatpak failed only if the log says so.
+            var pkTargets = (targetedRepos && targetedRepos.length > 0) ? targetedRepos : (failedReposHint || [])
+            var pkRepos = ["apt", "snap", "flatpak"].filter(function (repo) {
+                var logged = classified.failedRepos.some(function (name) { return name.toLowerCase() === repo })
+                return logged || (repo !== "flatpak" && pkTargets.indexOf(repo) !== -1)
+            })
             if (pkRepos.length > 0) {
-                pkMsg += "\n" + i18n("Update failed for: %1", pkRepos.join(", "))
+                pkMsg += "\n" + i18n("Update failed for: %1", CmdBuilder.repoDisplayNames(pkRepos))
             }
             if (detail) {
                 pkMsg += "\n" + detail
@@ -1256,7 +1308,7 @@ PlasmoidItem {
         onTriggered: {
             for (var srcKey in main.activeUpdateJobs) {
                 var job = main.activeUpdateJobs[srcKey]
-                if (job && !job.silent && job.rcFile) {
+                if (job && !job.silent && job.rcFile && job.pollRc) {
                     main.execTaggedJob(
                         CmdBuilder.buildSafeReadCmd(job.rcFile, "poll"),
                         "helper",
@@ -1459,6 +1511,14 @@ PlasmoidItem {
                         sendNotify(i18n("Upgrade Error"), ruMsg, "dialog-error", "critical")
                     } else {
                         main.setHelperError(false, "")
+                        if (reg.rcFile) execTaggedJob(CmdBuilder.buildSafeReadAndRemoveCmd(reg.rcFile, "release"), "helper", "release-rc-read")
+                    }
+                } else if (reg.repo === "release-rc-read") {
+                    const upgradeRc = parseInt(outStr.trim(), 10)
+                    if (upgradeRc > 0) {
+                        const notDoneMsg = i18n("The distribution upgrade did not complete (exit code %1).", upgradeRc)
+                        main.setHelperError(true, notDoneMsg)
+                        sendNotify(i18n("Upgrade Error"), notDoneMsg, "dialog-warning", "normal")
                     }
                 } else if (reg.repo === "reboot-prompt") {
                     if (exitCode !== 0) {
@@ -1480,13 +1540,12 @@ PlasmoidItem {
                     }
                 } else if (reg.repo === "silent-log-read") {
                     var hint = reg.targetRepo ? [reg.targetRepo] : []
-                    main.handleSilentUpdateError(outStr, hint, reg.stderrDetail || "")
+                    main.handleSilentUpdateError(outStr, hint, reg.stderrDetail || "", main.jobTargets(reg.job))
                 } else if (reg.repo === "term-rc-poll") {
                     var pollTrimmed = outStr.trim()
                     if (/^\d+$/.test(pollTrimmed) && reg.jobSource && main.activeUpdateJobs[reg.jobSource]) {
                         var pollJob = main.activeUpdateJobs[reg.jobSource]
                         var pollInnerRc = parseInt(pollTrimmed, 10)
-                        var pollHint = pollJob.repo ? [pollJob.repo] : []
 
                         var pJobsCopy = Object.assign({}, main.activeUpdateJobs)
                         delete pJobsCopy[reg.jobSource]
@@ -1511,35 +1570,15 @@ PlasmoidItem {
                             execTaggedJob(CmdBuilder.buildSafeRemoveCmd(pollJob.rcFile), "helper", "rc-clean")
                         }
 
-                        if (pollInnerRc !== 0) {
-                            var pollErrMsg = i18n("Update failed with exit code %1.", pollInnerRc)
-                            main.setUpdateErrorState(true, pollErrMsg, pollHint)
-                            sendNotify(i18n("Update Failed"), pollErrMsg, "dialog-error", "critical")
-                        } else {
-                            var pollClearList = (pollJob.type === "all")
-                                ? ((pollJob.targetedRepos && pollJob.targetedRepos.length > 0) ? pollJob.targetedRepos : [])
-                                : pollHint
-                            if (pollJob.type === "all") main.genericUpdateErrorMessage = ""
-                            main.setUpdateErrorState(false, "", pollClearList)
-                        }
+                        main.applyTerminalResult(pollJob, pollInnerRc)
                         main.triggerPostUpdateRefresh(pollJob)
                     }
                 } else if (reg.repo === "term-rc-read") {
-                    var rcHint = reg.targetRepo ? [reg.targetRepo] : []
                     var trimmedRc = outStr.trim()
                     if (/^\d+$/.test(trimmedRc)) {
-                        var innerRc = parseInt(trimmedRc, 10)
-                        if (innerRc !== 0) {
-                            var innerMsg = i18n("Update failed with exit code %1.", innerRc)
-                            main.setUpdateErrorState(true, innerMsg, rcHint)
-                            sendNotify(i18n("Update Failed"), innerMsg, "dialog-error", "critical")
-                        } else {
-                            main.setUpdateErrorState(false, "", rcHint.length > 0 ? rcHint : undefined)
-                        }
+                        main.applyTerminalResult(reg.job, parseInt(trimmedRc, 10))
                     } else {
-                        var missMsg = i18n("Could not read terminal update exit status.")
-                        main.setUpdateErrorState(true, missMsg, rcHint)
-                        sendNotify(i18n("Update Failed"), missMsg, "dialog-error", "critical")
+                        main.applyMissingTerminalResult(reg.job, reg.outerExitCode)
                     }
                 }
                 return
@@ -1689,35 +1728,28 @@ PlasmoidItem {
                     if (CmdBuilder.isMissingTerminalExit(exitCode, errStr, Boolean(job.unitName))) {
                         var termName = plasmoid.configuration.notCloseCommand ? plasmoid.configuration.termNoCloseCmd : plasmoid.configuration.termCmd
                         var termErrMsg = i18n("Failed to launch terminal (command not found: %1).", termName)
-                        main.setUpdateErrorState(true, termErrMsg, jobRepo ? [jobRepo] : [])
+                        main.setUpdateErrorState(true, termErrMsg, main.jobTargets(job))
                         sendNotify(i18n("Update Failed"), termErrMsg, "dialog-error", "critical")
                         if (job.rcFile) execTaggedJob(CmdBuilder.buildSafeRemoveCmd(job.rcFile), "helper", "rc-clean")
                     } else if (job.rcFile) {
-                        execTaggedJob(CmdBuilder.buildSafeReadAndRemoveCmd(job.rcFile, "final"), "helper", "term-rc-read", { targetRepo: jobRepo || "" })
+                        execTaggedJob(CmdBuilder.buildSafeReadAndRemoveCmd(job.rcFile, "final"), "helper", "term-rc-read", { job: job, outerExitCode: exitCode })
                     } else if (exitCode !== 0) {
-                        var exitErrMsg = i18n("Update failed with exit code %1.", exitCode)
-                        main.setUpdateErrorState(true, exitErrMsg, jobRepo ? [jobRepo] : [])
-                        sendNotify(i18n("Update Failed"), exitErrMsg, "dialog-error", "critical")
+                        main.applyMissingTerminalResult(job, exitCode)
                     } else {
-                        var termClearList = (jobType === "all")
-                            ? ((job.targetedRepos && job.targetedRepos.length > 0) ? job.targetedRepos : [])
-                            : (jobRepo ? [jobRepo] : [])
-                        if (jobType === "all") main.genericUpdateErrorMessage = ""
-                        main.setUpdateErrorState(false, "", termClearList)
+                        main.clearJobErrors(job)
                     }
                 } else {
                     if (exitCode === 0 || exitCode === 126) {
-                        var silentClearList = (jobType === "all")
-                            ? ((job.targetedRepos && job.targetedRepos.length > 0) ? job.targetedRepos : [])
-                            : (jobRepo ? [jobRepo] : [])
-                        if (jobType === "all") main.genericUpdateErrorMessage = ""
-                        main.setUpdateErrorState(false, "", silentClearList)
+                        main.clearJobErrors(job)
                         if (job.logFile) {
                             execTaggedJob(CmdBuilder.buildSafeRemoveCmd(job.logFile), "helper", "log-clean")
                         }
                         if (exitCode === 0 && plasmoid.configuration.notifyOnSilentUpdate) {
                             if (jobType === "all") {
-                                sendNotify(i18n("System Updates"), i18n("All system updates were installed successfully."), "system-software-update", "normal")
+                                const skipped = job.skippedRepos || []
+                                sendNotify(i18n("System Updates"), skipped.length > 0
+                                    ? i18n("Available updates were installed. Skipped because the last check failed: %1", CmdBuilder.repoDisplayNames(skipped))
+                                    : i18n("All system updates were installed successfully."), "system-software-update", "normal")
                             } else if (jobType === "group") {
                                 var repoDisplayName = (jobRepo === "apt" ? "APT" : (jobRepo === "snap" ? "Snap" : "Flatpak"))
                                 sendNotify(i18n("System Updates"), i18n("%1 updates were installed successfully.", repoDisplayName), "system-software-update", "normal")
@@ -1730,9 +1762,9 @@ PlasmoidItem {
                         if (job.logFile) {
                             var immediateMsg = i18n("An error occurred during the background update.") + (silentStderrSummary ? ("\n" + silentStderrSummary) : "")
                             main.setUpdateErrorState(true, immediateMsg, jobRepo ? [jobRepo] : [])
-                            execTaggedJob(CmdBuilder.buildSafeReadAndRemoveCmd(job.logFile), "helper", "silent-log-read", { targetRepo: jobRepo || "", stderrDetail: silentStderrSummary })
+                            execTaggedJob(CmdBuilder.buildSafeReadAndRemoveCmd(job.logFile), "helper", "silent-log-read", { targetRepo: jobRepo || "", stderrDetail: silentStderrSummary, job: job })
                         } else {
-                            main.handleSilentUpdateError("", jobRepo ? [jobRepo] : [], silentStderrSummary)
+                            main.handleSilentUpdateError("", jobRepo ? [jobRepo] : [], silentStderrSummary, main.jobTargets(job))
                         }
                     }
                 }

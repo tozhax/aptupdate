@@ -105,6 +105,7 @@ jobs:
         run: |
           ./tests/mocks_exec/build.sh --force
           QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks_exec -input tests/tst_main_state_seams.qml
+          QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks_exec -input tests/tst_update_flows.qml
           QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -import tests/mocks -input tests/tst_ac1_ac4_seams.qml
 
       - name: Run shell seam tests

@@ -134,19 +134,19 @@ PlasmaExtras.Representation {
     let combined = ""
     if (main.listApt) {
       combined = main.listApt
-      injectList(main.listApt)
+      injectList(main.listApt, "apt")
     }
     if (main.enableSnapUpdates && main.hasSnap && main.listSnap) {
       combined += (combined ? "\n" : "") + main.listSnap
-      injectList(main.listSnap)
+      injectList(main.listSnap, "snap")
     }
     if (main.enableFlatpakUpdates && main.hasFlatpak && main.listFlatpak) {
       combined += (combined ? "\n" : "") + main.listFlatpak
-      injectList(main.listFlatpak)
+      injectList(main.listFlatpak, "flatpak")
     }
     if (full.fwupdEnabled && full.rawListFwupd) {
       combined += (combined ? "\n" : "") + full.rawListFwupd
-      injectList(full.rawListFwupd)
+      injectList(full.rawListFwupd, "fwupd")
     }
     full.packageList = combined
     applyAdaptiveGrouping()
@@ -157,7 +157,7 @@ PlasmaExtras.Representation {
     reloadPackages()
   }
 
-  function injectList(list: string) {
+  function injectList(list: string, source: string) {
     if (!list) return
     const lines = list.trim().split("\n")
 
@@ -187,7 +187,7 @@ PlasmaExtras.Representation {
         const parts = line.split("\t")
         appId = parts[0] ? parts[0].trim() : ""
         name = parts[1] ? parts[1].trim() : appId
-        repoType = parts[2] ? parts[2].trim() : "flatpak"
+        repoType = parts[2] ? parts[2].trim() : source
         if (parts[3] !== undefined && parts[3].trim() === "->") {
           fv = "-"
           tv = (parts[4] !== undefined && parts[4].trim() !== "") ? parts[4].trim() : "-"
@@ -213,15 +213,7 @@ PlasmaExtras.Representation {
         appId = name
         fv = packageDetails[1] || ""
         tv = packageDetails[3] || packageDetails[2] || ""
-        const isSnap = (fv === "snap" || line.indexOf(" snap ") !== -1)
-        const isFlatpak = (fv === "flatpak" || line.indexOf(" flatpak ") !== -1)
-        if (isSnap) {
-          repoType = "snap"
-        } else if (isFlatpak) {
-          repoType = "flatpak"
-        } else {
-          repoType = "apt"
-        }
+        repoType = source
         website = CmdBuilder.getPackageInfoUrl(repoType, name, appId, main.osId, main.osIdLike)
       }
 
@@ -745,21 +737,7 @@ PlasmaExtras.Representation {
         Kirigami.Action {
           text: i18n("Open in Terminal")
           icon.name: "utilities-terminal"
-          onTriggered: {
-            var baseTerm = CmdBuilder.ensureShellDashC(plasmoid.configuration.termCmd)
-            if (!baseTerm) {
-              updater.sendNotify(i18n("Update Error"), i18n("No terminal command is configured."), "dialog-error", "critical")
-              return
-            }
-            var closePrompt = i18n("Press Enter to close...")
-            var innerScript = "sudo do-release-upgrade; echo ''; echo '" + updater.bashEscape(closePrompt) + "'; read -r"
-            var fullTermCmd = baseTerm + " '" + updater.bashEscape(innerScript) + "'"
-            if (typeof main.execTaggedJob === "function") {
-              main.execTaggedJob(fullTermCmd, "helper", "release-upgrade")
-            } else {
-              cmd.exec(fullTermCmd)
-            }
-          }
+          onTriggered: updater.launchReleaseUpgrade()
         }
       ]
     }

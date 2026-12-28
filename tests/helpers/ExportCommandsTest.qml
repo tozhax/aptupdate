@@ -361,6 +361,21 @@ Item {
                 listsDir: "__LISTS_DIR__"
             })))
 
+            console.log("EXPORT_CMD|term_default_multi|" + JSON.stringify(CmdBuilder.buildTerminalCommand({
+                innerCmd: CmdBuilder.buildEffectiveUpdateCmd({ aptCount: 1, snapCount: 1, flatpakCount: 1, enableSnapUpdates: true, hasSnap: true, enableFlatpakUpdates: true, hasFlatpak: true }),
+                termCmd: "faketerm -e zsh -c",
+                logDir: "/__LOG_DIR__",
+                rcFile: "/__LOG_DIR__/rc36"
+            })))
+            console.log("EXPORT_CMD|term_release_upgrade|" + JSON.stringify(CmdBuilder.buildTerminalCommand({
+                innerCmd: "sudo do-release-upgrade",
+                termCmd: "faketerm -e bash -c",
+                errPrompt: "CLOSE36",
+                alwaysPause: true,
+                logDir: "/__LOG_DIR__",
+                rcFile: "/__LOG_DIR__/rc36"
+            })))
+
             f.destroy()
             u.destroy()
         }
